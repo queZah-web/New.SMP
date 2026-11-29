@@ -4,6 +4,7 @@ import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced } from "./ch
 import { CATALOG } from "./catalog.js";
 import { OVERRIDES, DISABLED } from "./prices.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
+import { openAutoSell } from "./autosell.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer } from "./utils.js";
 
@@ -38,6 +39,7 @@ function data() {
   return (cache = { cats, byId });
 }
 export const shopItem = (id) => data().byId.get(id);
+export const shopCategories = () => data().cats;
 
 const backTo = (fn) => ({ icon: ICON.back, name: "§eBack", onClick: fn });
 const closeBtn = () => ({ icon: ICON.close, name: "§cClose", close: true });
@@ -81,7 +83,13 @@ export function openShop(player) {
     });
   cats.filter((c) => c.group === "resources" && c.items.length).slice(0, 9).forEach((c, i) => put(c, left[i]));
   cats.filter((c) => c.group === "items" && c.items.length).slice(0, 9).forEach((c, i) => put(c, right[i]));
-  for (const s of [13, 22, 31, 40]) f.set(s, { icon: GLASS_DARK, name: "" });
+  for (const s of [13, 22, 31]) f.set(s, { icon: GLASS_DARK, name: "" });
+  f.set(40, {
+    icon: getIcon("minecraft:hopper"),
+    name: "§d§lAuto Sell",
+    lore: ["Choose items that are sold", "automatically when you", "pick them up", "", "§eClick to open"],
+    onClick: (p) => openAutoSell(p),
+  });
 
   f.set(38, {
     icon: getIcon("minecraft:gold_ingot"),
@@ -337,6 +345,12 @@ export function openSell(player, page = 0) {
     },
   });
   if (page < pages - 1) f.set(51, { icon: ICON.next, name: "§eNext Page", onClick: (p) => openSell(p, page + 1) });
+  f.set(52, {
+    icon: getIcon("minecraft:hopper"),
+    name: "§d§lAuto Sell",
+    lore: ["Sell chosen items automatically", "when they enter your inventory", "", "§eClick to set up"],
+    onClick: (p) => openAutoSell(p),
+  });
   f.set(53, closeBtn());
 
   f.inventory(

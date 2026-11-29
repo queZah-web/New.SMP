@@ -7,6 +7,7 @@ import {
   CustomCommandStatus,
 } from "@minecraft/server";
 import { openShop, openSell, sellAll, sellHand } from "./shop.js";
+import { autoSellCommand } from "./autosell.js";
 import { START_MONEY, setMoney, addMoney, getMoney, rememberName } from "./economy.js";
 import {
   openMenu, openHomes, setHome, delHome, goHome, setSpawn, goSpawn,
@@ -29,6 +30,7 @@ function forPlayer(fn, opensUi = false) {
 system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   reg.registerEnum("smp:sellmode", ["gui", "hand", "all"]);
   reg.registerEnum("smp:ecoaction", ["give", "take", "set"]);
+  reg.registerEnum("smp:onoff", ["on", "off"]);
 
   const cmd = (name, description, handler, { perm = CommandPermissionLevel.Any, mandatory, optional } = {}) => {
     const def = { name: `smp:${name}`, description, permissionLevel: perm, cheatsRequired: false };
@@ -52,6 +54,9 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
     }, true),
     { optional: [{ type: CustomCommandParamType.Enum, name: "smp:sellmode" }] }
   );
+  cmd("autosell", "Auto sell menu (or on / off)", forPlayer((p, mode) => autoSellCommand(p, mode), true), {
+    optional: [{ type: CustomCommandParamType.Enum, name: "smp:onoff" }],
+  });
   cmd("money", "Show your balance", forPlayer(showMoney));
   cmd("baltop", "Richest players", forPlayer(openBaltop, true));
   cmd(
