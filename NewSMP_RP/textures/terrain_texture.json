@@ -78,6 +78,48 @@
   },
   "smp_mob_glow_squid": {
    "textures": "textures/smp/mobs/glow_squid"
+  },
+  "smp_farm_stonebrick": {
+   "textures": "textures/smp/farm/stonebrick"
+  },
+  "smp_farm_cobble": {
+   "textures": "textures/smp/farm/cobble"
+  },
+  "smp_farm_lava": {
+   "textures": "textures/smp/farm/lava"
+  },
+  "smp_farm_water": {
+   "textures": "textures/smp/farm/water"
+  },
+  "smp_farm_obsidian": {
+   "textures": "textures/smp/farm/obsidian"
+  },
+  "smp_farm_portal": {
+   "textures": "textures/smp/farm/portal"
+  },
+  "smp_farm_gold": {
+   "textures": "textures/smp/farm/gold"
+  },
+  "smp_farm_netherbrick": {
+   "textures": "textures/smp/farm/netherbrick"
+  },
+  "smp_farm_sand": {
+   "textures": "textures/smp/farm/sand"
+  },
+  "smp_farm_cane": {
+   "textures": "textures/smp/farm/cane"
+  },
+  "smp_farm_bone_top": {
+   "textures": "textures/smp/farm/bone_top"
+  },
+  "smp_farm_bone_side": {
+   "textures": "textures/smp/farm/bone_side"
+  },
+  "smp_farm_smooth": {
+   "textures": "textures/smp/farm/smooth"
+  },
+  "smp_farm_magma": {
+   "textures": "textures/smp/farm/magma"
   }
  }
 }

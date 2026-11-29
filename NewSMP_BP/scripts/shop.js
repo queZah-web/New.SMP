@@ -8,7 +8,7 @@ import { openAutoSell } from "./autosell.js";
 import { getPriceEdits } from "./settings.js";
 import { log } from "./logs.js";
 import { isBundle } from "./bundles.js";
-import { spawnerDefs } from "./spawners.js";
+import { generatorDefs } from "./generators.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer } from "./utils.js";
 
@@ -25,10 +25,11 @@ function data() {
   const byId = new Map();
   const edits = getPriceEdits();
   const disabled = new Set([...DISABLED, ...edits.disabled]);
+  const order = (id, i) => (edits.order[id] !== undefined ? edits.order[id] - 0.5 : i);
   const cats = CATALOG.map((c) => {
     const all = [];
-    for (const [id, buyRaw, sellRaw] of c.items) {
-      if (!isValidItem(id) || isBundle(id)) continue; // missing in this game version / bundles are banned
+    c.items.forEach(([id, buyRaw, sellRaw], index) => {
+      if (!isValidItem(id) || isBundle(id)) return; // missing in this game version / bundles are banned
       const o = edits.prices[id] ?? OVERRIDES[id];
       const buy = Math.max(1, Math.floor(o ? o[0] : buyRaw));
       let sell = Math.max(0, Math.floor(o ? o[1] : sellRaw));
@@ -36,35 +37,81 @@ function data() {
       try {
         max = new ItemStack(id, 1).maxAmount;
       } catch {
-        continue;
+        return;
       }
       if (max <= 1 && !SELLABLE_UNSTACKABLE.has(id)) sell = 0; // tools/armor can be damaged -> never sellable
       if (sell >= buy) sell = Math.floor(buy / 2); // never sell for more than the buy price
       const item = {
-        id, icon: getIcon(id) ?? UNKNOWN_ICON, buy, sell, max, name: prettyName(id),
+        id, icon: getIcon(id) ?? UNKNOWN_ICON, buy, sell, max, name: prettyName(id), pos: order(id, index),
         defBuy: buyRaw, defSell: sellRaw, edited: !!edits.prices[id], disabled: disabled.has(id),
+        limit: edits.limits[id],
       };
       all.push(item);
       if (!byId.has(id)) byId.set(id, item);
-    }
-    return { ...c, icon: getIcon(c.icon) ?? UNKNOWN_ICON, all, items: all.filter((i) => !i.disabled) };
+    });
+    return { ...c, icon: getIcon(c.icon) ?? UNKNOWN_ICON, all };
   });
-  // Spawners category (custom blocks, see spawners.js). Spawners can't be sold back.
-  const sp = [];
-  for (const d of spawnerDefs()) {
-    if (!isValidItem(d.id)) continue;
+
+  // Spawners + Farms (custom blocks, see generators.js). They can't be sold back.
+  const gen = { spawner: [], farm: [] };
+  generatorDefs().forEach((d, index) => {
+    if (!isValidItem(d.id)) return;
     const o = edits.prices[d.id];
     const item = {
-      id: d.id, icon: d.icon, buy: o ? o[0] : d.price, sell: 0, max: 64, name: d.name,
-      defBuy: d.price, defSell: 0, edited: !!o, disabled: disabled.has(d.id), spawner: d,
+      id: d.id, icon: d.icon, buy: o ? o[0] : d.price, sell: 0, max: 64, name: d.name, pos: order(d.id, index),
+      defBuy: d.price, defSell: 0, edited: !!o, disabled: disabled.has(d.id) || !d.enabled, gen: d, limit: edits.limits[d.id],
     };
-    sp.push(item);
+    gen[d.kind].push(item);
     byId.set(d.id, item);
-  }
-  if (sp.length) cats.push({ id: "spawners", group: "items", name: "§5Spawners", icon: "textures/smp/spawners/zombie",
-    all: sp, items: sp.filter((i) => !i.disabled) });
+  });
+  cats.push({ id: "spawners", group: "items", name: "§5Spawners", icon: "textures/smp/spawners/zombie", all: gen.spawner });
+  cats.push({ id: "farms", group: "items", name: "§2Farms", icon: "textures/smp/farms/cobblestone", all: gen.farm });
+
+  // admin layout: category names / positions / hidden, item positions
+  cats.forEach((c, i) => {
+    const e = edits.cats[c.id] ?? {};
+    c.defName = c.name;
+    if (e.name) c.name = e.name;
+    c.pos = e.pos ?? i;
+    c.hidden = !!e.hidden;
+    c.all.sort((a, b) => a.pos - b.pos);
+    c.items = c.all.filter((it) => !it.disabled);
+  });
+  cats.sort((a, b) => a.pos - b.pos);
   return (cache = { cats, byId });
 }
+
+// ======================= purchase limits =======================
+const PERIOD_MS = { hour: 3600000, day: 86400000, week: 604800000 };
+const PERIOD_NAME = { hour: "hour", day: "day", week: "week" };
+function limitState(player, item) {
+  const lim = item.limit;
+  if (!lim || !(lim.n > 0)) return undefined;
+  const ms = PERIOD_MS[lim.p] ?? PERIOD_MS.day;
+  const window = Math.floor(Date.now() / ms);
+  let data = {};
+  try {
+    data = JSON.parse(player.getDynamicProperty("smp:buylimits") ?? "{}");
+  } catch {}
+  const rec = data[item.id];
+  const used = rec && rec[0] === window ? rec[1] : 0;
+  const resetIn = (window + 1) * ms - Date.now();
+  return { n: lim.n, p: lim.p, used, left: Math.max(0, lim.n - used), window, data, resetIn };
+}
+function addLimitUse(player, item, n) {
+  const st = limitState(player, item);
+  if (!st) return;
+  st.data[item.id] = [st.window, st.used + n];
+  player.setDynamicProperty("smp:buylimits", JSON.stringify(st.data));
+}
+function limitLore(player, item) {
+  const st = limitState(player, item);
+  if (!st) return [];
+  const mins = Math.ceil(st.resetIn / 60000);
+  const reset = mins >= 120 ? `${Math.ceil(mins / 60)}h` : `${mins}m`;
+  return [`§dLimit: §f${st.n} per ${PERIOD_NAME[st.p] ?? st.p} §7(${st.left} left, resets in ${reset})`];
+}
+
 /** shop item (undefined if hidden by an admin) */
 export const shopItem = (id) => {
   const it = data().byId.get(id);
@@ -95,18 +142,18 @@ function shopInventory(form) {
 }
 
 // ============================== /shop ==============================
-//  Row 0:  [RESOURCES]      [balance]      [ITEMS]
-//  Rows 1-3: resource categories | divider | item categories
-//  Row 4:   [Sell items]  [Search]  [Sell everything]
+//  Row 0:   [RESOURCES]      [balance]      [ITEMS]
+//  Rows 1-4: resource categories (3 x 4) | divider | item categories (3 x 4)
+//  Row 5:   [Auto Sell] [Sell Items] [Search] [Sell Everything] [Close]
 export function openShop(player) {
   const f = new ChestForm("§8§lSMP Shop");
   const { cats } = data();
   f.set(2, { icon: getIcon("minecraft:grass_block"), name: "§a§lRESOURCES", lore: ["Blocks, ores, wood,", "farming and more"] });
   f.set(4, balanceItem(player));
-  f.set(6, { icon: getIcon("minecraft:diamond_sword"), name: "§b§lITEMS", lore: ["Food, tools, armor,", "redstone and more"] });
+  f.set(6, { icon: getIcon("minecraft:diamond_sword"), name: "§b§lITEMS", lore: ["Food, tools, spawners,", "farms and more"] });
 
-  const left = [10, 11, 12, 19, 20, 21, 28, 29, 30];
-  const right = [14, 15, 16, 23, 24, 25, 32, 33, 34];
+  const left = [10, 11, 12, 19, 20, 21, 28, 29, 30, 37, 38, 39];
+  const right = [14, 15, 16, 23, 24, 25, 32, 33, 34, 41, 42, 43];
   const put = (cat, slot) =>
     f.set(slot, {
       icon: cat.icon,
@@ -114,23 +161,30 @@ export function openShop(player) {
       lore: [`${cat.items.length} items`, "", "§eClick to browse"],
       onClick: (p) => openCategory(p, cat, 0),
     });
-  cats.filter((c) => c.group === "resources" && c.items.length).slice(0, 9).forEach((c, i) => put(c, left[i]));
-  cats.filter((c) => c.group === "items" && c.items.length).slice(0, 9).forEach((c, i) => put(c, right[i]));
-  for (const s of [13, 22, 31]) f.set(s, { icon: GLASS_DARK, name: "" });
-  f.set(40, {
+  const visible = (g) => cats.filter((c) => c.group === g && c.items.length && !c.hidden);
+  visible("resources").slice(0, 12).forEach((c, i) => put(c, left[i]));
+  visible("items").slice(0, 12).forEach((c, i) => put(c, right[i]));
+  for (const s of [13, 22, 31, 40]) f.set(s, { icon: GLASS_DARK, name: "" });
+
+  f.set(45, {
     icon: getIcon("minecraft:hopper"),
     name: "§d§lAuto Sell",
     lore: ["Choose items that are sold", "automatically when you", "pick them up", "", "§eClick to open"],
     onClick: (p) => openAutoSell(p),
   });
-
-  f.set(38, {
+  f.set(47, {
     icon: getIcon("minecraft:gold_ingot"),
     name: "§6§lSell Items",
     lore: ["Open the sell menu", "", "§eClick to open"],
     onClick: (p) => openSell(p),
   });
-  f.set(42, {
+  f.set(49, {
+    icon: getIcon("minecraft:spyglass") ?? getIcon("minecraft:compass"),
+    name: "§e§lSearch",
+    lore: ["Find any item by name", "", "§eClick to search"],
+    onClick: (p) => searchShop(p),
+  });
+  f.set(51, {
     icon: getIcon("minecraft:emerald"),
     name: "§a§lSell Everything",
     lore: [`Sell all for ${fmt(sellTotal(player))}`, "", "§eClick to sell"],
@@ -138,12 +192,6 @@ export function openShop(player) {
       sellAll(p);
       openShop(p);
     },
-  });
-  f.set(49, {
-    icon: getIcon("minecraft:spyglass") ?? getIcon("minecraft:compass"),
-    name: "§e§lSearch",
-    lore: ["Find any item by name", "", "§eClick to search"],
-    onClick: (p) => searchShop(p),
   });
   f.set(53, closeBtn());
   shopInventory(f).border().show(player);
@@ -173,17 +221,21 @@ function openCategory(player, cat, page) {
     f.set(PAGE_SLOTS[i], {
       icon: item.icon,
       name: item.name,
-      lore: item.spawner ? [
+      lore: item.gen ? [
         `Buy: ${fmt(item.buy)}`,
-        "§7Drops:",
-        ...item.spawner.loot.map(([id, lo, hi, ch]) => `§f ${prettyName(id)} §8${lo === hi ? lo : lo + "-" + hi}${ch < 1 ? ` (${Math.round(ch * 1000) / 10}%)` : ""}`),
-        `§f ${item.spawner.xp} XP §7per kill`,
-        "§7No mobs spawn — loot is stored inside.",
+        item.gen.kind === "farm" ? "§7Makes:" : "§7Drops:",
+        ...item.gen.loot.map(([id, lo, hi, ch]) => `§f ${prettyName(id)} §8${lo === hi ? lo : lo + "-" + hi}${ch < 1 ? ` (${Math.round(ch * 1000) / 10}%)` : ""}`),
+        ...(item.gen.xp > 0 ? [`§f ${item.gen.xp} XP §7per cycle`] : []),
+        ...(item.gen.fuel ? ["§aBone meal makes it faster"] : []),
+        item.gen.kind === "farm" ? "§7Stores everything inside." : "§7No mobs spawn — loot is stored inside.",
+        "§7Upgrade it for more speed.",
+        ...limitLore(player, item),
         "",
         "§eClick to buy",
       ] : [
         `Buy: ${fmt(item.buy)} §7each`,
         item.sell > 0 ? `Sell: ${fmt(item.sell)} §7each` : "§8Cannot be sold",
+        ...limitLore(player, item),
         "",
         "§eClick to buy / sell",
       ],
@@ -218,7 +270,7 @@ function openTrade(player, item, goBack) {
   f.set(13, {
     icon: item.icon,
     name: `§f§l${item.name}`,
-    lore: [`Buy: ${fmt(item.buy)} §7each`, item.sell > 0 ? `Sell: ${fmt(item.sell)} §7each` : "§8Cannot be sold", `You have: §f${have}`],
+    lore: [`Buy: ${fmt(item.buy)} §7each`, item.sell > 0 ? `Sell: ${fmt(item.sell)} §7each` : "§8Cannot be sold", `You have: §f${have}`, ...limitLore(player, item)],
   });
 
   f.set(19, { icon: "textures/smp/pane_lime", name: "§a§lBUY", lore: ["Pick an amount →"] });
@@ -298,11 +350,17 @@ function openTrade(player, item, goBack) {
 }
 
 function buy(player, item, n) {
+  const lim = limitState(player, item);
+  if (lim && n > lim.left) {
+    return fail(player, lim.left > 0 ? `You can only buy §e${lim.left}§r more ${item.name} this ${PERIOD_NAME[lim.p] ?? lim.p}.`
+      : `You reached the limit for §e${item.name}§r (${lim.n} per ${PERIOD_NAME[lim.p] ?? lim.p}).`);
+  }
   const cost = item.buy * n;
   if (getMoney(player) < cost) return fail(player, `You need ${fmt(cost)}§r to buy that.`);
   if (spaceFor(player, item.id) < n) return fail(player, "Your inventory is full!");
   if (!takeMoney(player, cost)) return fail(player, "Not enough money.");
   giveItem(player, item.id, n);
+  addLimitUse(player, item, n);
   ok(player, `Bought §e${n}x ${item.name}§r for ${fmt(cost)}`);
   log("BUY", player.name, `bought ${n}x ${item.name} for $${cost}`);
 }

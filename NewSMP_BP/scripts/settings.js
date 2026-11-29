@@ -3,7 +3,8 @@ import { world } from "@minecraft/server";
 // Server settings that admins can change in /opr → Edit. Saved in the world.
 const KEY = "smp:settings";
 export const DEFAULTS = { startMoney: 100, maxHomes: 5, autoSell: true, tpaSeconds: 60, banBundles: true,
-  borderOn: false, borderRadius: 10000, borderX: 0, borderZ: 0 };
+  borderOn: false, borderRadius: 10000, borderX: 0, borderZ: 0,
+  genInterval: 30, genRange: 32, genStacks: 36, genMaxLevel: 5, genUpgradePct: 50 };
 
 let cache;
 export function getSettings() {
@@ -25,9 +26,9 @@ export function saveSettings(s) {
 export function getPriceEdits() {
   try {
     const d = JSON.parse(world.getDynamicProperty("smp:priceedits") ?? "{}");
-    return { prices: d.prices ?? {}, disabled: d.disabled ?? [] };
+    return { prices: d.prices ?? {}, disabled: d.disabled ?? [], limits: d.limits ?? {}, order: d.order ?? {}, cats: d.cats ?? {} };
   } catch {
-    return { prices: {}, disabled: [] };
+    return { prices: {}, disabled: [], limits: {}, order: {}, cats: {} };
   }
 }
 export function savePriceEdits(e) {

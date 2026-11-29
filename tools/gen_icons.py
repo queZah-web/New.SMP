@@ -106,6 +106,9 @@ def guess(name):
         for k in [f"door_{m[1]}", f"{m[1]}_door"]:
             if item_tex(k): return item_tex(k)
     if name.endswith("_sign") and item_tex(name.replace("_sign", "") + "_sign"): return item_tex(name)
+    if name.endswith("_spawn_egg"):
+        mob = {"tropical_fish": "tropicalfish", "zombie_pigman": "zombified_piglin"}.get(name[:-10], name[:-10])
+        return f"textures/items/spawn_eggs/spawn_egg_{mob}"
     if name == "grass_block": return "textures/blocks/grass_side_carried"
     FIXED = {"big_dripleaf": "textures/blocks/big_dripleaf_top", "small_dripleaf_block": "textures/blocks/small_dripleaf_top",
              "glow_frame": "textures/items/glow_item_frame", "frame": "textures/items/item_frame"}

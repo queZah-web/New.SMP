@@ -412,6 +412,7 @@ CATS = [  # id, group, name, icon id
     ("magic", "items", "§5Brewing & Enchanting", "enchanting_table"),
     ("deco", "items", "§aDecoration & Utility", "lantern"),
     ("special", "items", "§6Rare Items", "totem_of_undying"),
+    ("eggs", "items", "§eSpawn Eggs", "villager_spawn_egg"),
 ]
 
 def nice(v):
@@ -499,6 +500,28 @@ def ordered(cid, lst):
         if cid == "wood": return WOOD_ORDER.index(f) if f in WOOD_ORDER else 50
         return fam_min[f]
     return sorted(lst, key=lambda e: (fam_rank(family_form(e[0])[0]), family_form(e[0])[0], family_form(e[0])[1], e[0]))
+
+# ---- spawn eggs (bought only; bosses and technical mobs are left out)
+EGGS = [
+    ("villager", 15000), ("wandering_trader", 15000), ("iron_golem", 40000), ("snow_golem", 4000), ("copper_golem", 10000),
+    ("allay", 15000),
+    ("chicken", 1500), ("cow", 2500), ("pig", 2000), ("sheep", 2500), ("rabbit", 1500), ("mooshroom", 8000),
+    ("horse", 6000), ("donkey", 5000), ("mule", 6000), ("skeleton_horse", 12000), ("llama", 5000), ("trader_llama", 5000),
+    ("camel", 8000), ("camel_husk", 8000), ("wolf", 5000), ("cat", 4000), ("ocelot", 4000), ("parrot", 5000),
+    ("fox", 4000), ("panda", 8000), ("polar_bear", 6000), ("goat", 4000), ("bee", 4000), ("armadillo", 4000),
+    ("sniffer", 25000), ("happy_ghast", 20000), ("frog", 3000), ("tadpole", 2000), ("turtle", 5000), ("axolotl", 5000),
+    ("bat", 1000), ("strider", 6000), ("dolphin", 6000), ("squid", 1500), ("glow_squid", 3000), ("nautilus", 6000),
+    ("cod", 800), ("salmon", 800), ("tropical_fish", 1000), ("pufferfish", 1200),
+    ("zombie", 3000), ("skeleton", 3000), ("creeper", 4000), ("spider", 3000), ("cave_spider", 3000), ("husk", 3000),
+    ("drowned", 4000), ("stray", 4000), ("bogged", 4000), ("parched", 4000), ("zombie_villager", 8000), ("slime", 4000),
+    ("magma_cube", 5000), ("witch", 6000), ("enderman", 8000), ("endermite", 2000), ("silverfish", 1500),
+    ("phantom", 6000), ("blaze", 8000), ("ghast", 10000), ("zombie_pigman", 5000), ("piglin", 6000),
+    ("piglin_brute", 10000), ("hoglin", 8000), ("zoglin", 8000), ("wither_skeleton", 15000), ("guardian", 8000),
+    ("shulker", 40000), ("vex", 6000), ("pillager", 6000), ("vindicator", 8000), ("evoker", 25000),
+    ("ravager", 15000), ("breeze", 10000), ("creaking", 8000), ("sulfur_cube", 4000),
+]
+items["eggs"] = [(f"{m}_spawn_egg", p, 0) for m, p in EGGS if f"{m}_spawn_egg" in known]
+ARRANGED["eggs"] = [f"{m}_spawn_egg" for m, _ in EGGS]
 
 out = []
 for cid, group, name, icon in CATS:

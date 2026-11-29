@@ -75,5 +75,14 @@
  },
  "smp:spawner_glow_squid": {
   "sound": "metal"
+ },
+ "smp:farm_cobblestone": {
+  "sound": "stone"
+ },
+ "smp:farm_gold": {
+  "sound": "stone"
+ },
+ "smp:farm_sugarcane": {
+  "sound": "stone"
  }
 }

@@ -9,6 +9,11 @@ import { getSettings, saveSettings, getPriceEdits, savePriceEdits } from "./sett
 import { getLogs, clearLogs, LOG_TYPES, log, timeAgo } from "./logs.js";
 import { getOwners, getChests, removeChestAt, isContainer } from "./chests.js";
 import { borderInfo, setBorder } from "./border.js";
+import { ItemTypes } from "@minecraft/server";
+import {
+  generatorDefs, getGenEdits, saveGenEdits, registry as genRegistry, parseKey, removeGenerator,
+  setGeneratorLevel, openGenerator, generatorConfig,
+} from "./generators.js";
 
 // ======================================================================
 //  /opr — ADMIN PANEL (operators only; the command itself is op-only and
@@ -636,13 +641,25 @@ function openEdit(admin) {
     lore: ["Start money, max homes,", "teleport time, auto sell", "", "§eClick to edit"],
     onClick: (p) => editSettings(p),
   });
+  f.set(29, {
+    icon: "textures/smp/spawners/zombie",
+    name: "§5§lSpawners & Farms",
+    lore: ["Prices, drops, XP, speed,", "turn on/off, placed ones", "", "§eClick to open"],
+    onClick: (p) => genAdmin(p),
+  });
+  f.set(33, {
+    icon: icon("minecraft:bookshelf"),
+    name: "§e§lShop Layout",
+    lore: ["Category names, order", "and hidden categories", "", "§eClick to open"],
+    onClick: (p) => editLayout(p),
+  });
   const edits = getPriceEdits();
-  f.set(31, {
+  f.set(40, {
     icon: icon("minecraft:lava_bucket"),
     name: "§c§lReset All Prices",
-    lore: [`${Object.keys(edits.prices).length} edited, ${edits.disabled.length} hidden`, "", "§eClick to reset to default"],
+    lore: [`${Object.keys(edits.prices).length} edited, ${edits.disabled.length} hidden`, `${Object.keys(edits.limits).length} limits`, "", "§eClick to reset to default"],
     onClick: (p) => confirm(p, "Reset all prices?", (q) => {
-      savePriceEdits({ prices: {}, disabled: [] });
+      savePriceEdits({ ...getPriceEdits(), prices: {}, disabled: [], limits: {}, order: {} });
       invalidateShop();
       log("ADMIN", q.name, "reset all prices to default");
       ok(q, "All prices reset.");
@@ -706,19 +723,25 @@ function editItems(admin, cat, page) {
   f.bottomBar().show(admin);
 }
 
+const PERIODS = ["hour", "day", "week"];
 async function editItem(admin, id, goBack) {
   if (!guard(admin)) return;
   const it = catalogItem(id);
   if (!it) return goBack();
+  const edits0 = getPriceEdits();
+  const lim = edits0.limits[id] ?? { n: 0, p: "day" };
   const form = new ModalFormData()
     .title(`Edit ${it.name}`)
     .textField(`Buy price (default $${it.defBuy})`, "buy", { defaultValue: String(it.buy) })
     .textField(`Sell price (default $${it.defSell}, 0 = can't sell)`, "sell", { defaultValue: String(it.sell) })
     .toggle("Hide from shop", { defaultValue: it.disabled })
-    .toggle("Reset to default price", { defaultValue: false });
+    .toggle("Reset to default price", { defaultValue: false })
+    .textField("Purchase limit per player (0 = no limit)", "0", { defaultValue: String(lim.n ?? 0) })
+    .dropdown("Limit period", ["Per hour", "Per day", "Per week"], { defaultValueIndex: Math.max(0, PERIODS.indexOf(lim.p)) })
+    .textField("Position in its category (empty = default, 0 = first)", "", { defaultValue: edits0.order[id] !== undefined ? String(edits0.order[id]) : "" });
   const res = await showForced(admin, form);
   if (!res || res.canceled) return goBack();
-  const [b, s, hide, reset] = res.formValues;
+  const [b, s, hide, reset, limN, limP, pos] = res.formValues;
   const edits = getPriceEdits();
   if (reset) delete edits.prices[id];
   else {
@@ -731,16 +754,348 @@ async function editItem(admin, id, goBack) {
       fail(admin, "Sell price must be lower than the buy price (anti-cheat).");
       return goBack();
     }
-    edits.prices[id] = [buy, sell];
+    if (buy !== it.defBuy || sell !== it.defSell) edits.prices[id] = [buy, sell];
+    else delete edits.prices[id];
   }
   edits.disabled = edits.disabled.filter((x) => x !== id);
   if (hide) edits.disabled.push(id);
+  const n = Math.floor(Number(limN));
+  if (n > 0) edits.limits[id] = { n, p: PERIODS[limP] ?? "day" };
+  else delete edits.limits[id];
+  const ps = String(pos ?? "").trim();
+  if (ps !== "" && Number.isFinite(Number(ps))) edits.order[id] = Number(ps);
+  else delete edits.order[id];
   savePriceEdits(edits);
   invalidateShop();
   const now = catalogItem(id);
-  ok(admin, `§e${it.name}§r: buy ${fmt(now.buy)}§r, sell ${fmt(now.sell)}${hide ? " §c(hidden)" : ""}`);
-  log("ADMIN", admin.name, `edited ${it.name}: buy $${now.buy}, sell $${now.sell}${hide ? ", hidden" : ""}`);
+  const limTxt = n > 0 ? `, limit ${n}/${PERIODS[limP]}` : "";
+  ok(admin, `§e${it.name}§r: buy ${fmt(now.buy)}§r, sell ${fmt(now.sell)}${hide ? " §c(hidden)" : ""}§r${limTxt}`);
+  log("ADMIN", admin.name, `edited ${it.name}: buy $${now.buy}, sell $${now.sell}${hide ? ", hidden" : ""}${limTxt}`);
   goBack();
+}
+
+// ---------------------------------------------------------------- shop layout
+function editLayout(admin) {
+  if (!guard(admin)) return;
+  const f = new ChestForm("§8§lEdit » Shop Layout");
+  shopCategories().slice(0, 45).forEach((c, i) => {
+    f.set(i, {
+      icon: c.icon,
+      name: c.name + (c.hidden ? " §c(hidden)" : ""),
+      lore: [`Side: §f${c.group === "resources" ? "Resources (left)" : "Items (right)"}`, `Position: §f${c.pos}`, `${c.all.length} items`, "", "§eClick to edit"],
+      onClick: (p) => editCategory(p, c),
+    });
+  });
+  f.set(45, back(openEdit));
+  f.set(53, close());
+  f.bottomBar().show(admin);
+}
+
+async function editCategory(admin, c) {
+  const e0 = getPriceEdits().cats[c.id] ?? {};
+  const res = await showForced(admin, new ModalFormData()
+    .title(`Category: ${c.defName.replace(/§./g, "")}`)
+    .textField("Name (colors with §, empty = default)", c.defName, { defaultValue: e0.name ?? "" })
+    .textField("Position (lower = first)", "0", { defaultValue: String(c.pos) })
+    .toggle("Hide this category", { defaultValue: !!e0.hidden })
+    .toggle("Reset to default", { defaultValue: false }));
+  if (!res || res.canceled) return editLayout(admin);
+  const [name, pos, hidden, reset] = res.formValues;
+  const edits = getPriceEdits();
+  if (reset) delete edits.cats[c.id];
+  else edits.cats[c.id] = { name: String(name).trim() || undefined, pos: Number.isFinite(Number(pos)) ? Number(pos) : c.pos, hidden: !!hidden };
+  savePriceEdits(edits);
+  invalidateShop();
+  ok(admin, `Category §e${c.defName}§r saved.`);
+  log("ADMIN", admin.name, `edited category ${c.id}${reset ? " (reset)" : `: pos ${pos}${hidden ? ", hidden" : ""}`}`);
+  editLayout(admin);
+}
+
+// ---------------------------------------------------------------- spawners & farms
+function placedCount(id) {
+  return Object.values(genRegistry()).filter((e) => e.t === id).length;
+}
+
+function genAdmin(admin) {
+  if (!guard(admin)) return;
+  const f = new ChestForm("§8§lEdit » Spawners & Farms");
+  generatorDefs().slice(0, 45).forEach((d, i) => {
+    f.set(i, {
+      icon: d.icon,
+      name: (d.enabled ? "" : "§c✘ §7") + (d.edited ? "§e✎ §f" : "§f") + d.name,
+      lore: [
+        `Price: ${fmt(catalogItem(d.id)?.buy ?? d.price)}`,
+        `XP: §f${d.xp}§7 per cycle`,
+        `Drops: §f${d.loot.length} items`,
+        d.fuel ? `Fuel boost: §fx${d.boost}` : "",
+        `Placed: §f${placedCount(d.id)}`,
+        d.enabled ? "§aOn" : "§cOff (makes nothing, hidden in shop)",
+        "", "§eClick to edit",
+      ].filter((l) => l !== ""),
+      onClick: (p) => genEditor(p, d.id),
+    });
+  });
+  const c = generatorConfig();
+  f.set(45, back(openEdit));
+  f.set(47, {
+    icon: icon("minecraft:clock"),
+    name: "§b§lSettings",
+    lore: [`Every §f${c.interval}s`, `Player range: §f${c.range}`, `Storage: §f${c.stacks} stacks`, `Max level: §f${c.maxLevel}`, `Upgrade cost: §f${c.upgradePct}%§7 of price x level`, "", "§eClick to edit"],
+    onClick: (p) => genSettings(p),
+  });
+  f.set(49, {
+    icon: icon("minecraft:spyglass"),
+    name: "§e§lAll Placed",
+    lore: [`${Object.keys(genRegistry()).length} placed in the world`, "", "§eClick to see them"],
+    onClick: (p) => placedList(p, null, 0),
+  });
+  f.set(51, {
+    icon: icon("minecraft:lava_bucket"),
+    name: "§c§lReset All",
+    lore: ["Undo every spawner/farm edit"],
+    onClick: (p) => confirm(p, "Reset all spawners & farms?", (q) => {
+      saveGenEdits({});
+      invalidateShop();
+      log("ADMIN", q.name, "reset all spawner/farm edits");
+      ok(q, "Spawners & farms reset to default.");
+      genAdmin(q);
+    }, genAdmin),
+  });
+  f.set(53, close());
+  f.bottomBar().show(admin);
+}
+
+const genDef = (id) => generatorDefs().find((d) => d.id === id);
+function editGen(id, change) {
+  const e = getGenEdits();
+  e[id] = { ...(e[id] ?? {}), ...change };
+  saveGenEdits(e);
+  invalidateShop();
+}
+
+function genEditor(admin, id) {
+  if (!guard(admin)) return;
+  const d = genDef(id);
+  const f = new ChestForm(`§8§l${d.name}`);
+  f.set(4, { icon: d.icon, name: `§e§l${d.name}`, lore: [d.kind === "farm" ? "Farm" : "Spawner", d.enabled ? "§aOn" : "§cOff"] });
+  f.set(20, {
+    icon: icon("minecraft:emerald"),
+    name: "§a§lPrice, XP & On/Off",
+    lore: [`Price: ${fmt(catalogItem(id)?.buy ?? d.price)}`, `XP: §f${d.xp}`, d.fuel ? `Fuel boost: §fx${d.boost}` : "", "", "§eClick to edit"].filter((l) => l !== ""),
+    onClick: async (p) => {
+      const form = new ModalFormData().title(d.name)
+        .textField(`Price (default $${d.base.price})`, "price", { defaultValue: String(catalogItem(id)?.buy ?? d.price) })
+        .textField(`XP per cycle (default ${d.base.xp})`, "xp", { defaultValue: String(d.xp) })
+        .toggle("On (makes loot and is in the shop)", { defaultValue: d.enabled });
+      if (d.fuel) form.slider("Bone meal boost (output x)", 1, 10, { valueStep: 1, defaultValue: d.boost ?? 2 });
+      const res = await showForced(p, form);
+      if (res && !res.canceled) {
+        const [price, xp, on, boost] = res.formValues;
+        const pr = Math.floor(Number(price)), x = Math.floor(Number(xp));
+        if (!(pr >= 1) || !(x >= 0)) fail(p, "Enter valid numbers.");
+        else {
+          const pe = getPriceEdits();
+          if (pr !== d.base.price) pe.prices[id] = [pr, 0];
+          else delete pe.prices[id];
+          savePriceEdits(pe);
+          editGen(id, { xp: x, enabled: !!on, ...(d.fuel ? { boost: Number(boost) } : {}) });
+          ok(p, `§e${d.name}§r saved.`);
+          log("ADMIN", p.name, `edited ${d.name}: price $${pr}, xp ${x}, ${on ? "on" : "off"}`);
+        }
+      }
+      genEditor(p, id);
+    },
+  });
+  f.set(22, {
+    icon: icon("minecraft:chest"),
+    name: "§6§lDrops",
+    lore: d.loot.map(([it, lo, hi, ch]) => `§f${prettyName(it)} §8${lo}-${hi} (${Math.round(ch * 1000) / 10}%)`).concat(["", "§eClick to edit"]),
+    onClick: (p) => lootEditor(p, id),
+  });
+  f.set(24, {
+    icon: icon("minecraft:spyglass"),
+    name: "§b§lPlaced",
+    lore: [`${placedCount(id)} in the world`, "", "§eClick to see them"],
+    onClick: (p) => placedList(p, id, 0),
+  });
+  f.set(31, {
+    icon: icon("minecraft:lava_bucket"),
+    name: "§c§lReset to default",
+    onClick: (p) => {
+      const e = getGenEdits();
+      delete e[id];
+      saveGenEdits(e);
+      const pe = getPriceEdits();
+      delete pe.prices[id];
+      savePriceEdits(pe);
+      invalidateShop();
+      ok(p, `§e${d.name}§r reset.`);
+      log("ADMIN", p.name, `reset ${d.name}`);
+      genEditor(p, id);
+    },
+  });
+  f.set(45, back(genAdmin));
+  f.set(53, close());
+  f.border().show(admin);
+}
+
+function lootEditor(admin, id) {
+  if (!guard(admin)) return;
+  const d = genDef(id);
+  const loot = d.loot.map((x) => [...x]);
+  const f = new ChestForm(`§8§l${d.name} » Drops`);
+  loot.slice(0, 45).forEach(([it, lo, hi, ch], i) => {
+    f.set(i, {
+      icon: getIcon(it) ?? UNKNOWN_ICON,
+      amount: hi,
+      name: `§f${prettyName(it)}`,
+      lore: [`Amount: §f${lo}-${hi}`, `Chance: §f${Math.round(ch * 1000) / 10}%`, "", "§eClick to edit / remove"],
+      onClick: async (p) => {
+        const res = await showForced(p, new ModalFormData().title(prettyName(it))
+          .textField("Min amount", "0", { defaultValue: String(lo) })
+          .textField("Max amount", "1", { defaultValue: String(hi) })
+          .textField("Chance % (0.1 - 100)", "100", { defaultValue: String(Math.round(ch * 1000) / 10) })
+          .toggle("Remove this drop", { defaultValue: false }));
+        if (res && !res.canceled) {
+          const [a, b, c, del] = res.formValues;
+          if (del) loot.splice(i, 1);
+          else {
+            const mn = Math.floor(Number(a)), mx = Math.floor(Number(b)), chn = Number(c) / 100;
+            if (!(mn >= 0) || !(mx >= mn) || !(mx > 0) || !(chn > 0 && chn <= 1)) {
+              fail(p, "Invalid values.");
+              return lootEditor(p, id);
+            }
+            loot[i] = [it, mn, mx, chn];
+          }
+          editGen(id, { loot });
+          log("ADMIN", p.name, `edited ${d.name} drops`);
+        }
+        lootEditor(p, id);
+      },
+    });
+  });
+  f.set(45, back((p) => genEditor(p, id)));
+  f.set(49, {
+    icon: "textures/smp/pane_lime",
+    name: "§a§lAdd Drop",
+    lore: ["Add any item to this", "spawner/farm's drops", "", "§eClick to add"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("Add Drop")
+        .textField("Item id (e.g. diamond, iron_ingot)", "diamond")
+        .textField("Min amount", "1", { defaultValue: "1" })
+        .textField("Max amount", "1", { defaultValue: "1" })
+        .textField("Chance % (0.1 - 100)", "100", { defaultValue: "100" }));
+      if (res && !res.canceled) {
+        let [raw, a, b, c] = res.formValues;
+        raw = String(raw).trim().toLowerCase().replace(/\s+/g, "_");
+        const itemId = raw.includes(":") ? raw : "minecraft:" + raw;
+        let valid = false;
+        try {
+          valid = !!ItemTypes.get(itemId);
+        } catch {}
+        const mn = Math.floor(Number(a)), mx = Math.floor(Number(b)), chn = Number(c) / 100;
+        if (!valid) fail(p, `Unknown item: ${itemId}`);
+        else if (!(mn >= 0) || !(mx >= mn) || !(mx > 0) || !(chn > 0 && chn <= 1)) fail(p, "Invalid values.");
+        else {
+          loot.push([itemId, mn, mx, chn]);
+          editGen(id, { loot });
+          ok(p, `Added §e${prettyName(itemId)}§r to ${d.name}`);
+          log("ADMIN", p.name, `added ${itemId} to ${d.name} drops`);
+        }
+      }
+      lootEditor(p, id);
+    },
+  });
+  f.set(53, close());
+  f.bottomBar().show(admin);
+}
+
+async function genSettings(admin) {
+  const c = generatorConfig();
+  const res = await showForced(admin, new ModalFormData().title("Spawner & Farm Settings")
+    .slider("Seconds between cycles", 5, 300, { valueStep: 5, defaultValue: c.interval })
+    .slider("Works when a player is within (blocks)", 8, 128, { valueStep: 4, defaultValue: c.range })
+    .slider("Storage at level 1 (stacks)", 9, 108, { valueStep: 9, defaultValue: c.stacks })
+    .slider("Max level", 1, 10, { valueStep: 1, defaultValue: c.maxLevel })
+    .slider("Upgrade cost (% of price x level)", 10, 300, { valueStep: 10, defaultValue: c.upgradePct }));
+  if (res && !res.canceled) {
+    const [iv, rg, st, ml, up] = res.formValues.map(Number);
+    saveSettings({ ...getSettings(), genInterval: iv, genRange: rg, genStacks: st, genMaxLevel: ml, genUpgradePct: up });
+    ok(admin, "Spawner & farm settings saved.");
+    log("ADMIN", admin.name, `generator settings: ${iv}s, range ${rg}, ${st} stacks, max lv ${ml}, upgrade ${up}%`);
+  }
+  genAdmin(admin);
+}
+
+function placedList(admin, typeId, page) {
+  if (!guard(admin)) return;
+  const all = Object.entries(genRegistry()).filter(([, e]) => !typeId || e.t === typeId);
+  const pages = Math.max(1, Math.ceil(all.length / 45));
+  page = Math.min(Math.max(page, 0), pages - 1);
+  const f = new ChestForm(`§8§lPlaced ${typeId ? genDef(typeId).name : "Spawners & Farms"} §r§8(${page + 1}/${pages})`);
+  all.slice(page * 45, page * 45 + 45).forEach(([key, e], i) => {
+    const at = parseKey(key);
+    const d = genDef(e.t);
+    f.set(i, {
+      icon: d?.icon ?? UNKNOWN_ICON,
+      amount: e.l ?? 1,
+      name: `§f${d?.name ?? e.t}`,
+      lore: [`Owner: §f${e.o ?? "?"}`, `Level: §f${e.l ?? 1}`, `${DIM[at.dim] ?? at.dim}: §f${at.x} ${at.y} ${at.z}`, "", "§eClick for options"],
+      onClick: (p) => placedActions(p, key, () => placedList(p, typeId, page)),
+    });
+  });
+  if (!all.length) f.set(22, { icon: UNKNOWN_ICON, name: "§7None placed" });
+  f.set(45, back((p) => (typeId ? genEditor(p, typeId) : genAdmin(p))));
+  if (page > 0) f.set(47, { icon: ICON.prev, name: "§ePrevious Page", onClick: (p) => placedList(p, typeId, page - 1) });
+  if (page < pages - 1) f.set(51, { icon: ICON.next, name: "§eNext Page", onClick: (p) => placedList(p, typeId, page + 1) });
+  f.set(53, close());
+  f.bottomBar().show(admin);
+}
+
+function placedActions(admin, key, goBack) {
+  const e = genRegistry()[key];
+  if (!e) return goBack();
+  const at = parseKey(key);
+  const d = genDef(e.t);
+  const f = new ChestForm(`§8§l${d?.name ?? "Generator"}`);
+  f.set(4, { icon: d?.icon ?? UNKNOWN_ICON, name: `§e${d?.name}`, lore: [`Owner: §f${e.o}`, `Level: §f${e.l ?? 1}`, `${DIM[at.dim] ?? at.dim}: §f${at.x} ${at.y} ${at.z}`] });
+  f.set(20, { icon: icon("minecraft:chest"), name: "§a§lOpen", lore: ["See / take what is inside"], onClick: (p) => openGenerator(p, key) });
+  f.set(22, {
+    icon: "textures/items/ender_pearl",
+    name: "§b§lTeleport",
+    onClick: (p) => {
+      p.teleport({ x: at.x + 0.5, y: at.y + 1, z: at.z + 0.5 }, { dimension: world.getDimension(at.dim) });
+      log("ADMIN", p.name, `teleported to ${d?.name} at ${at.x} ${at.y} ${at.z}`);
+    },
+  });
+  f.set(24, {
+    icon: icon("minecraft:experience_bottle") ?? "textures/items/experience_bottle",
+    name: "§d§lSet Level",
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("Set Level")
+        .slider("Level", 1, generatorConfig().maxLevel, { valueStep: 1, defaultValue: Math.min(e.l ?? 1, generatorConfig().maxLevel) }));
+      if (res && !res.canceled) {
+        setGeneratorLevel(key, Number(res.formValues[0]));
+        ok(p, `Level set to §d${res.formValues[0]}`);
+        log("ADMIN", p.name, `set ${d?.name} at ${at.x} ${at.y} ${at.z} to level ${res.formValues[0]}`);
+      }
+      placedActions(p, key, goBack);
+    },
+  });
+  f.set(31, {
+    icon: icon("minecraft:lava_bucket"),
+    name: "§c§lRemove",
+    lore: ["Breaks it; items inside drop", "on the ground"],
+    onClick: (p) => confirm(p, "Remove it?", (q) => {
+      removeGenerator(key, { setAir: true });
+      ok(q, "Removed.");
+      log("ADMIN", q.name, `removed ${d?.name} of ${e.o} at ${at.x} ${at.y} ${at.z}`);
+      goBack();
+    }, (q) => placedActions(q, key, goBack)),
+  });
+  f.set(45, back(goBack));
+  f.set(53, close());
+  f.border().show(admin);
 }
 
 async function editMoney(admin, target) {
