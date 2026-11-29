@@ -1,0 +1,654 @@
+{
+ "format_version": "1.16.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.smp_spawner_sheep",
+    "texture_width": 64,
+    "texture_height": 64,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0.5,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "cage",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -8,
+        0,
+        -8
+       ],
+       "size": [
+        16,
+        16,
+        16
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          64,
+          64
+         ]
+        },
+        "south": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          64,
+          64
+         ]
+        },
+        "east": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          64,
+          64
+         ]
+        },
+        "west": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          64,
+          64
+         ]
+        },
+        "up": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          64,
+          64
+         ]
+        },
+        "down": {
+         "uv": [
+          0,
+          0
+         ],
+         "uv_size": [
+          64,
+          64
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "m_body",
+     "pivot": [
+      0.0,
+      9.5345,
+      1.7845
+     ],
+     "rotation": [
+      90.0,
+      0.0,
+      0.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5862,
+        7.1552,
+        -0.9914
+       ],
+       "size": [
+        3.1724,
+        6.3448,
+        2.3793
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          34.0,
+          14.0
+         ],
+         "uv_size": [
+          8.0,
+          16.0
+         ],
+         "material_instance": "mob"
+        },
+        "east": {
+         "uv": [
+          28.0,
+          14.0
+         ],
+         "uv_size": [
+          6.0,
+          16.0
+         ],
+         "material_instance": "mob"
+        },
+        "south": {
+         "uv": [
+          48.0,
+          14.0
+         ],
+         "uv_size": [
+          8.0,
+          16.0
+         ],
+         "material_instance": "mob"
+        },
+        "west": {
+         "uv": [
+          42.0,
+          14.0
+         ],
+         "uv_size": [
+          6.0,
+          16.0
+         ],
+         "material_instance": "mob"
+        },
+        "up": {
+         "uv": [
+          42.0,
+          14.0
+         ],
+         "uv_size": [
+          -8.0,
+          -6.0
+         ],
+         "material_instance": "mob"
+        },
+        "down": {
+         "uv": [
+          50.0,
+          8.0
+         ],
+         "uv_size": [
+          -8.0,
+          6.0
+         ],
+         "material_instance": "mob"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "m_head",
+     "pivot": [
+      0.0,
+      9.1379,
+      -2.181
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.1897,
+        8.3448,
+        -4.5603
+       ],
+       "size": [
+        2.3793,
+        2.3793,
+        3.1724
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          8.0,
+          8.0
+         ],
+         "uv_size": [
+          6.0,
+          6.0
+         ],
+         "material_instance": "mob"
+        },
+        "east": {
+         "uv": [
+          0.0,
+          8.0
+         ],
+         "uv_size": [
+          8.0,
+          6.0
+         ],
+         "material_instance": "mob"
+        },
+        "south": {
+         "uv": [
+          22.0,
+          8.0
+         ],
+         "uv_size": [
+          6.0,
+          6.0
+         ],
+         "material_instance": "mob"
+        },
+        "west": {
+         "uv": [
+          14.0,
+          8.0
+         ],
+         "uv_size": [
+          8.0,
+          6.0
+         ],
+         "material_instance": "mob"
+        },
+        "up": {
+         "uv": [
+          14.0,
+          8.0
+         ],
+         "uv_size": [
+          -6.0,
+          -8.0
+         ],
+         "material_instance": "mob"
+        },
+        "down": {
+         "uv": [
+          20.0,
+          0.0
+         ],
+         "uv_size": [
+          -6.0,
+          8.0
+         ],
+         "material_instance": "mob"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "name": "m_leg0",
+     "pivot": [
+      -1.1897,
+      6.7586,
+      3.7672
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.9828,
+        2.0,
+        2.9741
+       ],
+       "size": [
+        1.5862,
+        4.7586,
+        1.5862
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          4.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "east": {
+         "uv": [
+          0.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "south": {
+         "uv": [
+          12.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "west": {
+         "uv": [
+          8.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "up": {
+         "uv": [
+          8.0,
+          20.0
+         ],
+         "uv_size": [
+          -4.0,
+          -4.0
+         ],
+         "material_instance": "mob"
+        },
+        "down": {
+         "uv": [
+          12.0,
+          16.0
+         ],
+         "uv_size": [
+          -4.0,
+          4.0
+         ],
+         "material_instance": "mob"
+        }
+       }
+      }
+     ],
+     "parent": "m_body"
+    },
+    {
+     "name": "m_leg1",
+     "pivot": [
+      1.1897,
+      6.7586,
+      3.7672
+     ],
+     "cubes": [
+      {
+       "origin": [
+        0.3966,
+        2.0,
+        2.9741
+       ],
+       "size": [
+        1.5862,
+        4.7586,
+        1.5862
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          4.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "east": {
+         "uv": [
+          0.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "south": {
+         "uv": [
+          12.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "west": {
+         "uv": [
+          8.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "up": {
+         "uv": [
+          8.0,
+          20.0
+         ],
+         "uv_size": [
+          -4.0,
+          -4.0
+         ],
+         "material_instance": "mob"
+        },
+        "down": {
+         "uv": [
+          12.0,
+          16.0
+         ],
+         "uv_size": [
+          -4.0,
+          4.0
+         ],
+         "material_instance": "mob"
+        }
+       }
+      }
+     ],
+     "parent": "m_body"
+    },
+    {
+     "name": "m_leg2",
+     "pivot": [
+      -1.1897,
+      6.7586,
+      -0.9914
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.9828,
+        2.0,
+        -1.7845
+       ],
+       "size": [
+        1.5862,
+        4.7586,
+        1.5862
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          4.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "east": {
+         "uv": [
+          0.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "south": {
+         "uv": [
+          12.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "west": {
+         "uv": [
+          8.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "up": {
+         "uv": [
+          8.0,
+          20.0
+         ],
+         "uv_size": [
+          -4.0,
+          -4.0
+         ],
+         "material_instance": "mob"
+        },
+        "down": {
+         "uv": [
+          12.0,
+          16.0
+         ],
+         "uv_size": [
+          -4.0,
+          4.0
+         ],
+         "material_instance": "mob"
+        }
+       }
+      }
+     ],
+     "parent": "m_body"
+    },
+    {
+     "name": "m_leg3",
+     "pivot": [
+      1.1897,
+      6.7586,
+      -0.9914
+     ],
+     "cubes": [
+      {
+       "origin": [
+        0.3966,
+        2.0,
+        -1.7845
+       ],
+       "size": [
+        1.5862,
+        4.7586,
+        1.5862
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          4.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "east": {
+         "uv": [
+          0.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "south": {
+         "uv": [
+          12.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "west": {
+         "uv": [
+          8.0,
+          20.0
+         ],
+         "uv_size": [
+          4.0,
+          12.0
+         ],
+         "material_instance": "mob"
+        },
+        "up": {
+         "uv": [
+          8.0,
+          20.0
+         ],
+         "uv_size": [
+          -4.0,
+          -4.0
+         ],
+         "material_instance": "mob"
+        },
+        "down": {
+         "uv": [
+          12.0,
+          16.0
+         ],
+         "uv_size": [
+          -4.0,
+          4.0
+         ],
+         "material_instance": "mob"
+        }
+       }
+      }
+     ],
+     "parent": "m_body"
+    }
+   ]
+  }
+ ]
+}

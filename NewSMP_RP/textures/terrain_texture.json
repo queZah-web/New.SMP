@@ -1,0 +1,83 @@
+{
+ "resource_pack_name": "newsmp",
+ "texture_name": "atlas.terrain",
+ "padding": 8,
+ "num_mip_levels": 4,
+ "texture_data": {
+  "smp_spawner_cage": {
+   "textures": "textures/blocks/mob_spawner"
+  },
+  "smp_mob_zombie": {
+   "textures": "textures/smp/mobs/zombie"
+  },
+  "smp_mob_skeleton": {
+   "textures": "textures/smp/mobs/skeleton"
+  },
+  "smp_mob_creeper": {
+   "textures": "textures/smp/mobs/creeper"
+  },
+  "smp_mob_spider": {
+   "textures": "textures/smp/mobs/spider"
+  },
+  "smp_mob_cave_spider": {
+   "textures": "textures/smp/mobs/cave_spider"
+  },
+  "smp_mob_husk": {
+   "textures": "textures/smp/mobs/husk"
+  },
+  "smp_mob_drowned": {
+   "textures": "textures/smp/mobs/drowned"
+  },
+  "smp_mob_stray": {
+   "textures": "textures/smp/mobs/stray"
+  },
+  "smp_mob_slime": {
+   "textures": "textures/smp/mobs/slime"
+  },
+  "smp_mob_magma_cube": {
+   "textures": "textures/smp/mobs/magma_cube"
+  },
+  "smp_mob_witch": {
+   "textures": "textures/smp/mobs/witch"
+  },
+  "smp_mob_enderman": {
+   "textures": "textures/smp/mobs/enderman"
+  },
+  "smp_mob_blaze": {
+   "textures": "textures/smp/mobs/blaze"
+  },
+  "smp_mob_zombie_pigman": {
+   "textures": "textures/smp/mobs/zombie_pigman"
+  },
+  "smp_mob_wither_skeleton": {
+   "textures": "textures/smp/mobs/wither_skeleton"
+  },
+  "smp_mob_guardian": {
+   "textures": "textures/smp/mobs/guardian"
+  },
+  "smp_mob_ghast": {
+   "textures": "textures/smp/mobs/ghast"
+  },
+  "smp_mob_iron_golem": {
+   "textures": "textures/smp/mobs/iron_golem"
+  },
+  "smp_mob_cow": {
+   "textures": "textures/smp/mobs/cow"
+  },
+  "smp_mob_pig": {
+   "textures": "textures/smp/mobs/pig"
+  },
+  "smp_mob_chicken": {
+   "textures": "textures/smp/mobs/chicken"
+  },
+  "smp_mob_sheep": {
+   "textures": "textures/smp/mobs/sheep"
+  },
+  "smp_mob_squid": {
+   "textures": "textures/smp/mobs/squid"
+  },
+  "smp_mob_glow_squid": {
+   "textures": "textures/smp/mobs/glow_squid"
+  }
+ }
+}

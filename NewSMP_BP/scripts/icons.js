@@ -7,6 +7,7 @@ import { BLOCK_ICONS } from "./icondata3d.js";
 export const UNKNOWN_ICON = "textures/blocks/barrier";
 
 export function getIcon(typeId) {
+  if (typeId?.startsWith("smp:spawner_")) return `textures/smp/spawners/${typeId.slice(12)}`;
   if (!typeId || !typeId.startsWith("minecraft:")) return undefined;
   const n = typeId.slice(10);
   if (BLOCK_ICONS.has(n)) return `textures/smp/blocks/${n}`;

@@ -1,0 +1,79 @@
+{
+ "format_version": [
+  1,
+  1,
+  0
+ ],
+ "smp:spawner_zombie": {
+  "sound": "metal"
+ },
+ "smp:spawner_skeleton": {
+  "sound": "metal"
+ },
+ "smp:spawner_creeper": {
+  "sound": "metal"
+ },
+ "smp:spawner_spider": {
+  "sound": "metal"
+ },
+ "smp:spawner_cave_spider": {
+  "sound": "metal"
+ },
+ "smp:spawner_husk": {
+  "sound": "metal"
+ },
+ "smp:spawner_drowned": {
+  "sound": "metal"
+ },
+ "smp:spawner_stray": {
+  "sound": "metal"
+ },
+ "smp:spawner_slime": {
+  "sound": "metal"
+ },
+ "smp:spawner_magma_cube": {
+  "sound": "metal"
+ },
+ "smp:spawner_witch": {
+  "sound": "metal"
+ },
+ "smp:spawner_enderman": {
+  "sound": "metal"
+ },
+ "smp:spawner_blaze": {
+  "sound": "metal"
+ },
+ "smp:spawner_zombie_pigman": {
+  "sound": "metal"
+ },
+ "smp:spawner_wither_skeleton": {
+  "sound": "metal"
+ },
+ "smp:spawner_guardian": {
+  "sound": "metal"
+ },
+ "smp:spawner_ghast": {
+  "sound": "metal"
+ },
+ "smp:spawner_iron_golem": {
+  "sound": "metal"
+ },
+ "smp:spawner_cow": {
+  "sound": "metal"
+ },
+ "smp:spawner_pig": {
+  "sound": "metal"
+ },
+ "smp:spawner_chicken": {
+  "sound": "metal"
+ },
+ "smp:spawner_sheep": {
+  "sound": "metal"
+ },
+ "smp:spawner_squid": {
+  "sound": "metal"
+ },
+ "smp:spawner_glow_squid": {
+  "sound": "metal"
+ }
+}

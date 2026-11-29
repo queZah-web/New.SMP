@@ -28,7 +28,11 @@ const NAME_FIX = {
   oxeye_daisy: "Oxeye Daisy", glow_frame: "Glow Item Frame", frame: "Item Frame", iron_chain: "Chain",
 };
 
+// names for add-on items (filled by spawners.js)
+export const CUSTOM_NAMES = {};
+
 export function prettyName(id) {
+  if (CUSTOM_NAMES[id]) return CUSTOM_NAMES[id];
   const n = id.replace(/^minecraft:/, "");
   if (NAME_FIX[n]) return NAME_FIX[n];
   return n

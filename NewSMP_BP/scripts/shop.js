@@ -8,6 +8,7 @@ import { openAutoSell } from "./autosell.js";
 import { getPriceEdits } from "./settings.js";
 import { log } from "./logs.js";
 import { isBundle } from "./bundles.js";
+import { spawnerDefs } from "./spawners.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer } from "./utils.js";
 
@@ -48,6 +49,20 @@ function data() {
     }
     return { ...c, icon: getIcon(c.icon) ?? UNKNOWN_ICON, all, items: all.filter((i) => !i.disabled) };
   });
+  // Spawners category (custom blocks, see spawners.js). Spawners can't be sold back.
+  const sp = [];
+  for (const d of spawnerDefs()) {
+    if (!isValidItem(d.id)) continue;
+    const o = edits.prices[d.id];
+    const item = {
+      id: d.id, icon: d.icon, buy: o ? o[0] : d.price, sell: 0, max: 64, name: d.name,
+      defBuy: d.price, defSell: 0, edited: !!o, disabled: disabled.has(d.id), spawner: d,
+    };
+    sp.push(item);
+    byId.set(d.id, item);
+  }
+  if (sp.length) cats.push({ id: "spawners", group: "items", name: "§5Spawners", icon: "textures/smp/spawners/zombie",
+    all: sp, items: sp.filter((i) => !i.disabled) });
   return (cache = { cats, byId });
 }
 /** shop item (undefined if hidden by an admin) */
@@ -158,7 +173,15 @@ function openCategory(player, cat, page) {
     f.set(PAGE_SLOTS[i], {
       icon: item.icon,
       name: item.name,
-      lore: [
+      lore: item.spawner ? [
+        `Buy: ${fmt(item.buy)}`,
+        "§7Drops:",
+        ...item.spawner.loot.map(([id, lo, hi, ch]) => `§f ${prettyName(id)} §8${lo === hi ? lo : lo + "-" + hi}${ch < 1 ? ` (${Math.round(ch * 1000) / 10}%)` : ""}`),
+        `§f ${item.spawner.xp} XP §7per kill`,
+        "§7No mobs spawn — loot is stored inside.",
+        "",
+        "§eClick to buy",
+      ] : [
         `Buy: ${fmt(item.buy)} §7each`,
         item.sell > 0 ? `Sell: ${fmt(item.sell)} §7each` : "§8Cannot be sold",
         "",

@@ -18,6 +18,7 @@ import { log } from "./logs.js";
 import "./chests.js";
 import "./bundles.js";
 import "./border.js";
+import "./spawners.js";
 import { openAdminCommand } from "./admin.js";
 
 const UI_HINT = "§7Close the chat to open the menu.";
