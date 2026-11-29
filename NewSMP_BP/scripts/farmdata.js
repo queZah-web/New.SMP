@@ -73,9 +73,9 @@ export const FARMS = [
   "icon": "textures/smp/farms/sugarcane",
   "fuel": {
    "minecraft:bone_meal": 1,
-   "minecraft:bone": 3,
-   "minecraft:bone_block": 9
+   "minecraft:bone": 2,
+   "minecraft:bone_block": 6
   },
-  "boost": 2
+  "boost": 1.5
  }
 ];

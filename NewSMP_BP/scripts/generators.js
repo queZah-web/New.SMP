@@ -155,7 +155,13 @@ world.beforeEvents.playerBreakBlock.subscribe((e) => {
   const key = keyOf(block.dimension.id, block.location);
   const silk = hasSilkPickaxe(e.itemStack);
   const { x, y, z } = block.location;
+  const dim = block.dimension;
+  const placedType = block.typeId;
   system.run(() => {
+    // if something cancelled the break (border, protection...), the block is still there: do nothing (no dupe)
+    try {
+      if (dim.getBlock({ x, y, z })?.typeId === placedType) return;
+    } catch {}
     const type = removeGenerator(key, { player, keep: silk });
     const def = defOf(type ?? "") ?? { name: "Generator" };
     if (silk) {
@@ -218,8 +224,11 @@ system.runInterval(() => {
     const st = storage(key);
     let rolls = level;
     if (def.fuel && st.fuel > 0) {
-      st.fuel--;
-      rolls *= def.boost ?? 2;
+      // every roll uses 1 fuel; each fuelled roll counts as `boost` rolls
+      const use = Math.min(st.fuel, level);
+      st.fuel -= use;
+      const extra = use * (effectiveBoost(def) - 1);
+      rolls += Math.floor(extra) + (Math.random() < extra % 1 ? 1 : 0);
     }
     let room = capacity(level) - total(st);
     for (let i = 0; i < rolls && room > 0; i++) {
@@ -234,6 +243,33 @@ system.runInterval(() => {
     saveStorage(key, st);
   }
 }, 20);
+
+// ---------------------------------------------------------------- anti-exploit: fuel can never pay for itself
+/** money one loot roll is worth when sold to the shop */
+function rollValue(def) {
+  return def.loot.reduce((s, [id, lo, hi, ch]) => s + ((lo + hi) / 2) * ch * (shopItem(id)?.sell ?? 0), 0);
+}
+/** cheapest shop price of one fuel unit (bone meal = 1 unit, bone = 2, bone block = 6) */
+function cheapestFuelUnit(def) {
+  let best = Infinity;
+  for (const [id, units] of Object.entries(def.fuel ?? {})) {
+    const b = shopItem(id)?.buy;
+    if (b) best = Math.min(best, b / units);
+  }
+  return best;
+}
+/**
+ * The boost the admin set, but capped so that the extra loot from 1 fuel is
+ * always worth less than buying that fuel in the shop (no buy-fuel-for-profit loop).
+ */
+export function effectiveBoost(def) {
+  const want = def.boost ?? 1.5;
+  const v = rollValue(def), cost = cheapestFuelUnit(def);
+  if (!(v > 0) || !isFinite(cost)) return want;
+  const maxExtra = (cost * 0.9) / v; // extra rolls one fuel unit may give
+  return Math.max(1, Math.min(want, 1 + maxExtra));
+}
+const boostText = (def) => `x${Math.round(effectiveBoost(def) * 100) / 100}`;
 
 // ---------------------------------------------------------------- XP + mending
 /** gives XP; it first repairs damaged items that have Mending (2 durability per XP, like vanilla) */
@@ -317,7 +353,7 @@ export function openGenerator(player, key) {
     name: `§e§l${def.name}`,
     lore: [
       `Level: ${STARS(level, c.maxLevel)}`,
-      `Speed: §f${level}x${def.fuel && st.fuel > 0 ? ` §a(+boost x${def.boost ?? 2})` : ""}`,
+      `Speed: §f${level}x${def.fuel && st.fuel > 0 ? ` §a(+boost ${boostText(def)})` : ""}`,
       `Stored: §f${total(st)}/${capacity(level)}`,
       def.xp > 0 ? `XP: §f${st.xp}/${c.maxXp}` : "",
       `Owner: §f${entry.o ?? "?"}`,
@@ -392,8 +428,8 @@ export function openGenerator(player, key) {
     f.set(48, {
       icon: getIcon("minecraft:bone_meal") ?? "textures/items/dye_powder_white",
       name: "§f§lAdd Bone Meal",
-      lore: [`Fuel: §f${st.fuel}/${c.maxFuel} §7cycles`, `§7Each cycle with fuel makes §ax${def.boost ?? 2}`, `§7Uses: ${names}`,
-        ...Object.entries(def.fuel).map(([id, v]) => `§8 ${prettyName(id)} = ${v} cycle${v > 1 ? "s" : ""}`), "", "§eClick to add from your inventory"],
+      lore: [`Fuel: §f${st.fuel}/${c.maxFuel}`, `§7With fuel it makes §a${boostText(def)}`, `§7(uses 1 fuel per level each cycle)`, `§7Uses: ${names}`,
+        ...Object.entries(def.fuel).map(([id, v]) => `§8 ${prettyName(id)} = ${v} fuel`), "", "§eClick to add from your inventory"],
       onClick: (p) => {
         addFuel(p, key, def);
         reopen(p);
@@ -509,7 +545,7 @@ export function hologramText(key) {
     `§fStored: §a${total(st)}§7/${capacity(level)}`,
   ];
   if (def.xp > 0) lines.push(`§fXP: §a${st.xp}§7/${c.maxXp}`);
-  if (def.fuel) lines.push(`§fFuel: ${st.fuel > 0 ? `§a${st.fuel} §7(x${def.boost ?? 2})` : "§cempty"}`);
+  if (def.fuel) lines.push(`§fFuel: ${st.fuel > 0 ? `§a${st.fuel} §7(${boostText(def)})` : "§cempty"}`);
   lines.push(def.enabled ? `§7Every ${c.interval}s · Speed §fx${level}` : "§cTurned off by an admin");
   lines.push(`§8Owner: ${e.o ?? "?"}`);
   return lines.join("\n");

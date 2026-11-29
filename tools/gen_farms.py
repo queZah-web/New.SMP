@@ -96,7 +96,7 @@ FARMS = [
     {
         "key": "sugarcane", "name": "Sugar Cane Farm", "price": 25000, "xp": 0,
         "loot": [["sugar_cane", 2, 4, 1]],
-        "fuel": {"minecraft:bone_meal": 1, "minecraft:bone": 3, "minecraft:bone_block": 9}, "boost": 2,
+        "fuel": {"minecraft:bone_meal": 1, "minecraft:bone": 2, "minecraft:bone_block": 6}, "boost": 1.5,
         "parts": [
             box(-8, 0, -8, 8, 3, 8, "sand"),
             box(-8, 3, -1, 8, 3.5, 1, "water"),

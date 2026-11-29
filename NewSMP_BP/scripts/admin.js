@@ -960,7 +960,7 @@ function genEditor(admin, id) {
         .textField(`Price (default $${d.base.price})`, "price", { defaultValue: String(catalogItem(id)?.buy ?? d.price) })
         .textField(`XP per cycle (default ${d.base.xp})`, "xp", { defaultValue: String(d.xp) })
         .toggle("On (makes loot and is in the shop)", { defaultValue: d.enabled });
-      if (d.fuel) form.slider("Bone meal boost (output x)", 1, 10, { valueStep: 1, defaultValue: d.boost ?? 2 });
+      if (d.fuel) form.slider("Bone meal boost (output x, auto-capped so fuel never pays for itself)", 1, 5, { valueStep: 0.25, defaultValue: d.boost ?? 1.5 });
       const res = await showForced(p, form);
       if (res && !res.canceled) {
         const [price, xp, on, boost] = res.formValues;

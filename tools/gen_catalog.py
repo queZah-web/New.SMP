@@ -417,11 +417,62 @@ CATS = [  # id, group, name, icon id
     ("eggs", "items", "§eSpawn Eggs", "villager_spawn_egg"),
 ]
 
+BUY_MARKUP = 1.15   # the shop sells 15% above the real value (a bit of difficulty)
+
+def _step(v):
+    if v < 20: return 1
+    if v < 100: return 5
+    if v < 500: return 10
+    if v < 2000: return 25
+    if v < 10000: return 100
+    if v < 50000: return 500
+    return 1000
+
 def nice(v):
-    """Round prices up to clean numbers (never down)."""
+    """Round a price UP to a clean number (buy prices)."""
     v = math.ceil(v - 1e-9)
-    for step, lim in ((1, 100), (5, 1000), (25, 10000), (100, 10 ** 9)):
-        if v < lim: return int(math.ceil(v / step) * step)
+    st = _step(v)
+    return int(math.ceil(v / st) * st)
+
+def nice_down(v):
+    """Round a price DOWN to a clean number (sell prices) — rounding can never create profit."""
+    v = math.floor(v + 1e-9)
+    st = _step(v)
+    return int(math.floor(v / st) * st)
+
+# ---- villager trades (Bedrock). Used to make sure the shop + villagers can't be looped for money.
+# villager BUYS: (item, amount) -> 1 emerald
+VILLAGER_BUYS = [
+    ("wheat", 20), ("potato", 26), ("carrot", 22), ("beetroot", 15), ("pumpkin", 6), ("melon_block", 4),
+    ("string", 20), ("coal", 10), ("cod", 15), ("salmon", 13), ("tropical_fish", 6), ("pufferfish", 4),
+    ("white_wool", 18), ("stick", 32), ("flint", 26), ("feather", 24), ("tripwire_hook", 8), ("paper", 24),
+    ("book", 4), ("ink_sac", 5), ("glass_pane", 11), ("compass", 1), ("rotten_flesh", 32), ("gold_ingot", 3),
+    ("rabbit_foot", 2), ("turtle_scute", 4), ("glass_bottle", 9), ("nether_wart", 22), ("iron_ingot", 4),
+    ("lava_bucket", 1), ("diamond", 1), ("chicken", 14), ("porkchop", 7), ("rabbit", 4), ("mutton", 7),
+    ("beef", 10), ("dried_kelp_block", 10), ("sweet_berries", 10), ("leather", 6), ("rabbit_hide", 9),
+    ("clay_ball", 10), ("stone", 20), ("granite", 16), ("andesite", 16), ("diorite", 16), ("quartz", 12),
+    ("emerald", 1),
+]
+# villager SELLS: (item, amount, emeralds)
+VILLAGER_SELLS = [
+    ("bread", 6, 1), ("pumpkin_pie", 4, 1), ("apple", 4, 1), ("cookie", 18, 3), ("cake", 1, 1),
+    ("golden_carrot", 3, 3), ("glistering_melon_slice", 3, 4), ("arrow", 16, 1), ("flint", 10, 1),
+    ("bow", 1, 2), ("crossbow", 1, 3), ("bookshelf", 1, 9), ("lantern", 1, 1), ("glass", 4, 1), ("clock", 1, 5),
+    ("compass", 1, 4), ("name_tag", 1, 20), ("redstone", 2, 1), ("lapis_lazuli", 1, 1), ("glowstone", 1, 4),
+    ("ender_pearl", 1, 5), ("experience_bottle", 1, 3), ("bell", 1, 36), ("shield", 1, 5), ("chainmail_helmet", 1, 1),
+    ("chainmail_boots", 1, 1), ("chainmail_leggings", 1, 3), ("chainmail_chestplate", 1, 4), ("iron_helmet", 1, 5),
+    ("iron_boots", 1, 4), ("iron_leggings", 1, 7), ("iron_chestplate", 1, 9), ("brick", 10, 1), ("chiseled_stone_bricks", 4, 1),
+    ("polished_andesite", 4, 1), ("polished_diorite", 4, 1), ("polished_granite", 4, 1), ("dripstone_block", 4, 1),
+    ("quartz_block", 1, 1), ("quartz_pillar", 1, 1), ("white_wool", 1, 1), ("white_carpet", 4, 1), ("white_bed", 1, 3),
+    ("painting", 3, 2), ("rabbit_stew", 1, 1), ("cooked_porkchop", 5, 1), ("cooked_chicken", 8, 1), ("empty_map", 1, 7),
+    ("frame", 1, 7), ("saddle", 1, 6), ("leather_horse_armor", 1, 6), ("stone_axe", 1, 1), ("stone_shovel", 1, 1),
+    ("stone_pickaxe", 1, 1), ("stone_hoe", 1, 1), ("iron_axe", 1, 3), ("iron_sword", 1, 2), ("diamond_axe", 1, 12),
+    ("diamond_sword", 1, 8), ("diamond_hoe", 1, 4), ("diamond_shovel", 1, 5), ("diamond_pickaxe", 1, 13),
+    ("diamond_helmet", 1, 13), ("diamond_boots", 1, 13), ("diamond_leggings", 1, 21), ("diamond_chestplate", 1, 21),
+    ("campfire", 1, 1), ("water_bucket", 1, 2), ("cooked_cod", 6, 1), ("cooked_salmon", 6, 1), ("terracotta", 1, 1),
+    ("white_glazed_terracotta", 1, 1), ("leather_helmet", 1, 5), ("leather_boots", 1, 4), ("leather_leggings", 1, 3),
+    ("leather_chestplate", 1, 7), ("suspicious_stew", 1, 1), ("map", 1, 7), ("lead", 1, 1),
+]
 
 items = defaultdict(list)
 seen = set()
@@ -431,8 +482,8 @@ for n in sorted(known):
     if n in seen or EXCLUDE.search(n) or COPPER_VARIANT.search(n): continue
     if n not in cost or cost[n] <= 0: continue
     seen.add(n)
-    BUY[n] = max(2, nice(cost[n]))                                   # nothing costs less than $2
-    SELL[n] = max(1, int(math.floor(cost[n] * SELL_RATIO)))          # everything sells for at least $1
+    BUY[n] = max(2, nice(cost[n] * BUY_MARKUP))                      # nothing costs less than $2
+    SELL[n] = max(1, nice_down(cost[n] * SELL_RATIO))                # everything sells for at least $1
 
 # ---- anti-exploit: for every recipe, what you get by selling the output must
 # never be more than what the ingredients cost to buy in the shop (repeat until stable)
@@ -444,6 +495,16 @@ for _ in range(20):
         if SELL[out] * n > cost_in:
             SELL[out] = int(cost_in // n)
             changed = True
+    # villagers: shop items -> emeralds -> shop must never pay
+    if "emerald" in SELL:
+        worst = min((BUY[i] * q for i, q in VILLAGER_BUYS if i in BUY and i != "emerald"), default=10 ** 9)
+        if SELL["emerald"] >= worst:
+            SELL["emerald"] = max(0, worst - 1); changed = True
+    # emeralds -> villager goods -> shop must never pay
+    if "emerald" in BUY:
+        for item, qty, ems in VILLAGER_SELLS:
+            if item in SELL and SELL[item] * qty >= BUY["emerald"] * ems:
+                SELL[item] = max(0, (BUY["emerald"] * ems - 1) // qty); changed = True
     # selling must always be below buying
     for k in SELL:
         if SELL[k] >= BUY[k]:
