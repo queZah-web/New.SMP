@@ -100,6 +100,7 @@ function describe(it, extra = []) {
   try {
     for (const l of it.getLore()) lore.push(`§5§o${l}`);
   } catch {}
+  lore.push(...contentLore(it));
   lore.push(`§8${it.typeId}`);
   return { icon: getIcon(it.typeId) ?? UNKNOWN_ICON, amount: it.amount, name: itemName(it), lore: lore.concat(extra) };
 }
@@ -111,6 +112,14 @@ function itemActions(admin, label, getItem, setItem, goBack) {
   if (!it) return goBack(admin);
   const f = new ChestForm("§8§lItem");
   f.set(13, describe(it, ["", `§7From: §f${label}`]));
+  if (storageOf(it)) {
+    f.set(31, {
+      icon: icon("minecraft:chest"),
+      name: "§d§lView Contents",
+      lore: ["See the items inside", "this shulker box", "", "§eClick to open"],
+      onClick: (p) => viewContents(p, label, getItem, setItem, () => itemActions(p, label, getItem, setItem, goBack)),
+    });
+  }
   f.set(29, {
     icon: icon("minecraft:hopper"),
     name: "§a§lTake",
@@ -146,6 +155,60 @@ function itemActions(admin, label, getItem, setItem, goBack) {
   f.set(45, back(goBack));
   f.set(53, close());
   f.border().show(admin);
+}
+
+// ---------------------------------------------------------------- shulker box contents
+/** container of a shulker box (or other storage) item, if the game exposes it */
+function storageOf(item) {
+  try {
+    const c = item?.getComponent("minecraft:inventory")?.container;
+    return c && c.size > 0 ? c : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function contentLore(item) {
+  const c = storageOf(item);
+  if (!c) return [];
+  let n = 0;
+  for (let i = 0; i < c.size; i++) if (c.getItem(i)) n++;
+  return [`§dContains ${n} stacks §7(click to view)`];
+}
+
+//  Rows 1-3: the 27 slots of the shulker box
+function viewContents(admin, label, getShulker, setShulker, goBack) {
+  if (!guard(admin)) return;
+  const sh = getShulker();
+  const c = storageOf(sh);
+  const name = sh ? itemName(sh) : "Shulker Box";
+  const reopen = (p) => viewContents(p, label, getShulker, setShulker, goBack);
+  const f = new ChestForm(`§8§l${name}`);
+  for (let i = 0; i < 9; i++) f.set(i, { icon: GLASS, name: "" });
+  f.set(4, sh ? describe(sh, ["", `§7In: §f${label}`]) : { icon: UNKNOWN_ICON, name: "§cGone" });
+  if (!c) {
+    f.set(22, { icon: UNKNOWN_ICON, name: "§cCan't read this item's contents" });
+  } else {
+    for (let i = 0; i < Math.min(c.size, 27); i++) {
+      const it = c.getItem(i);
+      if (!it) continue;
+      // read/write one slot inside the shulker, then save the shulker back where it was
+      const get = () => storageOf(getShulker())?.getItem(i);
+      const set = (v) => {
+        const s = getShulker();
+        const sc = storageOf(s);
+        if (!sc) return;
+        sc.setItem(i, v);
+        setShulker(s);
+      };
+      f.set(9 + i, { ...describe(it, ["", "§eClick to take / delete"]), onClick: (p) => itemActions(p, `${name} in ${label}`, get, set, reopen) });
+    }
+  }
+  for (let i = 36; i < 45; i++) f.set(i, { icon: GLASS, name: "" });
+  f.set(45, back(goBack));
+  f.set(49, { icon: icon("minecraft:clock"), name: "§eRefresh", onClick: reopen });
+  f.set(53, close());
+  f.bottomBar().show(admin);
 }
 
 // ---------------------------------------------------------------- inventory & ender chest
@@ -251,7 +314,7 @@ function viewEnder(admin, target) {
     f.set(22, {
       icon: UNKNOWN_ICON,
       name: "§cNot available",
-      lore: ["Your Minecraft version does", "not let add-ons read the", "ender chest yet.", "", "§7Update Minecraft to use this."],
+      lore: ["Could not read this", "player's ender chest."],
     });
   } else {
     for (let i = 0; i < Math.min(27, c.size); i++) {
@@ -611,13 +674,14 @@ async function editSettings(admin) {
     .textField("Start money for new players", "100", { defaultValue: String(s.startMoney) })
     .slider("Max homes per player", 1, 20, { valueStep: 1, defaultValue: s.maxHomes })
     .slider("Teleport request time (seconds)", 10, 300, { valueStep: 10, defaultValue: s.tpaSeconds })
-    .toggle("Allow Auto Sell", { defaultValue: s.autoSell }));
+    .toggle("Allow Auto Sell", { defaultValue: s.autoSell })
+    .toggle("Ban bundles (remove them everywhere)", { defaultValue: s.banBundles }));
   if (!res || res.canceled) return openEdit(admin);
-  const [start, homes, tpa, auto] = res.formValues;
+  const [start, homes, tpa, auto, bundles] = res.formValues;
   const startMoney = Math.floor(Number(start));
-  const next = { ...s, startMoney: startMoney >= 0 ? startMoney : s.startMoney, maxHomes: Number(homes), tpaSeconds: Number(tpa), autoSell: !!auto };
+  const next = { ...s, startMoney: startMoney >= 0 ? startMoney : s.startMoney, maxHomes: Number(homes), tpaSeconds: Number(tpa), autoSell: !!auto, banBundles: !!bundles };
   saveSettings(next);
   ok(admin, "Settings saved.");
-  log("ADMIN", admin.name, `settings: start $${next.startMoney}, homes ${next.maxHomes}, tpa ${next.tpaSeconds}s, autosell ${next.autoSell ? "on" : "off"}`);
+  log("ADMIN", admin.name, `settings: start $${next.startMoney}, homes ${next.maxHomes}, tpa ${next.tpaSeconds}s, autosell ${next.autoSell ? "on" : "off"}, bundle ban ${next.banBundles ? "on" : "off"}`);
   openEdit(admin);
 }

@@ -7,6 +7,7 @@ import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { openAutoSell } from "./autosell.js";
 import { getPriceEdits } from "./settings.js";
 import { log } from "./logs.js";
+import { isBundle } from "./bundles.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer } from "./utils.js";
 
@@ -26,7 +27,7 @@ function data() {
   const cats = CATALOG.map((c) => {
     const all = [];
     for (const [id, buyRaw, sellRaw] of c.items) {
-      if (!isValidItem(id)) continue; // items missing in this game version are skipped
+      if (!isValidItem(id) || isBundle(id)) continue; // missing in this game version / bundles are banned
       const o = edits.prices[id] ?? OVERRIDES[id];
       const buy = Math.max(1, Math.floor(o ? o[0] : buyRaw));
       let sell = Math.max(0, Math.floor(o ? o[1] : sellRaw));

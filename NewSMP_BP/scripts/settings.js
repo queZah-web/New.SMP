@@ -2,7 +2,7 @@ import { world } from "@minecraft/server";
 
 // Server settings that admins can change in /opr → Edit. Saved in the world.
 const KEY = "smp:settings";
-export const DEFAULTS = { startMoney: 100, maxHomes: 5, autoSell: true, tpaSeconds: 60 };
+export const DEFAULTS = { startMoney: 100, maxHomes: 5, autoSell: true, tpaSeconds: 60, banBundles: true };
 
 let cache;
 export function getSettings() {

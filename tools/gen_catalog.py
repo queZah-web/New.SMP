@@ -108,7 +108,7 @@ EXCLUDE = re.compile(
     r"armor_trim_smithing_template|^music_disc|^disc_fragment|golem_statue|^dragon_egg|trial_key|"
     r"^ominous|^potion$|^splash_potion$|^lingering_potion$|^enchanted_book$|^firework_star$|^player_head$|"
     r"^frog_spawn$|^banner$|^goat_horn$|^written_book$|^farmland$|^grass_path$|^dried_ghast$|_bundle$|"
-    r"_harness$|_cushion$|^tadpole_bucket|_fish_bucket$|^cod_bucket|^salmon_bucket|^pufferfish_bucket|"
+    r"_harness$|_cushion$|^bundle$|^tadpole_bucket|_fish_bucket$|^cod_bucket|^salmon_bucket|^pufferfish_bucket|"
     r"^axolotl_bucket|^sulfur_cube_bucket|^bed$|^chipped_anvil|^damaged_anvil|^ice_ball|^ice_crystal|"
     r"^icicle|^shelf_mushroom|^potent_sulfur|^wet_sponge|^copper_horse_armor|horse_armor$|nautilus_armor$|"
     r"^dragon_head|^creaking_heart|^end_crystal$|^suspicious_stew|^decorated_pot|^recovery_compass|^mace$|"
