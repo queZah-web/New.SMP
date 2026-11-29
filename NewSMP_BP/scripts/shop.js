@@ -1,6 +1,6 @@
 import { ItemStack } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
-import { ChestForm, GLASS_DARK, INNER_SLOTS, showForced } from "./chestui.js";
+import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced } from "./chestui.js";
 import { CATALOG } from "./catalog.js";
 import { OVERRIDES, DISABLED } from "./prices.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
@@ -123,15 +123,13 @@ async function searchShop(player) {
 }
 
 function openCategory(player, cat, page) {
-  const per = INNER_SLOTS.length;
+  const per = PAGE_SLOTS.length;
   const pages = Math.max(1, Math.ceil(cat.items.length / per));
   page = Math.min(Math.max(page, 0), pages - 1);
   const f = new ChestForm(`§8§l${cat.name.replace(/§./g, "")} §r§8(${page + 1}/${pages})`);
-  f.set(4, { icon: cat.icon, name: cat.name, lore: [`Page ${page + 1} of ${pages}`] });
-
   if (!cat.items.length) f.set(22, { icon: ICON.close, name: "§cNo items found" });
   cat.items.slice(page * per, page * per + per).forEach((item, i) => {
-    f.set(INNER_SLOTS[i], {
+    f.set(PAGE_SLOTS[i], {
       icon: item.icon,
       name: item.name,
       lore: [
@@ -145,11 +143,11 @@ function openCategory(player, cat, page) {
   });
 
   f.set(45, backTo(openShop));
-  if (page > 0) f.set(48, { icon: ICON.prev, name: "§ePrevious Page", onClick: (p) => openCategory(p, cat, page - 1) });
+  if (page > 0) f.set(47, { icon: ICON.prev, name: "§ePrevious Page", lore: [`Page ${page} of ${pages}`], onClick: (p) => openCategory(p, cat, page - 1) });
   f.set(49, balanceItem(player));
-  if (page < pages - 1) f.set(50, { icon: ICON.next, name: "§eNext Page", onClick: (p) => openCategory(p, cat, page + 1) });
+  if (page < pages - 1) f.set(51, { icon: ICON.next, name: "§eNext Page", lore: [`Page ${page + 2} of ${pages}`], onClick: (p) => openCategory(p, cat, page + 1) });
   f.set(53, closeBtn());
-  shopInventory(f).border().show(player);
+  shopInventory(f).bottomBar().show(player);
 }
 
 function buyAmounts(max) {
@@ -292,20 +290,20 @@ function sellTotal(player) {
 //   • big green button                            → sells everything
 export function openSell(player, page = 0) {
   const list = sellableInventory(player);
-  const per = INNER_SLOTS.length;
+  const per = PAGE_SLOTS.length;
   const pages = Math.max(1, Math.ceil(list.length / per));
   page = Math.min(Math.max(page, 0), pages - 1);
   const total = list.reduce((s, e) => s + e.count * e.def.sell, 0);
 
   const f = new ChestForm(`§8§lSell Items${pages > 1 ? ` §r§8(${page + 1}/${pages})` : ""}`);
-  f.set(4, {
+  f.set(50, {
     icon: "textures/items/book_normal",
     name: "§e§lHow to sell",
     lore: ["§fClick an item in your inventory", "to sell that stack.", "", "§fClick an item here to choose", "how many to sell.", "", "§fGreen button sells everything."],
   });
 
   list.slice(page * per, page * per + per).forEach(({ def, count }, i) => {
-    f.set(INNER_SLOTS[i], {
+    f.set(PAGE_SLOTS[i], {
       icon: def.icon,
       amount: count,
       name: def.name,
@@ -318,8 +316,8 @@ export function openSell(player, page = 0) {
   }
 
   f.set(45, backTo(openShop));
-  if (page > 0) f.set(47, { icon: ICON.prev, name: "§ePrevious Page", onClick: (p) => openSell(p, page - 1) });
-  f.set(48, balanceItem(player));
+  if (page > 0) f.set(46, { icon: ICON.prev, name: "§ePrevious Page", onClick: (p) => openSell(p, page - 1) });
+  f.set(47, balanceItem(player));
   f.set(49, {
     icon: "textures/items/emerald",
     name: "§a§lSELL EVERYTHING",
@@ -329,7 +327,7 @@ export function openSell(player, page = 0) {
       openSell(p);
     },
   });
-  f.set(50, {
+  f.set(48, {
     icon: "textures/items/gold_ingot",
     name: "§6Sell Item In Hand",
     lore: ["Sells the stack you are holding"],
@@ -353,7 +351,7 @@ export function openSell(player, page = 0) {
       openSell(p, page);
     }
   );
-  f.border().show(player);
+  f.bottomBar().show(player);
 }
 
 /** Sell exactly one inventory slot. */

@@ -21,6 +21,10 @@ for (let i = 0; i < 9; i++) INV_ORDER.push(i);
 export const GLASS = "textures/smp/pane_gray";
 export const GLASS_DARK = "textures/smp/pane_black";
 
+// 45 slots (rows 0-4) used for item lists; row 5 holds the buttons
+export const PAGE_SLOTS = [];
+for (let i = 0; i < 45; i++) PAGE_SLOTS.push(i);
+
 // 28 inner slots (rows 1-4, columns 1-7) used for content
 export const INNER_SLOTS = [];
 for (let r = 1; r <= 4; r++) for (let c = 1; c <= 7; c++) INNER_SLOTS.push(r * 9 + c);
@@ -62,6 +66,12 @@ export class ChestForm {
   inventory(info, click) {
     this.invInfo = info;
     this.invClick = click;
+    return this;
+  }
+
+  /** Fill empty slots of the bottom row (45-53) with glass panes. */
+  bottomBar(icon = GLASS) {
+    for (let i = 45; i < SIZE; i++) if (!this.slots[i]) this.slots[i] = { icon, name: "" };
     return this;
   }
 

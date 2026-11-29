@@ -107,6 +107,9 @@ def guess(name):
             if item_tex(k): return item_tex(k)
     if name.endswith("_sign") and item_tex(name.replace("_sign", "") + "_sign"): return item_tex(name)
     if name == "grass_block": return "textures/blocks/grass_side_carried"
+    FIXED = {"big_dripleaf": "textures/blocks/big_dripleaf_top", "small_dripleaf_block": "textures/blocks/small_dripleaf_top",
+             "glow_frame": "textures/items/glow_item_frame", "frame": "textures/items/item_frame"}
+    if name in FIXED: return FIXED[name]
     if name == "sea_lantern": return "textures/blocks/sea_lantern"
     bt = block_tex(name)
     if bt: return bt

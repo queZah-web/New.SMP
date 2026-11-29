@@ -240,7 +240,99 @@ for _ in range(40):  # iterate to a fixpoint: cheapest way to make everything
 all_ids = [i["name"][10:] for i in json.load(open(os.path.join(SRC, "..", "vanilla", "items.json")))["data_items"]
            if i["name"].startswith("minecraft:")] if os.path.exists(os.path.join(SRC, "..", "vanilla", "items.json")) else []
 
+
+# ---- hand-arranged categories: exact display order (rows of 9 in the chest).
+W_ = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "poplar"]
+T_ = ["wooden", "stone", "copper", "iron", "golden", "diamond", "netherite"]
+ARRANGED = {
+    "plants": [
+        # small flowers
+        "dandelion", "poppy", "blue_orchid", "allium", "azure_bluet", "red_tulip", "orange_tulip", "white_tulip",
+        "pink_tulip", "oxeye_daisy", "cornflower", "lily_of_the_valley", "torchflower", "wither_rose",
+        "open_eyeblossom", "closed_eyeblossom", "golden_dandelion", "cactus_flower",
+        # tall flowers & petals
+        "sunflower", "lilac", "rose_bush", "peony", "pitcher_plant", "pink_petals", "wildflowers", "spore_blossom",
+        "leaf_litter",
+        # grass & bushes
+        "short_grass", "tall_grass", "fern", "large_fern", "short_dry_grass", "tall_dry_grass", "bush",
+        "firefly_bush", "deadbush",
+        # vines, moss, dripleaf, azalea
+        "vine", "glow_lichen", "hanging_roots", "pale_hanging_moss", "moss_carpet", "moss_block", "pale_moss_carpet",
+        "pale_moss_block", "big_dripleaf", "small_dripleaf_block", "azalea", "flowering_azalea", "waterlily",
+        # mushrooms
+        "brown_mushroom", "red_mushroom", "brown_mushroom_block", "red_mushroom_block", "mushroom_stem",
+        # saplings
+        *[f"{w}_sapling" for w in W_], "mangrove_propagule",
+        # leaves
+        *[f"{w}_leaves" for w in W_], "azalea_leaves", "azalea_leaves_flowered",
+        "orange_poplar_leaves", "red_poplar_leaves", "yellow_poplar_leaves",
+    ],
+    "farming": [
+        "wheat_seeds", "wheat", "hay_block", "carrot", "potato", "beetroot_seeds", "beetroot", "melon_seeds",
+        "melon_slice", "melon_block", "pumpkin_seeds", "pumpkin", "carved_pumpkin", "lit_pumpkin", "sugar_cane",
+        "cactus", "bamboo", "cocoa_beans", "sweet_berries", "glow_berries", "torchflower_seeds", "pitcher_pod",
+        "nether_wart", "kelp", "dried_kelp_block", "egg", "brown_egg", "blue_egg", "bone_meal", "honeycomb",
+        "honeycomb_block", "honey_bottle", "bee_nest", "beehive", "composter",
+    ],
+    "food": [
+        "apple", "golden_apple", "enchanted_golden_apple", "bread", "cookie", "cake", "pumpkin_pie", "carrot",
+        "golden_carrot", "baked_potato", "poisonous_potato", "beetroot", "beetroot_soup", "melon_slice",
+        "glistering_melon_slice", "sweet_berries", "glow_berries", "dried_kelp", "chorus_fruit", "honey_bottle",
+        "beef", "cooked_beef", "porkchop", "cooked_porkchop", "chicken", "cooked_chicken", "mutton", "cooked_mutton",
+        "rabbit", "cooked_rabbit", "cod", "cooked_cod", "salmon", "cooked_salmon", "tropical_fish", "pufferfish",
+        "mushroom_stew", "rabbit_stew",
+    ],
+    "mobs": [
+        "rotten_flesh", "bone", "bone_meal", "string", "spider_eye", "fermented_spider_eye", "gunpowder", "arrow",
+        "feather", "leather", "rabbit_hide", "rabbit_foot", "ink_sac", "glow_ink_sac", "slime_ball", "magma_cream",
+        "ender_pearl", "blaze_rod", "blaze_powder", "ghast_tear", "phantom_membrane", "breeze_rod", "turtle_scute",
+        "armadillo_scute", "nautilus_shell", "prismarine_shard", "prismarine_crystals", "shulker_shell",
+        "skeleton_skull", "zombie_head", "creeper_head", "piglin_head", "wither_skeleton_skull", "turtle_egg",
+        "sniffer_egg",
+    ],
+    "tools": [
+        *[f"{t}_{k}" for t in T_ for k in ("sword", "pickaxe", "axe", "shovel", "hoe", "spear")],
+        "bow", "crossbow", "arrow", "trident", "shield", "fishing_rod", "carrot_on_a_stick",
+        "warped_fungus_on_a_stick", "shears", "flint_and_steel", "fire_charge", "wind_charge", "brush", "spyglass",
+        "compass", "clock", "empty_map", "lead", "tnt", "bucket", "water_bucket", "lava_bucket", "milk_bucket",
+        "powder_snow_bucket",
+    ],
+    "armor": [
+        *[f"{t}_{k}" for t in ["leather", "chainmail", "copper", "iron", "golden", "diamond", "netherite"]
+          for k in ("helmet", "chestplate", "leggings", "boots")],
+        "turtle_helmet", "wolf_armor", "elytra",
+    ],
+    "ores": [
+        "coal_ore", "deepslate_coal_ore", "coal", "charcoal", "coal_block",
+        "copper_ore", "deepslate_copper_ore", "raw_copper", "raw_copper_block", "copper_ingot", "copper_nugget", "copper_block",
+        "iron_ore", "deepslate_iron_ore", "raw_iron", "raw_iron_block", "iron_ingot", "iron_nugget", "iron_block",
+        "gold_ore", "deepslate_gold_ore", "nether_gold_ore", "raw_gold", "raw_gold_block", "gold_ingot", "gold_nugget", "gold_block",
+        "redstone_ore", "deepslate_redstone_ore", "redstone", "redstone_block",
+        "lapis_ore", "deepslate_lapis_ore", "lapis_lazuli", "lapis_block",
+        "emerald_ore", "deepslate_emerald_ore", "emerald", "emerald_block",
+        "diamond_ore", "deepslate_diamond_ore", "diamond", "diamond_block",
+        "quartz_ore", "quartz", "glowstone_dust", "flint", "gilded_blackstone",
+        "amethyst_shard", "amethyst_block", "small_amethyst_bud", "medium_amethyst_bud", "large_amethyst_bud", "amethyst_cluster",
+        "ancient_debris", "netherite_scrap", "netherite_ingot", "netherite_block", "echo_shard",
+    ],
+    "redstone": [
+        "redstone", "redstone_block", "redstone_torch", "repeater", "comparator", "lever", "stone_button",
+        "wooden_button", "stone_pressure_plate", "wooden_pressure_plate", "light_weighted_pressure_plate",
+        "heavy_weighted_pressure_plate", "tripwire_hook", "daylight_detector", "target", "sculk_sensor",
+        "calibrated_sculk_sensor", "lightning_rod", "piston", "sticky_piston", "observer", "dispenser", "dropper",
+        "hopper", "crafter", "redstone_lamp", "copper_bulb", "noteblock", "trapped_chest", "slime", "honey_block",
+        "tnt", "rail", "golden_rail", "detector_rail", "activator_rail", "minecart", "chest_minecart",
+        "hopper_minecart", "tnt_minecart",
+    ],
+}
+ARRANGED_CAT = {}
+for _c, _lst in ARRANGED.items():
+    for _n in _lst:
+        ARRANGED_CAT.setdefault(_n, _c)   # first list wins (e.g. carrot -> farming)
+
 def category(n):
+    if n in ARRANGED_CAT: return ARRANGED_CAT[n]
+    if n.endswith("_sapling") or n.endswith("_leaves"): return "plants"
     col = next((c for c in COLORS if n.startswith(c + "_")), None)
     if re.search(r"_(ore)$|^raw_|_ingot$|_nugget$|^(coal|charcoal|diamond|emerald|lapis_lazuli|redstone|quartz|"
                  r"amethyst_shard|netherite_scrap|ancient_debris|flint|echo_shard|glowstone_dust)$|"
@@ -310,7 +402,8 @@ CATS = [  # id, group, name, icon id
     ("colors", "resources", "§dColored Blocks", "magenta_wool"),
     ("nether", "resources", "§cNether & End", "netherrack"),
     ("ocean", "resources", "§3Ocean & Ice", "prismarine"),
-    ("farming", "resources", "§2Farming & Plants", "wheat"),
+    ("farming", "resources", "§2Farming", "wheat"),
+    ("plants", "resources", "§aFlowers & Plants", "poppy"),
     ("food", "items", "§eFood", "cooked_beef"),
     ("mobs", "items", "§4Mob Drops", "bone"),
     ("redstone", "items", "§cRedstone", "redstone"),
@@ -389,6 +482,9 @@ def color_key(n):
     return (COLOR_FORMS.index(rest) if rest in COLOR_FORMS else 50, COLORS.index(col), n)
 
 def ordered(cid, lst):
+    if cid in ARRANGED:
+        order = {n: i for i, n in enumerate(ARRANGED[cid])}
+        return sorted(lst, key=lambda e: (order.get(e[0], 10 ** 6), e[1], e[0]))
     if cid == "colors":
         return sorted(lst, key=lambda e: color_key(e[0]))
     if cid in ("food", "mobs", "tools", "armor", "magic", "special", "redstone", "farming"):

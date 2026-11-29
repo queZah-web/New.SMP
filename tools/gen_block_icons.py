@@ -64,6 +64,9 @@ def file_tex(path):
 # blocks whose inventory look needs specific texture files
 FACE_OVERRIDE = {
     "grass_block": {"up": "textures/blocks/grass_carried", "side": "textures/blocks/grass_side_carried"},
+    "brown_mushroom_block": {"up": "textures/blocks/mushroom_block_skin_brown", "side": "textures/blocks/mushroom_block_skin_brown"},
+    "red_mushroom_block": {"up": "textures/blocks/mushroom_block_skin_red", "side": "textures/blocks/mushroom_block_skin_red"},
+    "mushroom_stem": {"up": "textures/blocks/mushroom_block_skin_stem", "side": "textures/blocks/mushroom_block_skin_stem"},
 }
 
 def faces_for(block_id):
@@ -130,16 +133,30 @@ def draw_face(canvas, texture, crop, p0, p1, p2, k):
     layer.putalpha(alpha)
     canvas.alpha_composite(layer)
 
-def draw_box(canvas, faces, box):
+def draw_box(canvas, faces, box, full=False):
     x0, y0, z0, x1, y1, z1 = box
+    F = lambda im: (0, 0, im.size[0], im.size[1])
+    # a face may be (image, crop) to use an exact part of the texture
+    crops = {}
+    faces = dict(faces)
+    for k, v in list(faces.items()):
+        if isinstance(v, tuple): faces[k], crops[k] = v
+    if crops:
+        for k in ("east", "south", "up"):
+            if k in crops:
+                draw_face(canvas, faces[k], crops[k], *{
+                    "east": (proj(x1, y1, z1), proj(x1, y1, z0), proj(x1, y0, z1)),
+                    "south": (proj(x0, y1, z1), proj(x1, y1, z1), proj(x0, y0, z1)),
+                    "up": (proj(x0, y1, z0), proj(x1, y1, z0), proj(x0, y1, z1))}[k], SHADE[k])
+        if len(crops) == 3: return
     # east (right side)
-    draw_face(canvas, faces["east"], (16 - z1, 16 - y1, 16 - z0, 16 - y0),
+    draw_face(canvas, faces["east"], F(faces["east"]) if full else (16 - z1, 16 - y1, 16 - z0, 16 - y0),
               proj(x1, y1, z1), proj(x1, y1, z0), proj(x1, y0, z1), SHADE["east"])
     # south (left side / front)
-    draw_face(canvas, faces["south"], (x0, 16 - y1, x1, 16 - y0),
+    draw_face(canvas, faces["south"], F(faces["south"]) if full else (x0, 16 - y1, x1, 16 - y0),
               proj(x0, y1, z1), proj(x1, y1, z1), proj(x0, y0, z1), SHADE["south"])
     # top
-    draw_face(canvas, faces["up"], (x0, z0, x1, z1),
+    draw_face(canvas, faces["up"], F(faces["up"]) if full else (x0, z0, x1, z1),
               proj(x0, y1, z0), proj(x1, y1, z0), proj(x0, y1, z1), SHADE["up"])
 
 SHAPES = {
@@ -147,8 +164,9 @@ SHAPES = {
     "slab": [(0, 0, 0, 16, 8, 16)],
     "stairs": [(0, 0, 0, 16, 8, 16), (0, 8, 0, 16, 16, 8)],
     "wall": [(4, 0, 4, 12, 16, 12), (0, 0, 5, 4, 14, 11), (12, 0, 5, 16, 14, 11)],
-    "fence": [(6, 0, 0, 10, 16, 4), (6, 0, 12, 10, 16, 16), (7, 12, 4, 9, 15, 12), (7, 6, 4, 9, 9, 12)],
-    "fence_gate": [(7, 5, 0, 9, 16, 2), (7, 5, 14, 9, 16, 16), (7, 6, 2, 9, 9, 14), (7, 12, 2, 9, 15, 14)],
+    "fence": [(1, 0, 6, 5, 16, 10), (11, 0, 6, 15, 16, 10), (0, 12, 7, 16, 15, 9), (0, 6, 7, 16, 9, 9)],
+    "fence_gate": [(0, 5, 7, 2, 16, 9), (14, 5, 7, 16, 16, 9), (2, 6, 7, 14, 9, 9), (2, 12, 7, 14, 15, 9),
+                   (6, 9, 7, 8, 12, 9), (8, 9, 7, 10, 12, 9)],
     "carpet": [(0, 0, 0, 16, 1, 16)],
     "plate": [(1, 0, 1, 15, 1, 15)],
     "trapdoor": [(0, 0, 0, 16, 3, 16)],
@@ -193,7 +211,7 @@ def shape_of(n):
     if n.endswith("_button"): return "button"
     if n == "cactus": return "cactus"
     if n == "snow_layer": return "snow_layer"
-    if n in ("chest", "trapped_chest", "ender_chest"): return "chest"
+    if n in ("chest", "trapped_chest", "ender_chest", "copper_chest"): return "chest"
     if n == "daylight_detector": return "daylight"
     if n == "enchanting_table": return "ench"
     return "cube"
@@ -224,10 +242,83 @@ def base_block(n):
         return f"{b}_wool" if b not in ("moss", "pale_moss") else f"{b}_block"
     return b
 
+
+# ---------------------------------------------------------------- special models
+def ent(path, box):
+    f = os.path.join(BS, "resource_pack", "textures", "entity", path)
+    if not os.path.exists(f): return None
+    return Image.open(f).convert("RGBA").crop(box)
+
+def blk(name):
+    return file_tex("textures/blocks/" + name)
+
+def head(path, top, front, side, box=(2, 0, 2, 14, 12, 14)):
+    t, fr, sd = ent(path, top), ent(path, front), ent(path, side)
+    if not (t and fr and sd): return None
+    return [(box, {"up": t, "south": fr, "east": sd}, True)]
+
+def cube_faces(up, side, front=None):
+    return {"up": up, "south": front or side, "east": side}
+
+def custom_models():
+    m = {}
+    H = ((8, 0, 16, 8), (8, 8, 16, 16), (16, 8, 24, 16))
+    m["skeleton_skull"] = head("skeleton/skeleton.png", *H)
+    m["wither_skeleton_skull"] = head("skeleton/wither_skeleton.png", *H)
+    m["zombie_head"] = head("zombie/zombie.png", *H)
+    m["creeper_head"] = head("creeper/creeper.png", *H)
+    m["piglin_head"] = head("piglin/piglin.png", (8, 0, 18, 8), (8, 8, 18, 16), (18, 8, 26, 16), (1, 0, 3, 15, 11, 13))
+    ob, core, glass = blk("obsidian"), blk("beacon"), blk("glass")
+    if ob and core and glass:
+        m["beacon"] = [((2, 0, 2, 14, 3, 14), cube_faces(ob, ob), False),
+                       ((3, 3, 3, 13, 13, 13), cube_faces(core, core), False),
+                       ((0, 0, 0, 16, 16, 16), cube_faces(glass, glass), False)]
+    ab, at = blk("anvil_base"), blk("anvil_top_damaged_0")
+    if ab and at:
+        m["anvil"] = [((2, 0, 2, 14, 4, 14), cube_faces(ab, ab), False), ((4, 4, 3, 12, 5, 13), cube_faces(ab, ab), False),
+                      ((6, 5, 4, 10, 10, 12), cube_faces(ab, ab), False), ((0, 10, 3, 16, 16, 13), cube_faces(at, ab), False)]
+    gs, gr = blk("grindstone_side"), blk("grindstone_round")
+    if gs and gr:
+        m["grindstone"] = [((4, 2, 2, 12, 14, 14), {"up": (gr, (0, 0, 8, 12)), "south": (gr, (0, 0, 8, 12)),
+                                                     "east": (gs, (0, 0, 12, 12))}, False)]
+    lb, lf, ls, lt = blk("lectern_base"), blk("lectern_front"), blk("lectern_sides"), blk("lectern_top")
+    if lb and lf and ls and lt:
+        m["lectern"] = [((0, 0, 0, 16, 2, 16), cube_faces(lb, lb), False),
+                        ((4, 2, 4, 12, 13, 12), {"up": lb, "south": lf, "east": ls}, False),
+                        ((0, 12, 0, 16, 16, 16), {"up": lt, "south": ls, "east": ls}, False)]
+    hc = blk("heavy_core")
+    if hc: m["heavy_core"] = [((4, 0, 4, 12, 8, 12), cube_faces(hc, hc), True)]
+    cd = blk("conduit_closed")
+    if cd: m["conduit"] = [((5, 4, 5, 11, 10, 11), cube_faces(cd, cd), True)]
+    for n, top, side in (("azalea", "azalea_top", "azalea_side"), ("flowering_azalea", "flowering_azalea_top", "flowering_azalea_side")):
+        t, sd = blk(top), blk(side)
+        if t and sd: m[n] = [((0, 0, 0, 16, 16, 16), cube_faces(t, sd), False)]
+    return {k: v for k, v in m.items() if v}
+
+def render_custom(model):
+    canvas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    for box, faces, full in model:
+        draw_box(canvas, faces, box, full)
+    return canvas.resize((OUT, OUT), Image.LANCZOS)
+
+def flat_icon(img):
+    w, h = img.size
+    sq = Image.new("RGBA", (max(w, h), max(w, h)), (0, 0, 0, 0))
+    sq.paste(img, ((max(w, h) - w) // 2, (max(w, h) - h) // 2))
+    return sq.resize((OUT, OUT), Image.NEAREST)
+
 out_ids = []
 skipped = []
+SAVE = lambda img, n: img.quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(os.path.join(OUT_DIR, n + ".png"), optimize=True)
+CUST = custom_models()
+for n, model in CUST.items():
+    SAVE(render_custom(model), n); out_ids.append(n)
+sh = ent("shield.png", (2, 2, 14, 24))
+if sh: SAVE(flat_icon(sh), "shield"); out_ids.append("shield")
+NOT_FLAT = {"copper_chest", "daylight_detector", "scaffolding", "chorus_plant", "chorus_flower"}
 for n in ids:
-    if FLAT.search(n): continue
+    if n in CUST or n == "shield": continue
+    if FLAT.search(n) and n not in NOT_FLAT: continue
     shape = shape_of(n)
     faces = None
     for cand in ([n] if shape == "cube" else [n, base_block(n)]):
@@ -239,7 +330,7 @@ for n in ids:
         skipped.append(n); continue
     # items that the game shows with a flat item texture
     if shape == "cube" and n in item_atlas: continue
-    render(faces, shape).quantize(colors=256, method=Image.Quantize.FASTOCTREE).save(os.path.join(OUT_DIR, n + ".png"), optimize=True)
+    SAVE(render(faces, shape), n)
     out_ids.append(n)
 
 with open(os.path.join(ROOT, "NewSMP_BP", "scripts", "icondata3d.js"), "w") as f:
