@@ -12,11 +12,28 @@ export function fmt(n) {
   return "§a$" + String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
+// Bedrock ids whose English name differs from the id
+const NAME_FIX = {
+  hardened_clay: "Terracotta", brick_block: "Bricks", magma: "Magma Block", slime: "Slime Block", web: "Cobweb",
+  noteblock: "Note Block", waterlily: "Lily Pad", deadbush: "Dead Bush", trapdoor: "Oak Trapdoor",
+  wooden_door: "Oak Door", wooden_button: "Oak Button", wooden_pressure_plate: "Oak Pressure Plate",
+  fence_gate: "Oak Fence Gate", melon_block: "Melon", undyed_shulker_box: "Shulker Box", snow: "Snow Block",
+  hay_block: "Hay Bale", silver_glazed_terracotta: "Light Gray Glazed Terracotta", nether_brick: "Nether Bricks",
+  red_nether_brick: "Red Nether Bricks", end_bricks: "End Stone Bricks", quartz_ore: "Nether Quartz Ore",
+  sea_lantern: "Sea Lantern", lit_pumpkin: "Jack o'Lantern", mob_spawner: "Spawner", tnt: "TNT",
+  stone_stairs: "Cobblestone Stairs", stonebrick: "Stone Bricks", azalea_leaves_flowered: "Flowering Azalea Leaves",
+  turtle_scute: "Turtle Scute", experience_bottle: "Bottle o' Enchanting", small_dripleaf_block: "Small Dripleaf",
+  grass_path: "Dirt Path", golden_rail: "Powered Rail", carrot_on_a_stick: "Carrot on a Stick",
+  totem_of_undying: "Totem of Undying", heart_of_the_sea: "Heart of the Sea", lily_of_the_valley: "Lily of the Valley",
+  oxeye_daisy: "Oxeye Daisy", glow_frame: "Glow Item Frame", frame: "Item Frame", iron_chain: "Chain",
+};
+
 export function prettyName(id) {
-  return id
-    .replace(/^minecraft:/, "")
+  const n = id.replace(/^minecraft:/, "");
+  if (NAME_FIX[n]) return NAME_FIX[n];
+  return n
     .split("_")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .map((w) => (["of", "the", "on", "a", "and"].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(" ");
 }
 

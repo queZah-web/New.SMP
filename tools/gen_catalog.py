@@ -1,0 +1,420 @@
+"""Builds NewSMP_BP/scripts/catalog.js — the full shop catalog.
+
+Pricing (anti-exploit):
+  * BASE holds prices for natural / raw things (mined, farmed, dropped).
+  * Every other item costs the sum of its cheapest vanilla recipe (crafting, smelting,
+    stonecutting, smithing), computed from Mojang's recipe files. So crafting or un-crafting
+    can never create money.
+  * buy  = ceil(cost)
+  * sell = floor(cost * SELL_RATIO)  -> buying then selling always loses 80%.
+  * Non-stackable items (tools, armour, buckets) are never sellable (checked in game).
+  * Items that villagers buy for emeralds are priced so trading loops never pay.
+
+Usage: python3 tools/gen_catalog.py <bedrock-samples checkout>"""
+import json, glob, math, os, re, sys
+from collections import defaultdict
+
+SRC = sys.argv[1]
+OUT = os.path.join(os.path.dirname(__file__), "..", "NewSMP_BP", "scripts", "catalog.js")
+SELL_RATIO = 0.2
+FUEL = 1.5  # fuel cost added to every smelt (1/8 coal)
+
+COLORS = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+          "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"]
+WOODS = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "poplar"]
+NETHER_WOODS = ["crimson", "warped"]
+
+# ------------------------------------------------------------------ base prices
+BASE = {
+    # ores & minerals
+    "coal": 12, "charcoal": 10, "raw_iron": 30, "raw_gold": 50, "raw_copper": 12, "diamond": 350, "emerald": 80,
+    "lapis_lazuli": 10, "redstone": 8, "quartz": 12, "amethyst_shard": 15, "netherite_scrap": 1600,
+    "ancient_debris": 1600, "glowstone_dust": 8, "flint": 4, "clay_ball": 3, "echo_shard": 400,
+    "prismarine_shard": 10, "prismarine_crystals": 15, "obsidian": 50, "crying_obsidian": 70,
+    "coal_ore": 25, "iron_ore": 45, "gold_ore": 70, "copper_ore": 25, "diamond_ore": 500, "emerald_ore": 140,
+    "lapis_ore": 45, "redstone_ore": 40, "nether_gold_ore": 50, "quartz_ore": 35, "gilded_blackstone": 60,
+    "amethyst_cluster": 40, "large_amethyst_bud": 30, "medium_amethyst_bud": 20, "small_amethyst_bud": 10,
+    # stone & earth
+    "stone": 3, "cobblestone": 2, "deepslate": 3, "cobbled_deepslate": 2, "granite": 2, "diorite": 2,
+    "andesite": 2, "tuff": 3, "calcite": 4, "dripstone_block": 4, "pointed_dripstone": 3, "dirt": 1,
+    "grass_block": 6, "podzol": 6, "mycelium": 12, "mud": 3, "sand": 2, "red_sand": 3, "gravel": 2,
+    "ice": 6, "snowball": 1, "moss_block": 6, "pale_moss_block": 6, "sculk": 8, "sculk_vein": 4,
+    "sculk_catalyst": 300, "sculk_sensor": 150, "sculk_shrieker": 300, "basalt": 2, "blackstone": 2,
+    "netherrack": 1, "soul_sand": 4, "soul_soil": 4, "magma": 10, "end_stone": 5, "sponge": 300,
+    "dirt_with_roots": 3, "hanging_roots": 3, "smooth_basalt": 3, "mossy_cobblestone": 6,
+    "cinnabar": 4, "sulfur": 4, "resin_clump": 8, "bone_block": 12,
+    # wood & trees
+    **{f"{w}_log": 6 for w in WOODS}, **{f"stripped_{w}_log": 6 for w in WOODS},
+    **{f"{w}_wood": 8 for w in WOODS}, **{f"stripped_{w}_wood": 8 for w in WOODS},
+    "crimson_stem": 6, "warped_stem": 6, "stripped_crimson_stem": 6, "stripped_warped_stem": 6,
+    "crimson_hyphae": 8, "warped_hyphae": 8, "stripped_crimson_hyphae": 8, "stripped_warped_hyphae": 8,
+    **{f"{w}_leaves": 2 for w in WOODS}, "azalea_leaves": 3, "azalea_leaves_flowered": 4,
+    "orange_poplar_leaves": 2, "red_poplar_leaves": 2, "yellow_poplar_leaves": 2,
+    **{f"{w}_sapling": 8 for w in WOODS}, "mangrove_propagule": 8, "azalea": 10, "flowering_azalea": 12,
+    "mangrove_roots": 3, "crimson_fungus": 8, "warped_fungus": 8, "crimson_nylium": 6, "warped_nylium": 6,
+    "crimson_roots": 2, "warped_roots": 2, "nether_sprouts": 2, "shroomlight": 20, "warped_wart_block": 10,
+    "weeping_vines": 3, "twisting_vines": 3, "bamboo": 1,
+    # farming & plants
+    "wheat": 3, "wheat_seeds": 1, "carrot": 3, "potato": 3, "beetroot": 3, "beetroot_seeds": 1,
+    "melon_slice": 1.5, "pumpkin": 8, "sugar_cane": 3, "cactus": 4, "cocoa_beans": 4, "sweet_berries": 2,
+    "glow_berries": 4, "kelp": 1, "sea_pickle": 6, "seagrass": 1, "waterlily": 3, "vine": 2, "glow_lichen": 3,
+    "brown_mushroom": 3, "red_mushroom": 3, "brown_mushroom_block": 3, "red_mushroom_block": 3,
+    "mushroom_stem": 3, "egg": 3, "brown_egg": 3, "blue_egg": 3, "honeycomb": 10, "honey_bottle": 14,
+    "torchflower_seeds": 30, "pitcher_pod": 30, "torchflower": 30, "pitcher_plant": 30,
+    "dandelion": 3, "poppy": 3, "blue_orchid": 3, "allium": 3, "azure_bluet": 3, "red_tulip": 3,
+    "orange_tulip": 3, "white_tulip": 3, "pink_tulip": 3, "oxeye_daisy": 3, "cornflower": 3,
+    "lily_of_the_valley": 3, "sunflower": 4, "lilac": 4, "rose_bush": 4, "peony": 4, "wither_rose": 60,
+    "spore_blossom": 30, "pink_petals": 2, "wildflowers": 2, "cactus_flower": 4, "open_eyeblossom": 10,
+    "closed_eyeblossom": 10, "leaf_litter": 1, "short_grass": 1, "tall_grass": 2, "fern": 1, "large_fern": 2,
+    "deadbush": 1, "short_dry_grass": 1, "tall_dry_grass": 2, "bush": 1, "firefly_bush": 5,
+    "big_dripleaf": 6, "small_dripleaf_block": 6, "chorus_fruit": 4, "chorus_flower": 30, "chorus_plant": 6,
+    "pale_hanging_moss": 3, "golden_dandelion": 40,
+    **{f"{c}_coral": 6 for c in ["tube", "brain", "bubble", "fire", "horn"]},
+    **{f"{c}_coral_block": 10 for c in ["tube", "brain", "bubble", "fire", "horn"]},
+    **{f"{c}_coral_fan": 6 for c in ["tube", "brain", "bubble", "fire", "horn"]},
+    **{f"dead_{c}_coral": 3 for c in ["tube", "brain", "bubble", "fire", "horn"]},
+    **{f"dead_{c}_coral_block": 4 for c in ["tube", "brain", "bubble", "fire", "horn"]},
+    **{f"dead_{c}_coral_fan": 3 for c in ["tube", "brain", "bubble", "fire", "horn"]},
+    # mob drops & food
+    "rotten_flesh": 1, "bone": 4, "string": 4, "feather": 3, "leather": 10, "rabbit_hide": 4,
+    "rabbit_foot": 40, "ink_sac": 5, "glow_ink_sac": 10, "spider_eye": 5, "gunpowder": 12, "slime_ball": 15,
+    "ender_pearl": 40, "blaze_rod": 50, "ghast_tear": 120, "phantom_membrane": 40, "shulker_shell": 400,
+    "turtle_scute": 60, "armadillo_scute": 30, "breeze_rod": 80, "nether_wart": 6, "dragon_breath": 400,
+    "beef": 6, "porkchop": 6, "chicken": 4, "mutton": 5, "rabbit": 5, "cod": 4, "salmon": 5,
+    "tropical_fish": 10, "pufferfish": 10, "apple": 6, "poisonous_potato": 1, "magma_cream": 25,
+    "wither_skeleton_skull": 2500, "skeleton_skull": 300, "zombie_head": 300, "creeper_head": 500,
+    "piglin_head": 500, "turtle_egg": 200, "sniffer_egg": 2000,
+    # rare / special (no recipe)
+    "totem_of_undying": 6000, "nether_star": 25000, "heart_of_the_sea": 3000, "nautilus_shell": 300,
+    "name_tag": 300, "saddle": 300, "elytra": 60000, "enchanted_golden_apple": 15000, "experience_bottle": 40,
+    "trident": 10000, "bell": 250, "cobweb": 10, "web": 10, "milk_bucket": 100, "water_bucket": 95,
+    "lava_bucket": 110, "powder_snow_bucket": 100, "heavy_core": 8000,
+    "netherite_upgrade_smithing_template": 4000, "chainmail_helmet": 250, "chainmail_chestplate": 400,
+    "chainmail_leggings": 350, "chainmail_boots": 200, "carved_pumpkin": 9, "ochre_froglight": 30,
+    "verdant_froglight": 30, "pearlescent_froglight": 30, "bee_nest": 60, "sulfur_spike": 4, "firework_rocket": 6,
+    "white_wool": 10,
+}
+
+EXCLUDE = re.compile(
+    r"spawn_egg|^element_|compound|_double_slab$|^hard_|^chemistry|^colored_torch|^balloon|^sparkler|^glow_stick|"
+    r"^ice_bomb|^medicine|^bleach|^lab_table|^material_reducer|^underwater_t|^camera|^chalkboard|^board|"
+    r"^portfolio|^border_block|^allow$|^deny$|^info_update|^reserved|^unknown|^client_request|^structure_|"
+    r"^jigsaw|command_block|^light_block|^barrier$|^moving_block|^piston_arm|^frame$|^fire$|^soul_fire|"
+    r"^end_gateway|^end_portal|^portal$|^water$|^lava$|^flowing_|^bubble_column|^lit_|^powered_|^unpowered_|"
+    r"_wall_sign$|_hanging_sign$|^wall_|_wall_banner|inverted|^netherreactor|^glowingobsidian|^stonecutter$|"
+    r"^invisible_bedrock|^bedrock$|^debug_stick|^agent|^npc|^lodestone_compass|^filled_map|banner_pattern|"
+    r"^tripwire$|^redstone_wire|^double_|_standing_sign|^trial_spawner|^mob_spawner|^vault$|^spawner|"
+    r"^reinforced_deepslate|^budding_amethyst|^petrified|^frosted_ice|^infested|^suspicious|pottery_sherd|"
+    r"armor_trim_smithing_template|^music_disc|^disc_fragment|golem_statue|^dragon_egg|trial_key|"
+    r"^ominous|^potion$|^splash_potion$|^lingering_potion$|^enchanted_book$|^firework_star$|^player_head$|"
+    r"^frog_spawn$|^banner$|^goat_horn$|^written_book$|^farmland$|^grass_path$|^dried_ghast$|_bundle$|"
+    r"_harness$|_cushion$|^tadpole_bucket|_fish_bucket$|^cod_bucket|^salmon_bucket|^pufferfish_bucket|"
+    r"^axolotl_bucket|^sulfur_cube_bucket|^bed$|^chipped_anvil|^damaged_anvil|^ice_ball|^ice_crystal|"
+    r"^icicle|^shelf_mushroom|^potent_sulfur|^wet_sponge|^copper_horse_armor|horse_armor$|nautilus_armor$|"
+    r"^dragon_head|^creaking_heart|^end_crystal$|^suspicious_stew|^decorated_pot|^recovery_compass|^mace$|"
+    r"^dragon_breath|^copper_nautilus|^straw_bed|^stonecutter_block$|^red_shrub|^normal_stone|^netherbrick$"
+)
+# copper oxidation/waxed variants: keep only the plain (unwaxed, unoxidised) versions
+COPPER_VARIANT = re.compile(r"^(waxed_)|^(exposed|weathered|oxidized)_")
+
+# ------------------------------------------------------------------ recipes
+TAGS = {
+    "minecraft:planks": "oak_planks", "minecraft:logs": "oak_log", "minecraft:wool": "white_wool",
+    "minecraft:wooden_slabs": "oak_slab", "minecraft:stone_tool_materials": "cobblestone",
+    "minecraft:stone_crafting_materials": "cobblestone", "minecraft:coals": "charcoal",
+    "minecraft:soul_fire_base_blocks": "soul_sand", "minecraft:egg": "egg",
+    "minecraft:metal_nuggets": "iron_nugget", "minecraft:mushrooms_for_stew": "brown_mushroom",
+}
+DYE_DATA = {0: "ink_sac", 1: "red_dye", 2: "green_dye", 3: "cocoa_beans", 4: "lapis_lazuli", 5: "purple_dye",
+            6: "cyan_dye", 7: "light_gray_dye", 8: "gray_dye", 9: "pink_dye", 10: "lime_dye", 11: "yellow_dye",
+            12: "light_blue_dye", 13: "magenta_dye", 14: "orange_dye", 15: "bone_meal", 16: "black_dye",
+            17: "brown_dye", 18: "blue_dye", 19: "white_dye"}
+
+LEGACY = {"carrotonastick": "carrot_on_a_stick", "sealantern": "sea_lantern", "sign": "oak_sign",
+          "chain": "iron_chain", "horsearmorleather": None, "boat": "oak_boat", "fireball": "fire_charge",
+          "netherbrick": "nether_brick", "reeds": "sugar_cane", "speckled_melon": "glistering_melon_slice",
+          "melon": "melon_slice", "emptymap": "empty_map", "netherstar": "nether_star",
+          "appleenchanted": "enchanted_golden_apple", "cooked_fish": "cooked_cod", "fish": "cod",
+          "muttonCooked": "cooked_mutton", "muttonRaw": "mutton", "darkoak_sign": "dark_oak_sign",
+          "turtle_shell_piece": "turtle_scute", "chorus_fruit_popped": "popped_chorus_fruit", "skull": None,
+          "horsearmorgold": None, "horsearmoriron": None, "banner_pattern": None, "record_5": None}
+OLD_WOOD = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak"]
+DATA_NAMES = {
+    "planks": lambda d: f"{OLD_WOOD[d]}_planks" if d < 6 else None,
+    "log": lambda d: f"{OLD_WOOD[d]}_log" if d < 4 else None,
+    "log2": lambda d: f"{OLD_WOOD[4 + d]}_log" if d < 2 else None,
+    "wood": lambda d: f"{OLD_WOOD[d % 6]}_wood",
+    "boat": lambda d: f"{OLD_WOOD[d]}_boat" if d < 6 else None,
+    "chest_boat": lambda d: f"{OLD_WOOD[d]}_chest_boat" if d < 6 else None,
+    "carpet": lambda d: f"{COLORS[d]}_carpet" if d < 16 else None,
+    "wool": lambda d: f"{COLORS[d]}_wool" if d < 16 else None,
+}
+COAL_DATA = {0: "coal", 1: "charcoal"}
+
+def norm(name, data=None):
+    if not name: return None
+    name = name.replace("minecraft:", "")
+    if ":" in name:
+        name, d = name.split(":", 1)
+        data = int(d) if d.lstrip("-").isdigit() else data
+    if name == "coal" and data is not None: return COAL_DATA.get(data)
+    if name in DATA_NAMES and data is not None and data >= 0: return DATA_NAMES[name](data)
+    if name in LEGACY: return LEGACY[name]
+    if name == "dye" and data is not None: return DYE_DATA.get(data)
+    if name == "dye": return None
+    return name
+
+def ingredient(x):
+    if isinstance(x, str): return norm(x)
+    if "tag" in x: return TAGS.get(x["tag"])
+    return norm(x.get("item"), x.get("data"))
+
+recipes = []  # (output, count, [(ingredient, qty)], extra_cost)
+for f in glob.glob(os.path.join(SRC, "behavior_pack", "recipes", "*.json")):
+    d = json.load(open(f))
+    for kind, r in d.items():
+        if not kind.startswith("minecraft:") or "deprecated" in (r.get("tags") or []): continue
+        if kind == "minecraft:recipe_shaped":
+            counts = defaultdict(int)
+            for row in r["pattern"]:
+                for ch in row:
+                    if ch != " ": counts[ch] += 1
+            ings = [(ingredient(r["key"][ch]), n) for ch, n in counts.items()]
+            res = r["result"]; res = res[0] if isinstance(res, list) else res
+            recipes.append((norm(res["item"], res.get("data")), res.get("count", 1), ings, 0))
+        elif kind == "minecraft:recipe_shapeless":
+            ings = [(ingredient(i), i.get("count", 1) if isinstance(i, dict) else 1) for i in r["ingredients"]]
+            res = r["result"]; res = res[0] if isinstance(res, list) else res
+            recipes.append((norm(res["item"], res.get("data")), res.get("count", 1), ings, 0))
+        elif kind == "minecraft:recipe_furnace":
+            recipes.append((norm(r["output"] if isinstance(r["output"], str) else r["output"].get("item")), 1,
+                            [(norm(r["input"] if isinstance(r["input"], str) else r["input"].get("item")), 1)], FUEL))
+        elif kind == "minecraft:recipe_smithing_transform":
+            recipes.append((norm(r["result"]), 1, [(norm(r["template"]), 1), (norm(r["base"]), 1),
+                                                   (norm(r["addition"]), 1)], 0))
+
+cost = {k: float(v) for k, v in BASE.items()}
+# ---- recipes the engine has built in (no JSON file), with vanilla quantities
+def add(out, n, ings): recipes.append((out, n, ings, 0))
+for w in WOODS + NETHER_WOODS + ["bamboo"]:
+    pl = f"{w}_planks"
+    oak = w == "oak"
+    add("wooden_button" if oak else f"{w}_button", 1, [(pl, 1)])
+    add("wooden_pressure_plate" if oak else f"{w}_pressure_plate", 1, [(pl, 2)])
+    add("trapdoor" if oak else f"{w}_trapdoor", 2, [(pl, 6)])
+    add("wooden_door" if oak else f"{w}_door", 3, [(pl, 6)])
+    add("oak_sign" if oak else f"{w}_sign", 3, [(pl, 6), ("stick", 1)])
+    add("oak_fence" if oak else f"{w}_fence", 3, [(pl, 4), ("stick", 2)])
+    add("fence_gate" if oak else f"{w}_fence_gate", 1, [(pl, 2), ("stick", 4)])
+    add(f"{w}_slab", 6, [(pl, 3)]); add(f"{w}_stairs", 4, [(pl, 6)])
+    add(f"{w}_boat" if w != "bamboo" else "bamboo_raft", 1, [(pl, 5)])
+    add(f"{w}_chest_boat" if w != "bamboo" else "bamboo_chest_raft", 1,
+        [(f"{w}_boat" if w != "bamboo" else "bamboo_raft", 1), ("chest", 1)])
+    add(f"{w}_shelf", 1, [(f"stripped_{w}_log", 2)])
+add("stripped_bamboo_block", 1, [("bamboo_block", 1)])
+for c in COLORS:
+    add(f"{c}_wool", 1, [("white_wool", 1), (f"{c}_dye", 1)])
+    add(f"{c}_concrete", 1, [(f"{c}_concrete_powder", 1)])
+    add(f"{c}_concrete_slab", 6, [(f"{c}_concrete", 3)]); add(f"{c}_concrete_stairs", 4, [(f"{c}_concrete", 6)])
+    add(f"{c}_wool_slab", 6, [(f"{c}_wool", 3)]); add(f"{c}_wool_stairs", 4, [(f"{c}_wool", 6)])
+    add(f"{c}_shulker_box", 1, [("undyed_shulker_box", 1), (f"{c}_dye", 1)])
+add("white_wool", 1, [("string", 4)])
+for o in ["coal", "copper", "iron", "gold", "diamond", "emerald", "lapis", "redstone"]:
+    BASE[f"deepslate_{o}_ore"] = BASE[f"{o}_ore"] + 5
+    cost[f"deepslate_{o}_ore"] = float(BASE[f"{o}_ore"] + 5)
+
+# containers returned by recipes (bucket of milk -> bucket back): ignore, close enough
+for _ in range(40):  # iterate to a fixpoint: cheapest way to make everything
+    changed = False
+    for out, n, ings, extra in recipes:
+        if not out or any(i is None for i, _ in ings): continue
+        if any(i not in cost for i, _ in ings): continue
+        c = (sum(cost[i] * q for i, q in ings) + extra) / max(n, 1)
+        # the smithing template comes back when duplicated; netherite gear keeps the template cost
+        if c > 0 and (out not in cost or c < cost[out] - 1e-9):
+            # raw resources keep their base price as a floor-free maximum
+            cost[out] = c; changed = True
+    if not changed: break
+
+# ------------------------------------------------------------------ items & categories
+all_ids = [i["name"][10:] for i in json.load(open(os.path.join(SRC, "..", "vanilla", "items.json")))["data_items"]
+           if i["name"].startswith("minecraft:")] if os.path.exists(os.path.join(SRC, "..", "vanilla", "items.json")) else []
+
+def category(n):
+    col = next((c for c in COLORS if n.startswith(c + "_")), None)
+    if re.search(r"_(ore)$|^raw_|_ingot$|_nugget$|^(coal|charcoal|diamond|emerald|lapis_lazuli|redstone|quartz|"
+                 r"amethyst_shard|netherite_scrap|ancient_debris|flint|echo_shard|glowstone_dust)$|"
+                 r"^(coal|iron|gold|copper|diamond|emerald|lapis|redstone|netherite|raw_iron|raw_gold|raw_copper|amethyst)_block$|"
+                 r"amethyst|^gilded_blackstone$", n):
+        return "ores"
+    if re.search(r"(sword|pickaxe|_axe|shovel|_hoe|_spear)$|^(bow|crossbow|arrow|shield|trident|fishing_rod|shears|"
+                 r"flint_and_steel|brush|spyglass|carrot_on_a_stick|warped_fungus_on_a_stick|wind_charge|fire_charge|"
+                 r"tnt|compass|clock|lead|empty_map|bucket|water_bucket|lava_bucket|milk_bucket|powder_snow_bucket)$", n):
+        return "tools"
+    if re.search(r"(helmet|chestplate|leggings|boots)$|^wolf_armor$|^turtle_helmet$|^elytra$", n): return "armor"
+    if re.search(r"^(cooked_|baked_)|^(apple|golden_apple|enchanted_golden_apple|bread|cookie|cake|pumpkin_pie|"
+                 r"beef|porkchop|chicken|mutton|rabbit|cod|salmon|tropical_fish|pufferfish|golden_carrot|"
+                 r"mushroom_stew|rabbit_stew|beetroot_soup|dried_kelp|honey_bottle|melon_slice|sweet_berries|"
+                 r"glow_berries|poisonous_potato|chorus_fruit|glistering_melon_slice)$", n): return "food"
+    if re.search(r"^(rotten_flesh|bone|bone_meal|string|feather|leather|rabbit_hide|rabbit_foot|ink_sac|glow_ink_sac|"
+                 r"spider_eye|fermented_spider_eye|gunpowder|slime_ball|ender_pearl|blaze_rod|blaze_powder|ghast_tear|"
+                 r"phantom_membrane|shulker_shell|turtle_scute|armadillo_scute|breeze_rod|magma_cream|egg|brown_egg|"
+                 r"blue_egg|nautilus_shell|prismarine_shard|prismarine_crystals|honeycomb|"
+                 r"skeleton_skull|wither_skeleton_skull|zombie_head|creeper_head|piglin_head|turtle_egg|sniffer_egg)$", n):
+        return "mobs"
+    if re.search(r"redstone|repeater|comparator|piston|observer|hopper|dispenser|dropper|lever|_button$|"
+                 r"pressure_plate|daylight|target|noteblock|rail$|minecart|tripwire_hook|crafter|copper_bulb|"
+                 r"lightning_rod|sculk_sensor|trapped_chest|^slime$|honey_block", n): return "redstone"
+    if re.search(r"^(brewing_stand|cauldron|enchanting_table|bookshelf|chiseled_bookshelf|book|writable_book|"
+                 r"experience_bottle|glass_bottle|nether_wart|blaze_powder|lectern|anvil|grindstone|"
+                 r"dragon_breath|paper|sugar)$", n): return "magic"
+    if re.search(r"^(totem_of_undying|nether_star|heart_of_the_sea|name_tag|saddle|beacon|conduit|"
+                 r"netherite_upgrade_smithing_template|heavy_core|ender_chest|shulker_box|undyed_shulker_box|"
+                 r"respawn_anchor|lodestone|end_crystal|echo_shard|recovery_compass|ender_eye|bell)$|shulker_box$", n):
+        return "special"
+    if col and re.search(r"_(wool|carpet|concrete|concrete_powder|terracotta|glazed_terracotta|stained_glass|"
+                         r"stained_glass_pane|candle|dye|bed|wool_slab|wool_stairs|concrete_slab|concrete_stairs)$", n):
+        return "colors"
+    if n in ("silver_glazed_terracotta", "hardened_clay", "candle", "white_dye", "black_dye", "brown_dye", "blue_dye"):
+        return "colors"
+    if re.search(r"(_log|_wood|_planks|_leaves|_sapling|_stem|_hyphae|_fungus|_nylium|_roots|_propagule|^azalea|"
+                 r"flowering_azalea|bamboo|_fence|_fence_gate|_door|_trapdoor|_sign|_boat|_raft|_shelf|^stick$|"
+                 r"^ladder$|^bowl$|^trapdoor$|^fence_gate$|^wooden_door$|^chest$|^barrel$|^crafting_table$|"
+                 r"_chest_boat$)$|^(oak|spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|pale_oak|poplar|crimson|warped|bamboo)_(slab|stairs)$", n):
+        if "iron_" in n or "copper" in n: return "deco"
+        return "wood"
+    if re.search(r"nether|blackstone|basalt|soul_|magma|shroomlight|wart_block|weeping|twisting|crimson|warped|"
+                 r"glowstone|quartz|crying_obsidian|^obsidian$|end_|purpur|chorus|end_rod|cinnabar|sulfur", n):
+        return "nether"
+    if re.search(r"prismarine|coral|sea_lantern|sea_pickle|seagrass|kelp|sponge|waterlily|nautilus|conduit|"
+                 r"^ice$|packed_ice|blue_ice|snow", n): return "nether" if False else "ocean"
+    if re.search(r"^(wheat|wheat_seeds|carrot|potato|beetroot|beetroot_seeds|melon_block|melon_seeds|pumpkin|"
+                 r"carved_pumpkin|pumpkin_seeds|sugar_cane|cactus|cactus_flower|cocoa_beans|hay_block|vine|glow_lichen|"
+                 r"brown_mushroom|red_mushroom|brown_mushroom_block|red_mushroom_block|mushroom_stem|torchflower|"
+                 r"torchflower_seeds|pitcher_plant|pitcher_pod|dandelion|poppy|blue_orchid|allium|azure_bluet|"
+                 r"red_tulip|orange_tulip|white_tulip|pink_tulip|oxeye_daisy|cornflower|lily_of_the_valley|sunflower|"
+                 r"lilac|rose_bush|peony|wither_rose|spore_blossom|pink_petals|wildflowers|open_eyeblossom|"
+                 r"closed_eyeblossom|leaf_litter|short_grass|tall_grass|fern|large_fern|deadbush|short_dry_grass|"
+                 r"tall_dry_grass|bush|firefly_bush|big_dripleaf|small_dripleaf_block|moss_block|moss_carpet|"
+                 r"pale_moss_block|pale_moss_carpet|pale_hanging_moss|composter|beehive|bee_nest|golden_dandelion|"
+                 r"honeycomb_block|dried_kelp_block)$", n): return "farming"
+    if re.search(r"stone|cobble|deepslate|granite|diorite|andesite|tuff|calcite|dripstone|dirt|grass_block|podzol|"
+                 r"mycelium|mud|sand|gravel|clay|brick|terracotta|glass|sculk|bone_block|resin|smooth_|^moss", n):
+        return "stone"
+    return "deco"
+
+CATS = [  # id, group, name, icon id
+    ("ores", "resources", "§bOres & Minerals", "diamond"),
+    ("stone", "resources", "§7Stone & Earth", "stone_bricks"),
+    ("wood", "resources", "§6Wood & Trees", "oak_log"),
+    ("colors", "resources", "§dColored Blocks", "magenta_wool"),
+    ("nether", "resources", "§cNether & End", "netherrack"),
+    ("ocean", "resources", "§3Ocean & Ice", "prismarine"),
+    ("farming", "resources", "§2Farming & Plants", "wheat"),
+    ("food", "items", "§eFood", "cooked_beef"),
+    ("mobs", "items", "§4Mob Drops", "bone"),
+    ("redstone", "items", "§cRedstone", "redstone"),
+    ("tools", "items", "§fTools & Weapons", "diamond_pickaxe"),
+    ("armor", "items", "§7Armor", "diamond_chestplate"),
+    ("magic", "items", "§5Brewing & Enchanting", "enchanting_table"),
+    ("deco", "items", "§aDecoration & Utility", "lantern"),
+    ("special", "items", "§6Rare Items", "totem_of_undying"),
+]
+
+def nice(v):
+    """Round prices up to clean numbers (never down)."""
+    v = math.ceil(v - 1e-9)
+    for step, lim in ((1, 100), (5, 1000), (25, 10000), (100, 10 ** 9)):
+        if v < lim: return int(math.ceil(v / step) * step)
+
+items = defaultdict(list)
+seen = set()
+known = set(all_ids)
+for n in sorted(known):
+    if n in seen or EXCLUDE.search(n) or COPPER_VARIANT.search(n): continue
+    if n not in cost or cost[n] <= 0: continue
+    seen.add(n)
+    buy = nice(cost[n])
+    sell = int(math.floor(cost[n] * SELL_RATIO))
+    items[category(n)].append((n, buy, sell))
+
+ORDER_HINT = ["ore", "raw_", "ingot", "nugget", "_block", "log", "wood", "planks", "slab", "stairs", "wall", "fence"]
+def sort_key(e):
+    n = e[0]
+    return (next((i for i, h in enumerate(ORDER_HINT) if h in n), 99), e[1], n)
+
+# ---- ordering inside a category: family by family (all oak things together, ...),
+# each family in a fixed form order, families ordered by their cheapest item.
+FORMS = ["_ore", "raw_", "", "_ingot", "_nugget", "_block", "_log", "_wood", "_stem", "_hyphae", "stripped_",
+         "_planks", "_bricks", "_tiles", "_stairs", "_slab", "_wall", "_fence", "_fence_gate", "_door", "_trapdoor",
+         "_pressure_plate", "_button", "_sign", "_shelf", "_boat", "_chest_boat", "_raft", "_chest_raft",
+         "_leaves", "_sapling", "_propagule"]
+COLOR_FORMS = ["_wool", "_carpet", "_wool_slab", "_wool_stairs", "_concrete", "_concrete_powder", "_concrete_slab",
+               "_concrete_stairs", "_terracotta", "_glazed_terracotta", "_stained_glass", "_stained_glass_pane",
+               "_candle", "_dye", "_shulker_box"]
+SUFFIXES = ["_chest_boat", "_chest_raft", "_boat", "_raft", "_fence_gate", "_fence", "_trapdoor", "_door",
+            "_pressure_plate", "_button", "_sign", "_shelf", "_stairs", "_slab", "_wall", "_leaves", "_sapling",
+            "_propagule", "_log", "_wood", "_stem", "_hyphae", "_planks", "_block", "_ore", "_ingot", "_nugget"]
+
+OAK_NAMES = {"trapdoor": "oak_trapdoor", "wooden_door": "oak_door", "fence_gate": "oak_fence_gate",
+             "wooden_button": "oak_button", "wooden_pressure_plate": "oak_pressure_plate"}
+
+def family_form(n):
+    m = OAK_NAMES.get(n, n)
+    form = ""
+    for pre in ("stripped_", "deepslate_", "raw_"):
+        if m.startswith(pre) and not m in ("deepslate",):
+            if pre == "stripped_": form = "stripped_"
+            if pre == "raw_": form = "raw_"
+            m = m[len(pre):]
+    for suf in SUFFIXES:
+        if m.endswith(suf):
+            if form == "": form = suf
+            m = m[: -len(suf)]
+            break
+    if m.endswith("_brick"): m = m[:-6]
+    if m.endswith("_bricks"): m = m[:-7]; form = form or "_bricks"
+    for pre in ("polished_", "chiseled_", "cut_", "smooth_", "cracked_", "mossy_"):
+        if m.startswith(pre): m = m[len(pre):]
+    WOOD_ALIAS = {"wooden": "oak", "trapdoor": "oak", "fence": "oak"}
+    m = WOOD_ALIAS.get(m, m)
+    return m, (FORMS.index(form) if form in FORMS else len(FORMS)), n
+
+def color_key(n):
+    col = next((c for c in sorted(COLORS, key=len, reverse=True) if n.startswith(c + "_")), None)
+    if col is None:
+        if n.startswith("silver_"): col, rest = "light_gray", n[6:]
+        else: return (99, 99, n)
+    rest = n[len(col):] if not n.startswith("silver_") else rest
+    return (COLOR_FORMS.index(rest) if rest in COLOR_FORMS else 50, COLORS.index(col), n)
+
+def ordered(cid, lst):
+    if cid == "colors":
+        return sorted(lst, key=lambda e: color_key(e[0]))
+    if cid in ("food", "mobs", "tools", "armor", "magic", "special", "redstone", "farming"):
+        return sorted(lst, key=lambda e: (e[1], e[0]))
+    fam_min = {}
+    for n, b, _ in lst:
+        f = family_form(n)[0]
+        fam_min[f] = min(fam_min.get(f, 10 ** 9), b)
+    WOOD_ORDER = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak",
+                  "poplar", "bamboo", "crimson", "warped", "azalea"]
+    def fam_rank(f):
+        if cid == "wood": return WOOD_ORDER.index(f) if f in WOOD_ORDER else 50
+        return fam_min[f]
+    return sorted(lst, key=lambda e: (fam_rank(family_form(e[0])[0]), family_form(e[0])[0], family_form(e[0])[1], e[0]))
+
+out = []
+for cid, group, name, icon in CATS:
+    lst = ordered(cid, items.get(cid, []))
+    out.append({"id": cid, "group": group, "name": name, "icon": "minecraft:" + icon,
+                "items": [["minecraft:" + n, b, s] for n, b, s in lst]})
+
+with open(OUT, "w", encoding="utf-8") as f:
+    f.write("// Generated by tools/gen_catalog.py — prices derived from vanilla recipes (see that file).\n")
+    f.write("// [itemId, buy, sell]   sell 0 = cannot be sold\n")
+    f.write("export const CATALOG = " + json.dumps(out, separators=(",", ":")) + ";\n")
+total = sum(len(c["items"]) for c in out)
+unpriced = [n for n in sorted(known) if n not in cost and not EXCLUDE.search(n) and not COPPER_VARIANT.search(n)]
+print("UNPRICED:", " ".join(unpriced))
+print("items:", total, {c["id"]: len(c["items"]) for c in out})

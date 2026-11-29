@@ -1,33 +1,39 @@
 import { ItemStack } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, GLASS_DARK, INNER_SLOTS, showForced } from "./chestui.js";
-import { CATEGORIES } from "./shopdata.js";
+import { CATALOG } from "./catalog.js";
+import { OVERRIDES, DISABLED } from "./prices.js";
+import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer } from "./utils.js";
 
 // ======================= data (validated once) =======================
+// CATALOG is generated from vanilla recipes (tools/gen_catalog.py); OVERRIDES lets admins change prices.
+const SELLABLE_UNSTACKABLE = new Set(["minecraft:totem_of_undying", "minecraft:saddle"]);
 let cache;
 function data() {
   if (cache) return cache;
   const byId = new Map();
-  const cats = CATEGORIES.map((c) => {
+  const cats = CATALOG.map((c) => {
     const items = [];
-    for (const [id, icon, buy, sellRaw] of c.items) {
-      if (!isValidItem(id)) {
-        console.warn(`[New SMP] Unknown item skipped: ${id}`);
-        continue;
-      }
-      let sell = Math.max(0, Math.floor(sellRaw));
-      if (sell >= buy) sell = Math.floor(buy / 2); // never sell for more than buy price
+    for (const [id, buyRaw, sellRaw] of c.items) {
+      if (DISABLED.has(id) || !isValidItem(id)) continue; // items missing in this game version are skipped
+      const o = OVERRIDES[id];
+      const buy = Math.max(1, Math.floor(o ? o[0] : buyRaw));
+      let sell = Math.max(0, Math.floor(o ? o[1] : sellRaw));
       let max = 64;
       try {
         max = new ItemStack(id, 1).maxAmount;
-      } catch {}
-      const item = { id, icon, buy, sell, max, name: prettyName(id) };
+      } catch {
+        continue;
+      }
+      if (max <= 1 && !SELLABLE_UNSTACKABLE.has(id)) sell = 0; // tools/armor can be damaged -> never sellable
+      if (sell >= buy) sell = Math.floor(buy / 2); // never sell for more than the buy price
+      const item = { id, icon: getIcon(id) ?? UNKNOWN_ICON, buy, sell, max, name: prettyName(id) };
       items.push(item);
       if (!byId.has(id)) byId.set(id, item);
     }
-    return { ...c, items };
+    return { ...c, icon: getIcon(c.icon) ?? UNKNOWN_ICON, items };
   });
   return (cache = { cats, byId });
 }
@@ -54,19 +60,18 @@ function shopInventory(form) {
 }
 
 // ============================== /shop ==============================
-//  Row 1:  [RESOURCES header]          |          [ITEMS header]
-//  Rows 2-3: 6 resource categories     |     6 item categories
-//  Row 4:          [Sell items]   [Sell everything]
+//  Row 0:  [RESOURCES]      [balance]      [ITEMS]
+//  Rows 1-3: resource categories | divider | item categories
+//  Row 4:   [Sell items]  [Search]  [Sell everything]
 export function openShop(player) {
   const f = new ChestForm("§8§lSMP Shop");
-  f.set(4, balanceItem(player));
-
-  f.set(11, { icon: "textures/blocks/grass_side_carried", name: "§a§lRESOURCES", lore: ["Blocks, ores, wood and farming"] });
-  f.set(15, { icon: "textures/items/diamond_sword", name: "§b§lITEMS", lore: ["Food, tools, armor and more"] });
-
-  const left = [19, 20, 21, 28, 29, 30];
-  const right = [23, 24, 25, 32, 33, 34];
   const { cats } = data();
+  f.set(2, { icon: getIcon("minecraft:grass_block"), name: "§a§lRESOURCES", lore: ["Blocks, ores, wood,", "farming and more"] });
+  f.set(4, balanceItem(player));
+  f.set(6, { icon: getIcon("minecraft:diamond_sword"), name: "§b§lITEMS", lore: ["Food, tools, armor,", "redstone and more"] });
+
+  const left = [10, 11, 12, 19, 20, 21, 28, 29, 30];
+  const right = [14, 15, 16, 23, 24, 25, 32, 33, 34];
   const put = (cat, slot) =>
     f.set(slot, {
       icon: cat.icon,
@@ -74,20 +79,18 @@ export function openShop(player) {
       lore: [`${cat.items.length} items`, "", "§eClick to browse"],
       onClick: (p) => openCategory(p, cat, 0),
     });
-  cats.filter((c) => c.group === "resources").slice(0, 6).forEach((c, i) => put(c, left[i]));
-  cats.filter((c) => c.group === "items").slice(0, 6).forEach((c, i) => put(c, right[i]));
+  cats.filter((c) => c.group === "resources" && c.items.length).slice(0, 9).forEach((c, i) => put(c, left[i]));
+  cats.filter((c) => c.group === "items" && c.items.length).slice(0, 9).forEach((c, i) => put(c, right[i]));
+  for (const s of [13, 22, 31, 40]) f.set(s, { icon: GLASS_DARK, name: "" });
 
-  // middle divider
-  for (const s of [13, 22, 31]) f.set(s, { icon: GLASS_DARK, name: "" });
-
-  f.set(39, {
-    icon: "textures/items/gold_ingot",
+  f.set(38, {
+    icon: getIcon("minecraft:gold_ingot"),
     name: "§6§lSell Items",
     lore: ["Open the sell menu", "", "§eClick to open"],
     onClick: (p) => openSell(p),
   });
-  f.set(41, {
-    icon: "textures/items/emerald",
+  f.set(42, {
+    icon: getIcon("minecraft:emerald"),
     name: "§a§lSell Everything",
     lore: [`Sell all for ${fmt(sellTotal(player))}`, "", "§eClick to sell"],
     onClick: (p) => {
@@ -95,8 +98,28 @@ export function openShop(player) {
       openShop(p);
     },
   });
-  f.set(49, closeBtn());
+  f.set(49, {
+    icon: getIcon("minecraft:spyglass") ?? getIcon("minecraft:compass"),
+    name: "§e§lSearch",
+    lore: ["Find any item by name", "", "§eClick to search"],
+    onClick: (p) => searchShop(p),
+  });
+  f.set(53, closeBtn());
   shopInventory(f).border().show(player);
+}
+
+async function searchShop(player) {
+  const form = new ModalFormData().title("Search the shop").textField("Item name (English):", "e.g. diamond, oak, wool");
+  const res = await showForced(player, form);
+  if (!res || res.canceled) return openShop(player);
+  const q = String(res.formValues?.[0] ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!q) return openShop(player);
+  const words = q.split(" ");
+  const found = [...data().byId.values()].filter((it) => {
+    const name = it.name.toLowerCase() + " " + it.id;
+    return words.every((w) => name.includes(w));
+  });
+  openCategory(player, { name: `§eSearch: ${q}`, icon: getIcon("minecraft:spyglass"), items: found }, 0);
 }
 
 function openCategory(player, cat, page) {
@@ -106,6 +129,7 @@ function openCategory(player, cat, page) {
   const f = new ChestForm(`§8§l${cat.name.replace(/§./g, "")} §r§8(${page + 1}/${pages})`);
   f.set(4, { icon: cat.icon, name: cat.name, lore: [`Page ${page + 1} of ${pages}`] });
 
+  if (!cat.items.length) f.set(22, { icon: ICON.close, name: "§cNo items found" });
   cat.items.slice(page * per, page * per + per).forEach((item, i) => {
     f.set(INNER_SLOTS[i], {
       icon: item.icon,

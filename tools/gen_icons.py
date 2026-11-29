@@ -64,7 +64,8 @@ ALIAS = {
     "furnace_minecart": "minecart_furnace", "oak_boat": "boat", "glistering_melon_slice": "melon_speckled",
     "fermented_spider_eye": "spider_eye_fermented", "heart_of_the_sea": "heartofthesea_closed", "armor_stand": "armor_stand",
     "turtle_helmet": "turtle_helmet", "rabbit_foot": "rabbit_foot", "glowstone_dust": "glowstone_dust",
-    "music_disc_13": "record_13", "cod_bucket": "bucket_cod", "popped_chorus_fruit": "chorus_fruit_popped",
+    "music_disc_13": "record_13", "cod_bucket": "bucket_cod", "iron_chain": "chain",
+    "wooden_spear": "wood_spear", "golden_spear": "gold_spear", "popped_chorus_fruit": "chorus_fruit_popped",
     "fire_charge": "fireball", "lodestone_compass": "lodestonecompass_item", "tropical_fish": "fish_clownfish_raw",
     "turtle_scute": "turtle_shell_piece", "glow_ink_sac": "dye_powder_glow", "oak_sign": "sign",
     

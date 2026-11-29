@@ -1,6 +1,7 @@
 import { system } from "@minecraft/server";
 import { ActionFormData, FormCancelationReason } from "@minecraft/server-ui";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
+import { prettyName } from "./utils.js";
 
 // This flag in the form title tells the resource pack to draw a double chest instead of a normal form.
 const CHEST_FLAG = "§c§h§e§s§t";
@@ -37,11 +38,7 @@ export async function showForced(player, form, tries = 200) {
 
 export function itemName(item) {
   if (item.nameTag) return "§o" + item.nameTag;
-  return item.typeId
-    .replace(/^[^:]*:/, "")
-    .split("_")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
+  return prettyName(item.typeId.startsWith("minecraft:") ? item.typeId : item.typeId.replace(/^[^:]*:/, ""));
 }
 
 /**
