@@ -1,22 +1,28 @@
 import { ItemStack } from "@minecraft/server";
-import { ChestForm, INNER_SLOTS } from "./chestui.js";
+import { ChestForm, GLASS_DARK, INNER_SLOTS } from "./chestui.js";
 import { CATEGORIES } from "./shopdata.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer } from "./utils.js";
 
-// ---------- data ----------
+// ======================= data (validated once) =======================
 let cache;
 function data() {
   if (cache) return cache;
   const byId = new Map();
   const cats = CATEGORIES.map((c) => {
     const items = [];
-    for (const [id, icon, buy, sell] of c.items) {
+    for (const [id, icon, buy, sellRaw] of c.items) {
       if (!isValidItem(id)) {
-        console.warn(`[New SMP] Unknown item in shop: ${id}`);
+        console.warn(`[New SMP] Unknown item skipped: ${id}`);
         continue;
       }
-      const item = { id, icon, buy, sell, name: prettyName(id) };
+      let sell = Math.max(0, Math.floor(sellRaw));
+      if (sell >= buy) sell = Math.floor(buy / 2); // never sell for more than buy price
+      let max = 64;
+      try {
+        max = new ItemStack(id, 1).maxAmount;
+      } catch {}
+      const item = { id, icon, buy, sell, max, name: prettyName(id) };
       items.push(item);
       if (!byId.has(id)) byId.set(id, item);
     }
@@ -24,38 +30,81 @@ function data() {
   });
   return (cache = { cats, byId });
 }
+export const shopItem = (id) => data().byId.get(id);
 
-const back = (fn) => ({ icon: ICON.back, name: "§eBack", onClick: fn });
-const close = () => ({ icon: ICON.close, name: "§cClose" });
+const backTo = (fn) => ({ icon: ICON.back, name: "§eBack", onClick: fn });
+const closeBtn = () => ({ icon: ICON.close, name: "§cClose", close: true });
+const isPlainStack = (it) => it.isStackableWith(new ItemStack(it.typeId, 1));
 
-// ---------- /shop ----------
+// Inventory tooltips + click used on every shop screen: click an item → its trade page
+function shopInventory(form) {
+  return form.inventory(
+    (it) => {
+      const def = shopItem(it.typeId);
+      if (!def) return { lore: ["§8Not in shop"] };
+      return { lore: [`Buy: ${fmt(def.buy)}`, def.sell > 0 ? `Sell: ${fmt(def.sell)}` : "§8Cannot be sold", "", "§eClick to trade"] };
+    },
+    (p, _slot, it) => {
+      const def = shopItem(it.typeId);
+      if (def) openTrade(p, def, () => openShop(p));
+      else openShop(p);
+    }
+  );
+}
+
+// ============================== /shop ==============================
+//  Row 1:  [RESOURCES header]          |          [ITEMS header]
+//  Rows 2-3: 6 resource categories     |     6 item categories
+//  Row 4:          [Sell items]   [Sell everything]
 export function openShop(player) {
-  const f = new ChestForm("§lSMP Shop");
+  const f = new ChestForm("§8§lSMP Shop");
   f.set(4, balanceItem(player));
-  const slots = [19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34];
-  data().cats.forEach((c, i) => {
-    f.set(slots[i], {
-      icon: c.icon,
-      name: c.name,
-      lore: [`${c.items.length} items`, "", "§eClick to browse"],
-      onClick: (p) => openCategory(p, c, 0),
+
+  f.set(11, { icon: "textures/blocks/grass_side_carried", name: "§a§lRESOURCES", lore: ["Blocks, ores, wood and farming"] });
+  f.set(15, { icon: "textures/items/diamond_sword", name: "§b§lITEMS", lore: ["Food, tools, armor and more"] });
+
+  const left = [19, 20, 21, 28, 29, 30];
+  const right = [23, 24, 25, 32, 33, 34];
+  const { cats } = data();
+  const put = (cat, slot) =>
+    f.set(slot, {
+      icon: cat.icon,
+      name: cat.name,
+      lore: [`${cat.items.length} items`, "", "§eClick to browse"],
+      onClick: (p) => openCategory(p, cat, 0),
     });
-  });
-  f.set(40, {
+  cats.filter((c) => c.group === "resources").slice(0, 6).forEach((c, i) => put(c, left[i]));
+  cats.filter((c) => c.group === "items").slice(0, 6).forEach((c, i) => put(c, right[i]));
+
+  // middle divider
+  for (const s of [13, 22, 31]) f.set(s, { icon: GLASS_DARK, name: "" });
+
+  f.set(39, {
     icon: "textures/items/gold_ingot",
-    name: "§6Sell Items",
-    lore: ["Sell items from your inventory", "", "§eClick to open"],
+    name: "§6§lSell Items",
+    lore: ["Open the sell menu", "", "§eClick to open"],
     onClick: (p) => openSell(p),
   });
-  f.set(49, close());
-  f.border().show(player);
+  f.set(41, {
+    icon: "textures/items/emerald",
+    name: "§a§lSell Everything",
+    lore: [`Sell all for ${fmt(sellTotal(player))}`, "", "§eClick to sell"],
+    onClick: (p) => {
+      sellAll(p);
+      openShop(p);
+    },
+  });
+  f.set(49, closeBtn());
+  shopInventory(f).border().show(player);
 }
 
 function openCategory(player, cat, page) {
   const per = INNER_SLOTS.length;
   const pages = Math.max(1, Math.ceil(cat.items.length / per));
   page = Math.min(Math.max(page, 0), pages - 1);
-  const f = new ChestForm(`${cat.name} §8(${page + 1}/${pages})`);
+  const f = new ChestForm(`§8§l${cat.name.replace(/§./g, "")} §r§8(${page + 1}/${pages})`);
+  f.set(4, { icon: cat.icon, name: cat.name, lore: [`Page ${page + 1} of ${pages}`] });
+
   cat.items.slice(page * per, page * per + per).forEach((item, i) => {
     f.set(INNER_SLOTS[i], {
       icon: item.icon,
@@ -69,28 +118,41 @@ function openCategory(player, cat, page) {
       onClick: (p) => openTrade(p, item, () => openCategory(p, cat, page)),
     });
   });
-  f.set(45, back(openShop));
+
+  f.set(45, backTo(openShop));
   if (page > 0) f.set(48, { icon: ICON.prev, name: "§ePrevious Page", onClick: (p) => openCategory(p, cat, page - 1) });
   f.set(49, balanceItem(player));
   if (page < pages - 1) f.set(50, { icon: ICON.next, name: "§eNext Page", onClick: (p) => openCategory(p, cat, page + 1) });
-  f.border().show(player);
+  f.set(53, closeBtn());
+  shopInventory(f).border().show(player);
 }
 
+function buyAmounts(max) {
+  if (max <= 1) return [1];
+  if (max <= 16) return [1, 4, 8, 16];
+  return [1, 8, 16, 32, 64];
+}
+
+//  Row 1:  item info
+//  Row 2:  [BUY]  x1 x8 x16 x32 x64
+//  Row 3:  [SELL] x1 x8 x16 x32 [ALL]
 function openTrade(player, item, goBack) {
   const bal = getMoney(player);
   const have = countItem(player, item.id);
-  const f = new ChestForm(`§l${item.name}`);
-  f.set(4, {
+  const f = new ChestForm(`§8§l${item.name}`);
+  const reopen = (p) => openTrade(p, item, goBack);
+
+  f.set(4, balanceItem(player));
+  f.set(13, {
     icon: item.icon,
-    name: item.name,
+    name: `§f§l${item.name}`,
     lore: [`Buy: ${fmt(item.buy)} §7each`, item.sell > 0 ? `Sell: ${fmt(item.sell)} §7each` : "§8Cannot be sold", `You have: §f${have}`],
   });
 
-  const reopen = (p) => openTrade(p, item, goBack);
-
-  [1, 8, 16, 32, 64].forEach((n, i) => {
+  f.set(19, { icon: "textures/blocks/glass_lime", name: "§a§lBUY", lore: ["Pick an amount →"] });
+  buyAmounts(item.max).forEach((n, i) => {
     const cost = item.buy * n;
-    f.set(20 + i, {
+    f.set(21 + i, {
       icon: item.icon,
       amount: n,
       name: `§aBuy x${n}`,
@@ -103,8 +165,10 @@ function openTrade(player, item, goBack) {
   });
 
   if (item.sell > 0) {
-    [1, 8, 16, 32].forEach((n, i) => {
-      f.set(29 + i, {
+    f.set(28, { icon: "textures/blocks/glass_orange", name: "§6§lSELL", lore: ["Pick an amount →"] });
+    const amounts = item.max <= 1 ? [1] : [1, 8, 16, 32];
+    amounts.forEach((n, i) => {
+      f.set(30 + i, {
         icon: item.icon,
         amount: n,
         name: `§6Sell x${n}`,
@@ -115,10 +179,10 @@ function openTrade(player, item, goBack) {
         },
       });
     });
-    f.set(33, {
+    f.set(34, {
       icon: "textures/items/gold_ingot",
-      name: "§6Sell All",
-      lore: [`${have} items → ${fmt(item.sell * have)}`, have > 0 ? "§eClick to sell all" : "§cYou have none"],
+      name: "§6§lSell All",
+      lore: [`${have}x → ${fmt(item.sell * have)}`, have > 0 ? "§eClick to sell all" : "§cYou have none"],
       onClick: (p) => {
         sell(p, item, countItem(p, item.id));
         reopen(p);
@@ -126,9 +190,10 @@ function openTrade(player, item, goBack) {
     });
   }
 
-  f.set(45, back(goBack));
+  f.set(45, backTo(goBack));
   f.set(49, balanceItem(player));
-  f.border().show(player);
+  f.set(53, closeBtn());
+  shopInventory(f).border().show(player);
 }
 
 function buy(player, item, n) {
@@ -148,22 +213,29 @@ function sell(player, item, n) {
   ok(player, `Sold §e${removed}x ${item.name}§r for ${fmt(removed * item.sell)}`);
 }
 
-// ---------- /sell ----------
+// ============================== /sell ==============================
 function sellableInventory(player) {
-  const { byId } = data();
   const out = new Map();
   const c = getContainer(player);
   if (!c) return [];
   for (let i = 0; i < c.size; i++) {
     const it = c.getItem(i);
-    const def = it && byId.get(it.typeId);
+    const def = it && shopItem(it.typeId);
     if (!def || def.sell <= 0 || out.has(def.id)) continue;
     const count = countItem(player, def.id);
     if (count > 0) out.set(def.id, { def, count });
   }
-  return [...out.values()];
+  return [...out.values()].sort((a, b) => b.count * b.def.sell - a.count * a.def.sell);
 }
 
+function sellTotal(player) {
+  return sellableInventory(player).reduce((s, e) => s + e.count * e.def.sell, 0);
+}
+
+// Super easy selling:
+//   • click any item in YOUR INVENTORY (bottom)  → sells that stack
+//   • click an item in the chest (top)           → sells all of that item
+//   • big green button                            → sells everything
 export function openSell(player, page = 0) {
   const list = sellableInventory(player);
   const per = INNER_SLOTS.length;
@@ -171,7 +243,13 @@ export function openSell(player, page = 0) {
   page = Math.min(Math.max(page, 0), pages - 1);
   const total = list.reduce((s, e) => s + e.count * e.def.sell, 0);
 
-  const f = new ChestForm(`§lSell Items §8(${page + 1}/${pages})`);
+  const f = new ChestForm(`§8§lSell Items${pages > 1 ? ` §r§8(${page + 1}/${pages})` : ""}`);
+  f.set(4, {
+    icon: "textures/items/book_normal",
+    name: "§e§lHow to sell",
+    lore: ["§fClick an item in your inventory", "to sell that stack.", "", "§fClick an item here to sell", "all of it.", "", "§fGreen button sells everything."],
+  });
+
   list.slice(page * per, page * per + per).forEach(({ def, count }, i) => {
     f.set(INNER_SLOTS[i], {
       icon: def.icon,
@@ -188,9 +266,9 @@ export function openSell(player, page = 0) {
     f.set(22, { icon: ICON.close, name: "§cNothing to sell", lore: ["You have no sellable items.", "Check §e/shop§7 for prices."] });
   }
 
-  f.set(4, balanceItem(player));
-  f.set(45, back(openShop));
-  if (page > 0) f.set(48, { icon: ICON.prev, name: "§ePrevious Page", onClick: (p) => openSell(p, page - 1) });
+  f.set(45, backTo(openShop));
+  if (page > 0) f.set(47, { icon: ICON.prev, name: "§ePrevious Page", onClick: (p) => openSell(p, page - 1) });
+  f.set(48, balanceItem(player));
   f.set(49, {
     icon: "textures/items/emerald",
     name: "§a§lSELL EVERYTHING",
@@ -200,9 +278,45 @@ export function openSell(player, page = 0) {
       openSell(p);
     },
   });
-  if (page < pages - 1) f.set(50, { icon: ICON.next, name: "§eNext Page", onClick: (p) => openSell(p, page + 1) });
-  f.set(53, close());
+  f.set(50, {
+    icon: "textures/items/gold_ingot",
+    name: "§6Sell Item In Hand",
+    lore: ["Sells the stack you are holding"],
+    onClick: (p) => {
+      sellHand(p);
+      openSell(p, page);
+    },
+  });
+  if (page < pages - 1) f.set(51, { icon: ICON.next, name: "§eNext Page", onClick: (p) => openSell(p, page + 1) });
+  f.set(53, closeBtn());
+
+  f.inventory(
+    (it) => {
+      const def = shopItem(it.typeId);
+      if (!def || def.sell <= 0) return { lore: ["§cCannot be sold"] };
+      if (!isPlainStack(it)) return { lore: ["§cRenamed/enchanted items", "§ccannot be sold"] };
+      return { lore: [`Price: ${fmt(def.sell)} §7each`, `Stack: ${fmt(def.sell * it.amount)}`, "", "§eClick to sell this stack"] };
+    },
+    (p, slot) => {
+      sellSlot(p, slot);
+      openSell(p, page);
+    }
+  );
   f.border().show(player);
+}
+
+/** Sell exactly one inventory slot. */
+export function sellSlot(player, slot) {
+  const c = getContainer(player);
+  const it = c?.getItem(slot);
+  if (!it) return fail(player, "That slot is empty.");
+  const def = shopItem(it.typeId);
+  if (!def || def.sell <= 0) return fail(player, `${prettyName(it.typeId)} cannot be sold.`);
+  if (!isPlainStack(it)) return fail(player, "Renamed/enchanted items cannot be sold.");
+  const earned = it.amount * def.sell;
+  c.setItem(slot, undefined);
+  addMoney(player, earned);
+  ok(player, `Sold §e${it.amount}x ${def.name}§r for ${fmt(earned)}`);
 }
 
 export function sellAll(player) {
@@ -219,13 +333,5 @@ export function sellAll(player) {
 }
 
 export function sellHand(player) {
-  const c = getContainer(player);
-  const it = c?.getItem(player.selectedSlotIndex);
-  if (!it) return fail(player, "You are not holding anything.");
-  const def = data().byId.get(it.typeId);
-  if (!def || def.sell <= 0) return fail(player, "This item cannot be sold.");
-  if (!it.isStackableWith(new ItemStack(it.typeId, 1))) return fail(player, "Renamed/enchanted items cannot be sold.");
-  c.setItem(player.selectedSlotIndex, undefined);
-  addMoney(player, it.amount * def.sell);
-  ok(player, `Sold §e${it.amount}x ${def.name}§r for ${fmt(it.amount * def.sell)}`);
+  sellSlot(player, player.selectedSlotIndex);
 }

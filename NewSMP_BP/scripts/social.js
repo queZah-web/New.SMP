@@ -92,7 +92,7 @@ export function openHomes(player) {
     onClick: (p) => setHome(p, "home"),
   });
   f.set(45, { icon: ICON.back, name: "§eBack", onClick: openMenu });
-  f.set(49, { icon: ICON.close, name: "§cClose" });
+  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.border().show(player);
 }
 
@@ -205,7 +205,7 @@ export function openMenu(player) {
   f.set(24, { icon: "textures/items/ender_pearl", name: "§5Teleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) });
   f.set(30, { icon: "textures/items/emerald", name: "§aPay a Player", lore: ["Send money", "", "§e/pay <player> <amount>"], onClick: (p) => pickPlayer(p, "§lPay...", (pp, t) => payForm(pp, t)) });
   f.set(32, { icon: "textures/items/diamond", name: "§bTop Balances", lore: ["Richest players", "", "§e/baltop"], onClick: openBaltop });
-  f.set(49, { icon: ICON.close, name: "§cClose" });
+  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.border().show(player);
 }
 

@@ -1,18 +1,30 @@
 import { system } from "@minecraft/server";
 import { ActionFormData, FormCancelationReason } from "@minecraft/server-ui";
+import { getIcon, UNKNOWN_ICON } from "./icons.js";
 
-// This flag in the form title tells the resource pack to draw a chest instead of a normal form.
+// This flag in the form title tells the resource pack to draw a double chest instead of a normal form.
 const CHEST_FLAG = "§c§h§e§s§t";
-export const SIZE = 54; // 6 rows x 9 columns (double chest)
+
+// Layout (same as a Java double chest):
+//   buttons  0-53  → the chest (6 rows x 9)
+//   buttons 54-62  → invisible gap row with the "Inventory" label
+//   buttons 63-89  → player inventory (container slots 9-35)
+//   buttons 90-98  → player hotbar   (container slots 0-8)
+export const SIZE = 54;
+const GAP = "sp~";
+const INV_START = 63;
+const INV_ORDER = [];
+for (let i = 9; i < 36; i++) INV_ORDER.push(i);
+for (let i = 0; i < 9; i++) INV_ORDER.push(i);
+
 export const GLASS = "textures/blocks/glass_gray";
+export const GLASS_DARK = "textures/blocks/glass_black";
 
 // 28 inner slots (rows 1-4, columns 1-7) used for content
 export const INNER_SLOTS = [];
 for (let r = 1; r <= 4; r++) for (let c = 1; c <= 7; c++) INNER_SLOTS.push(r * 9 + c);
 
-/**
- * Show a form, retrying while the player has another screen open (e.g. chat after typing a command).
- */
+/** Show a form, retrying while the player has another screen open (e.g. chat after typing a command). */
 export async function showForced(player, form, tries = 200) {
   for (let i = 0; i < tries; i++) {
     if (!player.isValid) return undefined;
@@ -23,14 +35,26 @@ export async function showForced(player, form, tries = 200) {
   return undefined;
 }
 
+export function itemName(item) {
+  if (item.nameTag) return "§o" + item.nameTag;
+  return item.typeId
+    .replace(/^[^:]*:/, "")
+    .split("_")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
 /**
- * Java-style chest menu.
- * Slot item: { icon, name, lore: string[], amount, onClick(player) }
+ * Java-style double chest.
+ *  slot item: { icon, name, lore: string[], amount, onClick(player), close: true }
+ *  inventory(info, click): info(item) → { lore, icon? }, click(player, slotIndex, item)
  */
 export class ChestForm {
   constructor(title) {
     this.title = title;
     this.slots = new Array(SIZE).fill(undefined);
+    this.invInfo = undefined;
+    this.invClick = undefined;
   }
 
   set(slot, item) {
@@ -38,34 +62,64 @@ export class ChestForm {
     return this;
   }
 
+  inventory(info, click) {
+    this.invInfo = info;
+    this.invClick = click;
+    return this;
+  }
+
   /** Fill every empty slot on the outer edge with glass panes. */
   border(icon = GLASS) {
     for (let i = 0; i < SIZE; i++) {
       const r = Math.floor(i / 9), c = i % 9;
-      const edge = r === 0 || r === 5 || c === 0 || c === 8;
-      if (edge && !this.slots[i]) this.slots[i] = { icon, name: "" };
+      if ((r === 0 || r === 5 || c === 0 || c === 8) && !this.slots[i]) this.slots[i] = { icon, name: "" };
     }
     return this;
   }
 
-  /** Fill every empty slot with glass panes. */
-  fill(icon = GLASS) {
-    for (let i = 0; i < SIZE; i++) if (!this.slots[i]) this.slots[i] = { icon, name: "" };
-    return this;
-  }
-
   async show(player) {
+    if (!player.isValid) return;
     const form = new ActionFormData().title(CHEST_FLAG + this.title);
     for (const s of this.slots) form.button(encode(s), s?.icon || undefined);
+    for (let i = 0; i < 9; i++) form.button(GAP);
+
+    const container = player.getComponent("minecraft:inventory")?.container;
+    const invItems = INV_ORDER.map((slot) => container?.getItem(slot));
+    for (const item of invItems) {
+      if (!item) {
+        form.button(encode(undefined));
+        continue;
+      }
+      const info = this.invInfo?.(item) ?? {};
+      const icon = info.icon ?? getIcon(item.typeId) ?? UNKNOWN_ICON;
+      form.button(encode({ name: itemName(item), lore: info.lore, amount: item.amount }), icon);
+    }
+
     const res = await showForced(player, form);
-    if (!res || res.canceled || res.selection === undefined) return false;
-    const slot = this.slots[res.selection];
-    if (slot?.onClick) await slot.onClick(player);
-    return true;
+    if (!res || res.canceled || res.selection === undefined) return;
+    const sel = res.selection;
+
+    try {
+      if (sel < SIZE) {
+        const slot = this.slots[sel];
+        if (slot?.close) return;
+        if (slot?.onClick) return void (await slot.onClick(player));
+      } else if (sel >= INV_START) {
+        const item = invItems[sel - INV_START];
+        const slotIndex = INV_ORDER[sel - INV_START];
+        if (item && this.invClick) return void (await this.invClick(player, slotIndex, item));
+      }
+    } catch (e) {
+      console.error(`[New SMP] menu error: ${e}\n${e?.stack ?? ""}`);
+      player.sendMessage("§cSomething went wrong. Please try again.");
+      return;
+    }
+    // Clicked glass / info / empty slot → keep the chest open, like Java
+    return this.show(player);
   }
 }
 
-// Button text layout read by the resource pack: 2 chars stack count + "~" + tooltip text
+// Button text read by the resource pack: 2 chars stack count + "~" + tooltip text
 function encode(s) {
   if (!s) return "  ~";
   const amount = s.amount && s.amount > 1 ? String(Math.min(s.amount, 99)).padStart(2, " ") : "  ";
