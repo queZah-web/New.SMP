@@ -20,6 +20,8 @@ import "./chests.js";
 import "./bundles.js";
 import "./border.js";
 import "./generators.js";
+import "./hoppers.js";
+import "./holograms.js";
 import { openAdminCommand } from "./admin.js";
 
 const UI_HINT = "§7Close the chat to open the menu.";

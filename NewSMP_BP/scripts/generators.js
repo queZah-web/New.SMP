@@ -495,6 +495,26 @@ function takeItems(player, key, id, n, quiet = false) {
   saveStorage(key, s);
 }
 
+/** text for the floating hologram above a spawner / farm */
+export function hologramText(key) {
+  const e = registry()[key];
+  const def = e && defOf(e.t);
+  if (!def) return undefined;
+  const c = cfg();
+  const level = e.l ?? 1;
+  const st = storage(key);
+  const lines = [
+    `§e§l${def.name}`,
+    `§7Level ${STARS(level, c.maxLevel)} §7(${level}/${c.maxLevel})`,
+    `§fStored: §a${total(st)}§7/${capacity(level)}`,
+  ];
+  if (def.xp > 0) lines.push(`§fXP: §a${st.xp}§7/${c.maxXp}`);
+  if (def.fuel) lines.push(`§fFuel: ${st.fuel > 0 ? `§a${st.fuel} §7(x${def.boost ?? 2})` : "§cempty"}`);
+  lines.push(def.enabled ? `§7Every ${c.interval}s · Speed §fx${level}` : "§cTurned off by an admin");
+  lines.push(`§8Owner: ${e.o ?? "?"}`);
+  return lines.join("\n");
+}
+
 /** for the admin panel */
 export function setGeneratorLevel(key, level) {
   const r = registry();

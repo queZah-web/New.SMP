@@ -15,6 +15,7 @@ import {
   setGeneratorLevel, openGenerator, generatorConfig,
 } from "./generators.js";
 import { ahListings, adminRemoveListing, clearBotListings, slotFor } from "./auction.js";
+import { restockNow } from "./holograms.js";
 
 // ======================================================================
 //  /opr — ADMIN PANEL (operators only; the command itself is op-only and
@@ -1198,11 +1199,17 @@ async function editSettings(admin) {
     .slider("Max homes per player", 1, 20, { valueStep: 1, defaultValue: s.maxHomes })
     .slider("Teleport request time (seconds)", 10, 300, { valueStep: 10, defaultValue: s.tpaSeconds })
     .toggle("Allow Auto Sell", { defaultValue: s.autoSell })
-    .toggle("Ban bundles (remove them everywhere)", { defaultValue: s.banBundles }));
+    .toggle("Ban bundles (remove them everywhere)", { defaultValue: s.banBundles })
+    .slider("Hopper speed (x vanilla, 1 = normal)", 1, 20, { valueStep: 1, defaultValue: s.hopperSpeed ?? 10 })
+    .slider("Villagers restock every (minutes)", 1, 120, { valueStep: 1, defaultValue: s.villagerRestockMin ?? 20 })
+    .toggle("Restock all villagers now", { defaultValue: false }));
   if (!res || res.canceled) return openEdit(admin);
-  const [start, homes, tpa, auto, bundles] = res.formValues;
+  const [start, homes, tpa, auto, bundles, hopper, restock, restockNowToggle] = res.formValues;
   const startMoney = Math.floor(Number(start));
-  const next = { ...s, startMoney: startMoney >= 0 ? startMoney : s.startMoney, maxHomes: Number(homes), tpaSeconds: Number(tpa), autoSell: !!auto, banBundles: !!bundles };
+  const next = { ...s, startMoney: startMoney >= 0 ? startMoney : s.startMoney, maxHomes: Number(homes), tpaSeconds: Number(tpa), autoSell: !!auto, banBundles: !!bundles,
+    hopperSpeed: Number(hopper), villagerRestockMin: Number(restock) };
+  if (restock !== s.villagerRestockMin) world.setDynamicProperty("smp:restock", Date.now() + Number(restock) * 60000);
+  if (restockNowToggle) ok(admin, `Restocked §e${restockNow()}§r villagers.`);
   saveSettings(next);
   ok(admin, "Settings saved.");
   log("ADMIN", admin.name, `settings: start $${next.startMoney}, homes ${next.maxHomes}, tpa ${next.tpaSeconds}s, autosell ${next.autoSell ? "on" : "off"}, bundle ban ${next.banBundles ? "on" : "off"}`);
