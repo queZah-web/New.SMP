@@ -1,5 +1,6 @@
 // Icons for items shown in the player's inventory part of the chest.
 import { CATEGORIES } from "./shopdata.js";
+import { VANILLA_ICONS } from "./icondata.js";
 
 const T = (p) => "textures/" + p;
 const MAP = new Map();
@@ -24,6 +25,7 @@ for (const [m, t] of [["wooden", "wood"], ["golden", "gold"]])
 for (const [m, t] of [["leather", "leather"], ["chainmail", "chainmail"]])
   for (const a of ["helmet", "chestplate", "leggings", "boots"]) EXTRA[`${m}_${a}`] = `items/${t}_${a}`;
 
+for (const [k, v] of Object.entries(VANILLA_ICONS)) MAP.set("minecraft:" + k, v);
 for (const [k, v] of Object.entries(EXTRA)) MAP.set("minecraft:" + k, T(v));
 for (const c of CATEGORIES) for (const [id, icon] of c.items) MAP.set(id, icon);
 

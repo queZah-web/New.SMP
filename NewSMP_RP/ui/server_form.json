@@ -63,8 +63,8 @@
           "type": "image",
           "texture": "textures/ui/dialog_background_opaque",
           "size": [
-            "100%c + 14px",
-            "100%c + 6px"
+            176,
+            213
           ],
           "layer": 1,
           "controls": [
@@ -72,27 +72,24 @@
               "smp_stack": {
                 "type": "stack_panel",
                 "orientation": "vertical",
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "offset": [
+                  7,
+                  4
+                ],
                 "size": [
-                  144,
-                  "100%c"
+                  162,
+                  204
                 ],
                 "layer": 1,
                 "controls": [
                   {
-                    "top_gap": {
-                      "type": "panel",
-                      "size": [
-                        144,
-                        5
-                      ]
-                    }
-                  },
-                  {
                     "title": {
                       "type": "label",
                       "size": [
-                        132,
-                        10
+                        146,
+                        9
                       ],
                       "color": [
                         0.25,
@@ -118,7 +115,7 @@
                     "title_gap": {
                       "type": "panel",
                       "size": [
-                        144,
+                        162,
                         1
                       ]
                     }
@@ -128,8 +125,8 @@
                       "type": "stack_panel",
                       "orientation": "horizontal",
                       "size": [
-                        144,
-                        16
+                        162,
+                        18
                       ],
                       "collection_name": "form_buttons",
                       "controls": [
@@ -186,8 +183,8 @@
                       "type": "stack_panel",
                       "orientation": "horizontal",
                       "size": [
-                        144,
-                        16
+                        162,
+                        18
                       ],
                       "collection_name": "form_buttons",
                       "controls": [
@@ -244,8 +241,8 @@
                       "type": "stack_panel",
                       "orientation": "horizontal",
                       "size": [
-                        144,
-                        16
+                        162,
+                        18
                       ],
                       "collection_name": "form_buttons",
                       "controls": [
@@ -302,8 +299,8 @@
                       "type": "stack_panel",
                       "orientation": "horizontal",
                       "size": [
-                        144,
-                        16
+                        162,
+                        18
                       ],
                       "collection_name": "form_buttons",
                       "controls": [
@@ -360,8 +357,8 @@
                       "type": "stack_panel",
                       "orientation": "horizontal",
                       "size": [
-                        144,
-                        16
+                        162,
+                        18
                       ],
                       "collection_name": "form_buttons",
                       "controls": [
@@ -418,8 +415,8 @@
                       "type": "stack_panel",
                       "orientation": "horizontal",
                       "size": [
-                        144,
-                        16
+                        162,
+                        18
                       ],
                       "collection_name": "form_buttons",
                       "controls": [
@@ -475,8 +472,8 @@
                     "inv_gap": {
                       "type": "panel",
                       "size": [
-                        144,
-                        3
+                        162,
+                        2
                       ]
                     }
                   },
@@ -484,8 +481,8 @@
                     "inv_title": {
                       "type": "label",
                       "size": [
-                        132,
-                        10
+                        146,
+                        9
                       ],
                       "color": [
                         0.25,
@@ -501,7 +498,7 @@
                     "inv_gap2": {
                       "type": "panel",
                       "size": [
-                        144,
+                        162,
                         1
                       ]
                     }
@@ -511,8 +508,8 @@
                       "type": "stack_panel",
                       "orientation": "horizontal",
                       "size": [
-                        144,
-                        16
+                        162,
+                        18
                       ],
                       "collection_name": "form_buttons",
                       "controls": [
@@ -569,8 +566,8 @@
                       "type": "stack_panel",
                       "orientation": "horizontal",
                       "size": [
-                        144,
-                        16
+                        162,
+                        18
                       ],
                       "collection_name": "form_buttons",
                       "controls": [
@@ -627,8 +624,8 @@
                       "type": "stack_panel",
                       "orientation": "horizontal",
                       "size": [
-                        144,
-                        16
+                        162,
+                        18
                       ],
                       "collection_name": "form_buttons",
                       "controls": [
@@ -684,8 +681,8 @@
                     "hotbar_gap": {
                       "type": "panel",
                       "size": [
-                        144,
-                        3
+                        162,
+                        2
                       ]
                     }
                   },
@@ -694,8 +691,8 @@
                       "type": "stack_panel",
                       "orientation": "horizontal",
                       "size": [
-                        144,
-                        16
+                        162,
+                        18
                       ],
                       "collection_name": "form_buttons",
                       "controls": [
@@ -755,7 +752,7 @@
                 "anchor_from": "top_right",
                 "anchor_to": "top_right",
                 "offset": [
-                  -2,
+                  -3,
                   2
                 ],
                 "layer": 5
@@ -769,8 +766,8 @@
   "smp_slot": {
     "type": "panel",
     "size": [
-      16,
-      16
+      18,
+      18
     ],
     "layer": 1,
     "controls": [
@@ -779,8 +776,8 @@
           "type": "image",
           "texture": "textures/ui/cell_image",
           "size": [
-            16,
-            16
+            18,
+            18
           ],
           "layer": 1
         }
@@ -789,8 +786,8 @@
         "icon": {
           "type": "image",
           "size": [
-            14,
-            14
+            16,
+            16
           ],
           "layer": 2,
           "bindings": [
@@ -825,7 +822,7 @@
           "anchor_to": "bottom_right",
           "offset": [
             0,
-            1
+            0
           ],
           "size": [
             "default",
@@ -865,8 +862,8 @@
   "smp_slot_button@common.button": {
     "$pressed_button_name": "button.form_button_click",
     "size": [
-      16,
-      16
+      18,
+      18
     ],
     "layer": 5,
     "bindings": [
@@ -888,8 +885,8 @@
         "default": {
           "type": "panel",
           "size": [
-            16,
-            16
+            18,
+            18
           ]
         }
       },
@@ -897,8 +894,8 @@
         "hover": {
           "type": "panel",
           "size": [
-            16,
-            16
+            18,
+            18
           ],
           "controls": [
             {
@@ -914,8 +911,8 @@
         "pressed": {
           "type": "panel",
           "size": [
-            16,
-            16
+            18,
+            18
           ],
           "controls": [
             {
@@ -931,7 +928,7 @@
   },
   "smp_highlight": {
     "type": "image",
-    "texture": "textures/ui/highlight_slot",
+    "texture": "textures/smp/highlight",
     "size": [
       16,
       16

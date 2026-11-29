@@ -14,7 +14,9 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "NewSMP_RP")
 FLAG = "§c§h§e§s§t"
-S = 16  # slot size; Java uses 18 but 16 keeps the whole double chest on phone screens
+S = 18  # slot size, same as Java
+PAD_X, PAD_TOP, PAD_BOTTOM = 7, 4, 5
+LABEL_H = 9
 TITLE_COLOR = [0.25, 0.25, 0.25]
 
 DETAILS = {"binding_type": "collection_details", "binding_collection_name": "form_buttons"}
@@ -36,7 +38,7 @@ def gap(h):
     return {"type": "panel", "size": [S * 9, h]}
 
 def label(text_or_binding, bound=False):
-    l = {"type": "label", "size": [S * 9 - 12, 10], "color": TITLE_COLOR, "shadow": False, "layer": 2}
+    l = {"type": "label", "size": [S * 9 - 16, LABEL_H], "color": TITLE_COLOR, "shadow": False, "layer": 2}
     if bound:
         l["text"] = "#text"
         l["bindings"] = [{"binding_name": "#title_text"}, view(f"(#title_text - '{FLAG}')", "#text")]
@@ -45,16 +47,20 @@ def label(text_or_binding, bound=False):
     return l
 
 stack = [
-    {"top_gap": gap(5)},
     {"title": label(None, bound=True)},
     {"title_gap": gap(1)},
 ]
 for r in range(6):
     stack.append({f"chest_row_{r}": row(r * 9)})
-stack += [{"inv_gap": gap(3)}, {"inv_title": label("container.inventory")}, {"inv_gap2": gap(1)}]
+stack += [{"inv_gap": gap(2)}, {"inv_title": label("container.inventory")}, {"inv_gap2": gap(1)}]
 for r in range(3):
     stack.append({f"inv_row_{r}": row(63 + r * 9)})
-stack += [{"hotbar_gap": gap(3)}, {"hotbar_row": row(90)}]
+stack += [{"hotbar_gap": gap(2)}, {"hotbar_row": row(90)}]
+
+# exact content height -> background fits the slots tightly (no big white border)
+CONTENT_H = (LABEL_H + 1) + 6 * S + (2 + LABEL_H + 1) + 3 * S + 2 + S
+BG_W = PAD_X * 2 + 9 * S
+BG_H = PAD_TOP + CONTENT_H + PAD_BOTTOM
 
 ui = {
     "namespace": "server_form",
@@ -78,12 +84,13 @@ ui = {
         "controls": [{
             "smp_bg": {
                 "type": "image", "texture": "textures/ui/dialog_background_opaque",
-                "size": ["100%c + 14px", "100%c + 6px"], "layer": 1,
+                "size": [BG_W, BG_H], "layer": 1,
                 "controls": [
                     {"smp_stack": {"type": "stack_panel", "orientation": "vertical",
-                                   "size": [S * 9, "100%c"], "layer": 1, "controls": stack}},
+                                   "anchor_from": "top_left", "anchor_to": "top_left", "offset": [PAD_X, PAD_TOP],
+                                   "size": [S * 9, CONTENT_H], "layer": 1, "controls": stack}},
                     {"smp_close@common.close_button": {"anchor_from": "top_right", "anchor_to": "top_right",
-                                                      "offset": [-2, 2], "layer": 5}},
+                                                      "offset": [-3, 2], "layer": 5}},
                 ],
             }
         }],
@@ -92,12 +99,12 @@ ui = {
         "type": "panel", "size": [S, S], "layer": 1,
         "controls": [
             {"cell": {"type": "image", "texture": "textures/ui/cell_image", "size": [S, S], "layer": 1}},
-            {"icon": {"type": "image", "size": [S - 2, S - 2], "layer": 2, "bindings": [
+            {"icon": {"type": "image", "size": [16, 16], "layer": 2, "bindings": [
                 coll("#form_button_texture", "#texture"),
                 coll("#form_button_texture_file_system", "#texture_file_system"),
                 DETAILS,
                 view("(not ((#texture = '') or (#texture = 'loading')))", "#visible")]}},
-            {"count": {"type": "label", "anchor_from": "bottom_right", "anchor_to": "bottom_right", "offset": [0, 1],
+            {"count": {"type": "label", "anchor_from": "bottom_right", "anchor_to": "bottom_right", "offset": [0, 0],
                        "size": ["default", "default"], "color": [1, 1, 1], "shadow": True, "layer": 4, "text": "#text",
                        "bindings": [coll("#form_button_text"), DETAILS,
                                     view("('%.2s' * #form_button_text)", "#text")]}},
@@ -117,7 +124,7 @@ ui = {
                 {"hl@server_form.smp_highlight": {}}, {"tip@server_form.smp_hover_text": {}}]}},
         ],
     },
-    "smp_highlight": {"type": "image", "texture": "textures/ui/highlight_slot", "size": [S, S], "layer": 3},
+    "smp_highlight": {"type": "image", "texture": "textures/smp/highlight", "size": [16, 16], "layer": 3},
     # Minecraft's own item tooltip (follows the cursor like Java)
     "smp_hover_text": {
         "type": "custom", "renderer": "hover_text_renderer", "allow_clipping": False, "layer": 30,
@@ -143,6 +150,6 @@ def pane(name, rgb):
 
 for name, rgb in {"gray": (90, 90, 90), "black": (35, 35, 35), "lime": (110, 190, 40), "orange": (220, 120, 30)}.items():
     pane(name, rgb)
-hl = os.path.join(ROOT, "textures", "smp", "highlight.png")
-if os.path.exists(hl): os.remove(hl)
-print("ok")
+# white hover highlight like Java
+Image.new("RGBA", (16, 16), (255, 255, 255, 120)).save(os.path.join(ROOT, "textures", "smp", "highlight.png"))
+print("ok, chest size", BG_W, "x", BG_H)

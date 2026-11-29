@@ -1,5 +1,6 @@
 import { ItemStack } from "@minecraft/server";
-import { ChestForm, GLASS_DARK, INNER_SLOTS } from "./chestui.js";
+import { ModalFormData } from "@minecraft/server-ui";
+import { ChestForm, GLASS_DARK, INNER_SLOTS, showForced } from "./chestui.js";
 import { CATEGORIES } from "./shopdata.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer } from "./utils.js";
@@ -152,7 +153,7 @@ function openTrade(player, item, goBack) {
   f.set(19, { icon: "textures/smp/pane_lime", name: "§a§lBUY", lore: ["Pick an amount →"] });
   buyAmounts(item.max).forEach((n, i) => {
     const cost = item.buy * n;
-    f.set(21 + i, {
+    f.set(20 + i, {
       icon: item.icon,
       amount: n,
       name: `§aBuy x${n}`,
@@ -164,11 +165,26 @@ function openTrade(player, item, goBack) {
     });
   });
 
+  f.set(25, {
+    icon: "textures/items/name_tag",
+    name: "§a§lBuy Custom Amount",
+    lore: ["Choose exactly how many", "you want to buy", "", "§eClick to choose"],
+    onClick: async (p) => {
+      const max = Math.min(Math.floor(getMoney(p) / item.buy), spaceFor(p, item.id), 2304);
+      if (max < 1) fail(p, getMoney(p) < item.buy ? "You can't afford any." : "Your inventory is full!");
+      else {
+        const n = await askAmount(p, `Buy ${item.name}`, max, `Price: $${item.buy} each\nYou can buy up to ${max}`);
+        if (n) buy(p, item, n);
+      }
+      reopen(p);
+    },
+  });
+
   if (item.sell > 0) {
     f.set(28, { icon: "textures/smp/pane_orange", name: "§6§lSELL", lore: ["Pick an amount →"] });
     const amounts = item.max <= 1 ? [1] : [1, 8, 16, 32];
     amounts.forEach((n, i) => {
-      f.set(30 + i, {
+      f.set(29 + i, {
         icon: item.icon,
         amount: n,
         name: `§6Sell x${n}`,
@@ -178,6 +194,20 @@ function openTrade(player, item, goBack) {
           reopen(p);
         },
       });
+    });
+    f.set(33, {
+      icon: "textures/items/name_tag",
+      name: "§6§lSell Custom Amount",
+      lore: ["Choose exactly how many", "you want to sell", "", have > 0 ? "§eClick to choose" : "§cYou have none"],
+      onClick: async (p) => {
+        const max = countItem(p, item.id);
+        if (max < 1) fail(p, `You don't have any ${item.name}.`);
+        else {
+          const n = await askAmount(p, `Sell ${item.name}`, max, `Price: $${item.sell} each\nYou have ${max}`);
+          if (n) sell(p, item, n);
+        }
+        reopen(p);
+      },
     });
     f.set(34, {
       icon: "textures/items/gold_ingot",
@@ -247,7 +277,7 @@ export function openSell(player, page = 0) {
   f.set(4, {
     icon: "textures/items/book_normal",
     name: "§e§lHow to sell",
-    lore: ["§fClick an item in your inventory", "to sell that stack.", "", "§fClick an item here to sell", "all of it.", "", "§fGreen button sells everything."],
+    lore: ["§fClick an item in your inventory", "to sell that stack.", "", "§fClick an item here to choose", "how many to sell.", "", "§fGreen button sells everything."],
   });
 
   list.slice(page * per, page * per + per).forEach(({ def, count }, i) => {
@@ -255,11 +285,8 @@ export function openSell(player, page = 0) {
       icon: def.icon,
       amount: count,
       name: def.name,
-      lore: [`You have: §f${count}`, `Price: ${fmt(def.sell)} §7each`, `Total: ${fmt(def.sell * count)}`, "", "§eClick to sell all"],
-      onClick: (p) => {
-        sell(p, def, countItem(p, def.id));
-        openSell(p, page);
-      },
+      lore: [`You have: §f${count}`, `Price: ${fmt(def.sell)} §7each`, `Total: ${fmt(def.sell * count)}`, "", "§eClick to choose amount"],
+      onClick: (p) => openTrade(p, def, () => openSell(p, page)),
     });
   });
   if (list.length === 0) {
@@ -334,4 +361,25 @@ export function sellAll(player) {
 
 export function sellHand(player) {
   sellSlot(player, player.selectedSlotIndex);
+}
+
+/** Ask the player for an amount between 1 and max (slider, or type a number). */
+async function askAmount(player, title, max, info) {
+  const form = new ModalFormData().title(title);
+  try {
+    form.slider(`${info}\n\nAmount`, 1, max, { valueStep: 1, defaultValue: 1 });
+  } catch {
+    form.slider(`${info}\n\nAmount`, 1, max, 1, 1); // older API
+  }
+  form.textField("Or type an amount:", `1 - ${max}`);
+  const res = await showForced(player, form);
+  if (!res || res.canceled || !res.formValues) return 0;
+  const typed = parseInt(String(res.formValues[1] ?? "").trim(), 10);
+  const n = Number.isFinite(typed) && typed > 0 ? typed : Number(res.formValues[0]);
+  if (!(n >= 1)) return 0;
+  if (n > max) {
+    fail(player, `Maximum is ${max}.`);
+    return 0;
+  }
+  return Math.floor(n);
 }
