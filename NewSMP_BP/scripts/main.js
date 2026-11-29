@@ -8,6 +8,7 @@ import {
 } from "@minecraft/server";
 import { openShop, openSell, sellAll, sellHand } from "./shop.js";
 import { autoSellCommand } from "./autosell.js";
+import { openAH, sellHand as ahSellHand } from "./auction.js";
 import { startMoney, setMoney, addMoney, getMoney, rememberName } from "./economy.js";
 import {
   openMenu, openHomes, setHome, delHome, goHome, setSpawn, goSpawn,
@@ -37,6 +38,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   reg.registerEnum("smp:sellmode", ["gui", "hand", "all"]);
   reg.registerEnum("smp:ecoaction", ["give", "take", "set"]);
   reg.registerEnum("smp:onoff", ["on", "off"]);
+  reg.registerEnum("smp:ahaction", ["sell", "open"]);
 
   const cmd = (name, description, handler, { perm = CommandPermissionLevel.Any, mandatory, optional } = {}) => {
     const def = { name: `smp:${name}`, description, permissionLevel: perm, cheatsRequired: false };
@@ -64,6 +66,12 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
     optional: [{ type: CustomCommandParamType.Enum, name: "smp:onoff" }],
   });
   cmd("opr", "Admin panel (operators only)", forPlayer(openAdminCommand, true), { perm: CommandPermissionLevel.GameDirectors });
+  cmd(
+    "ah",
+    "Auction house (or: /ah sell <price>)",
+    forPlayer((p, action, price) => (action === "sell" ? ahSellHand(p, price) : openAH(p)), true),
+    { optional: [{ type: CustomCommandParamType.Enum, name: "smp:ahaction" }, I("price")] }
+  );
   cmd("money", "Show your balance", forPlayer(showMoney));
   cmd("baltop", "Richest players", forPlayer(openBaltop, true));
   cmd(

@@ -8,6 +8,7 @@ import { ICON, fail, fmt, ok, prettyName, getContainer, CUSTOM_NAMES } from "./u
 import { log } from "./logs.js";
 import { shopItem } from "./shop.js";
 import { getSettings } from "./settings.js";
+import { sellXp } from "./auction.js";
 
 // ======================================================================
 //  GENERATORS = SPAWNERS + ONE-BLOCK FARMS
@@ -365,6 +366,23 @@ export function openGenerator(player, key) {
           saveStorage(key, s);
           ok(p, `Collected §a${res.used + res.gained} XP` + (res.repaired ? ` §7(${res.used} XP repaired ${res.repaired} Mending item${res.repaired > 1 ? "s" : ""})` : ""));
         }
+        reopen(p);
+      },
+    });
+  }
+  if (def.xp > 0) {
+    f.set(50, {
+      icon: getIcon("minecraft:gold_nugget") ?? "textures/items/gold_nugget",
+      name: "§6§lSell XP on the AH",
+      lore: [`${st.xp} XP stored`, "§7List it on the auction house", "§7for other players (and buyers)", "", st.xp > 0 ? "§eClick to sell" : "§cNo XP yet"],
+      onClick: async (p) => {
+        await sellXp(p, storage(key).xp, (amount) => {
+          const s = storage(key);
+          if (s.xp < amount) return false;
+          s.xp -= amount;
+          saveStorage(key, s);
+          return true;
+        });
         reopen(p);
       },
     });

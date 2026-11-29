@@ -834,8 +834,8 @@
             1
           ],
           "shadow": true,
-          "layer": 4,
-          "text": "#text",
+          "layer": 6,
+          "text": "#stack_size",
           "bindings": [
             {
               "binding_name": "#form_button_text",
@@ -848,8 +848,8 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "('%.2s' * #form_button_text)",
-              "target_property_name": "#text"
+              "source_property_name": "('§z' + ('%.2s' * #form_button_text))",
+              "target_property_name": "#stack_size"
             }
           ]
         }

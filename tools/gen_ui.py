@@ -105,9 +105,10 @@ ui = {
                 DETAILS,
                 view("(not ((#texture = '') or (#texture = 'loading')))", "#visible")]}},
             {"count": {"type": "label", "anchor_from": "bottom_right", "anchor_to": "bottom_right", "offset": [0, 0],
-                       "size": ["default", "default"], "color": [1, 1, 1], "shadow": True, "layer": 4, "text": "#text",
+                       "size": ["default", "default"], "color": [1, 1, 1], "shadow": True, "layer": 6, "text": "#stack_size",
+                       # '§z' keeps the value a string: a label shows nothing when the binding is a plain number
                        "bindings": [coll("#form_button_text"), DETAILS,
-                                    view("('%.2s' * #form_button_text)", "#text")]}},
+                                    view("('§z' + ('%.2s' * #form_button_text))", "#stack_size")]}},
             {"btn@server_form.smp_slot_button": {}},
         ],
     },

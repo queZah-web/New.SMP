@@ -5,6 +5,7 @@ import { addMoney, balanceItem, getMoney, takeMoney, topBalances } from "./econo
 import { ICON, fail, fmt, ok } from "./utils.js";
 import { openSell, openShop } from "./shop.js";
 import { openAutoSell } from "./autosell.js";
+import { openAH } from "./auction.js";
 import { log } from "./logs.js";
 import { setting } from "./settings.js";
 
@@ -208,6 +209,7 @@ export function openMenu(player) {
   f.set(23, { icon: "textures/items/compass_item", name: "§dSpawn", lore: ["Teleport to spawn", "", "§e/spawn"], onClick: goSpawn });
   f.set(24, { icon: "textures/items/ender_pearl", name: "§5Teleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) });
   f.set(30, { icon: "textures/items/emerald", name: "§aPay a Player", lore: ["Send money", "", "§e/pay <player> <amount>"], onClick: (p) => pickPlayer(p, "§lPay...", (pp, t) => payForm(pp, t)) });
+  f.set(40, { icon: "textures/items/gold_nugget", name: "§6§lAuction House", lore: ["Buy and sell with players", "", "§e/ah"], onClick: (p) => openAH(p) });
   f.set(31, { icon: "textures/items/hopper", name: "§d§lAuto Sell", lore: ["Sell items automatically", "when you pick them up", "", "§e/autosell"], onClick: (p) => openAutoSell(p) });
   f.set(32, { icon: "textures/items/diamond", name: "§bTop Balances", lore: ["Richest players", "", "§e/baltop"], onClick: openBaltop });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });

@@ -15,6 +15,7 @@ export const LOG_TYPES = {
   ADMIN: { icon: "textures/items/book_writable", color: "§c" },
   CHEST: { icon: "textures/blocks/chest_front", color: "§e" },
   SPAWNER: { icon: "textures/smp/spawners/zombie", color: "§5" },
+  AH: { icon: "textures/items/gold_nugget", color: "§6" },
 };
 
 let pending = [];

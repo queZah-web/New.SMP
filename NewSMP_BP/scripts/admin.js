@@ -14,6 +14,7 @@ import {
   generatorDefs, getGenEdits, saveGenEdits, registry as genRegistry, parseKey, removeGenerator,
   setGeneratorLevel, openGenerator, generatorConfig,
 } from "./generators.js";
+import { ahListings, adminRemoveListing, clearBotListings, slotFor } from "./auction.js";
 
 // ======================================================================
 //  /opr — ADMIN PANEL (operators only; the command itself is op-only and
@@ -647,6 +648,12 @@ function openEdit(admin) {
     lore: ["Prices, drops, XP, speed,", "turn on/off, placed ones", "", "§eClick to open"],
     onClick: (p) => genAdmin(p),
   });
+  f.set(31, {
+    icon: "textures/items/gold_nugget",
+    name: "§6§lAuction House",
+    lore: ["Bots, limits, tax,", "remove listings", "", "§eClick to open"],
+    onClick: (p) => ahAdmin(p, 0),
+  });
   f.set(33, {
     icon: icon("minecraft:bookshelf"),
     name: "§e§lShop Layout",
@@ -772,6 +779,71 @@ async function editItem(admin, id, goBack) {
   ok(admin, `§e${it.name}§r: buy ${fmt(now.buy)}§r, sell ${fmt(now.sell)}${hide ? " §c(hidden)" : ""}§r${limTxt}`);
   log("ADMIN", admin.name, `edited ${it.name}: buy $${now.buy}, sell $${now.sell}${hide ? ", hidden" : ""}${limTxt}`);
   goBack();
+}
+
+// ---------------------------------------------------------------- auction house
+function ahAdmin(admin, page) {
+  if (!guard(admin)) return;
+  const L = ahListings();
+  const list = L.players;
+  const pages = Math.max(1, Math.ceil(list.length / 45));
+  page = Math.min(Math.max(page, 0), pages - 1);
+  const f = new ChestForm(`§8§lAH » Player Listings §r§8(${page + 1}/${pages})`);
+  list.slice(page * 45, page * 45 + 45).forEach((l, i) => {
+    f.set(i, {
+      ...slotFor(l, admin, ["§cClick to remove", "§7(item goes back to the seller)"]),
+      onClick: (p) => confirm(p, "Remove this listing?", (q) => {
+        const x = adminRemoveListing(l.id);
+        if (x) {
+          ok(q, "Listing removed.");
+          log("ADMIN", q.name, `removed AH listing of ${x.seller} (${x.price})`);
+        }
+        ahAdmin(q, page);
+      }, (q) => ahAdmin(q, page)),
+    });
+  });
+  if (!list.length) f.set(22, { icon: UNKNOWN_ICON, name: "§7No player listings" });
+  const s = getSettings();
+  f.set(45, back(openEdit));
+  if (page > 0) f.set(46, { icon: ICON.prev, name: "§ePrevious Page", onClick: (p) => ahAdmin(p, page - 1) });
+  f.set(47, {
+    icon: icon("minecraft:comparator"),
+    name: "§b§lAH Settings",
+    lore: [`Bots: ${s.ahBots ? "§aON" : "§cOFF"}`, `Bot listings: §f${s.ahBotListings}`, `Bots spend per seller/day: ${fmt(s.ahBotBudget)}`,
+      `Max listings/player: §f${s.ahMaxListings}`, `Listing time: §f${s.ahHours}h`, `Tax: §f${s.ahTax}%`, "", "§eClick to edit"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("Auction House Settings")
+        .toggle("Bots (random sellers & buyers)", { defaultValue: !!s.ahBots })
+        .slider("Bot listings on the market", 0, 300, { valueStep: 10, defaultValue: s.ahBotListings })
+        .textField("Max $ bots spend on one seller per day", "25000", { defaultValue: String(s.ahBotBudget) })
+        .slider("Max listings per player", 1, 50, { valueStep: 1, defaultValue: s.ahMaxListings })
+        .slider("Listing time (hours)", 1, 168, { valueStep: 1, defaultValue: s.ahHours })
+        .slider("Tax on sales (%)", 0, 30, { valueStep: 1, defaultValue: s.ahTax }));
+      if (res && !res.canceled) {
+        const [bots, n, budget, maxL, hours, tax] = res.formValues;
+        const b = Math.floor(Number(budget));
+        saveSettings({ ...getSettings(), ahBots: !!bots, ahBotListings: Number(n), ahBotBudget: b >= 0 ? b : s.ahBotBudget,
+          ahMaxListings: Number(maxL), ahHours: Number(hours), ahTax: Number(tax) });
+        ok(p, "Auction house settings saved.");
+        log("ADMIN", p.name, `AH settings: bots ${bots ? "on" : "off"}, ${n} listings, budget ${b}, max ${maxL}, ${hours}h, tax ${tax}%`);
+      }
+      ahAdmin(p, page);
+    },
+  });
+  f.set(49, {
+    icon: icon("minecraft:lava_bucket"),
+    name: "§c§lClear Bot Listings",
+    lore: [`${L.bots.length} bot listings`, "§7New ones appear over time"],
+    onClick: (p) => {
+      clearBotListings();
+      ok(p, "Bot listings cleared.");
+      log("ADMIN", p.name, "cleared AH bot listings");
+      ahAdmin(p, page);
+    },
+  });
+  if (page < pages - 1) f.set(51, { icon: ICON.next, name: "§eNext Page", onClick: (p) => ahAdmin(p, page + 1) });
+  f.set(53, close());
+  f.bottomBar().show(admin);
 }
 
 // ---------------------------------------------------------------- shop layout

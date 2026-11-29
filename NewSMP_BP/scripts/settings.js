@@ -4,7 +4,8 @@ import { world } from "@minecraft/server";
 const KEY = "smp:settings";
 export const DEFAULTS = { startMoney: 100, maxHomes: 5, autoSell: true, tpaSeconds: 60, banBundles: true,
   borderOn: false, borderRadius: 10000, borderX: 0, borderZ: 0,
-  genInterval: 30, genRange: 32, genStacks: 36, genMaxLevel: 5, genUpgradePct: 50 };
+  genInterval: 30, genRange: 32, genStacks: 36, genMaxLevel: 5, genUpgradePct: 50,
+  ahBots: true, ahBotListings: 90, ahBotBudget: 25000, ahMaxListings: 10, ahHours: 48, ahTax: 0 };
 
 let cache;
 export function getSettings() {
