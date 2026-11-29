@@ -4,6 +4,8 @@ import { addMoney, balanceItem } from "./economy.js";
 import { shopItem, shopCategories, openSell } from "./shop.js";
 import { getIcon } from "./icons.js";
 import { ICON, fail, fmt, getContainer, ok } from "./utils.js";
+import { log } from "./logs.js";
+import { setting } from "./settings.js";
 
 // ======================================================================
 //  AUTO SELL
@@ -65,6 +67,7 @@ function toggleItem(player, id) {
 
 // ---------------------------------------------------------------- background selling
 system.runInterval(() => {
+  if (!setting("autoSell")) return; // turned off by an admin
   for (const player of world.getAllPlayers()) {
     const s = settings(player);
     if (!s.on || s.set.size === 0) continue;
@@ -86,6 +89,7 @@ system.runInterval(() => {
       const d = load(player);
       d.earned = (d.earned ?? 0) + earned;
       player.setDynamicProperty(KEY, JSON.stringify(d));
+      log("AUTOSELL", player.name, `auto-sold ${count} items for $${earned}`);
       player.onScreenDisplay.setActionBar(`§6Auto Sell §7» §e${count} items §7→ ${fmt(earned)}`);
     }
   }

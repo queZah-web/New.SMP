@@ -1,7 +1,8 @@
 import { world } from "@minecraft/server";
 import { ICON, fmt } from "./utils.js";
 
-export const START_MONEY = 100;
+import { setting } from "./settings.js";
+export const startMoney = () => setting("startMoney");
 const OBJECTIVE = "money";
 const MAX = 2000000000;
 

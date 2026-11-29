@@ -1,0 +1,34 @@
+import { world } from "@minecraft/server";
+
+// Server settings that admins can change in /opr → Edit. Saved in the world.
+const KEY = "smp:settings";
+export const DEFAULTS = { startMoney: 100, maxHomes: 5, autoSell: true, tpaSeconds: 60 };
+
+let cache;
+export function getSettings() {
+  if (cache) return cache;
+  try {
+    cache = { ...DEFAULTS, ...JSON.parse(world.getDynamicProperty(KEY) ?? "{}") };
+  } catch {
+    cache = { ...DEFAULTS };
+  }
+  return cache;
+}
+export const setting = (k) => getSettings()[k];
+export function saveSettings(s) {
+  cache = { ...DEFAULTS, ...s };
+  world.setDynamicProperty(KEY, JSON.stringify(cache));
+}
+
+// ---- price overrides / disabled items edited in game (on top of prices.js)
+export function getPriceEdits() {
+  try {
+    const d = JSON.parse(world.getDynamicProperty("smp:priceedits") ?? "{}");
+    return { prices: d.prices ?? {}, disabled: d.disabled ?? [] };
+  } catch {
+    return { prices: {}, disabled: [] };
+  }
+}
+export function savePriceEdits(e) {
+  world.setDynamicProperty("smp:priceedits", JSON.stringify(e));
+}

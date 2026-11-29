@@ -8,12 +8,15 @@ import {
 } from "@minecraft/server";
 import { openShop, openSell, sellAll, sellHand } from "./shop.js";
 import { autoSellCommand } from "./autosell.js";
-import { START_MONEY, setMoney, addMoney, getMoney, rememberName } from "./economy.js";
+import { startMoney, setMoney, addMoney, getMoney, rememberName } from "./economy.js";
 import {
   openMenu, openHomes, setHome, delHome, goHome, setSpawn, goSpawn,
   sendTpa, tpAccept, tpDeny, pay, showMoney, openBaltop,
 } from "./social.js";
 import { fmt, ok } from "./utils.js";
+import { log } from "./logs.js";
+import "./chests.js";
+import { openAdminCommand } from "./admin.js";
 
 const UI_HINT = "§7Close the chat to open the menu.";
 
@@ -57,6 +60,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("autosell", "Auto sell menu (or on / off)", forPlayer((p, mode) => autoSellCommand(p, mode), true), {
     optional: [{ type: CustomCommandParamType.Enum, name: "smp:onoff" }],
   });
+  cmd("opr", "Admin panel (operators only)", forPlayer(openAdminCommand, true), { perm: CommandPermissionLevel.GameDirectors });
   cmd("money", "Show your balance", forPlayer(showMoney));
   cmd("baltop", "Richest players", forPlayer(openBaltop, true));
   cmd(
@@ -83,6 +87,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
         else if (action === "take") addMoney(t, -amount);
         else setMoney(t, amount);
         ok(p, `§e${t.name}§r now has ${fmt(getMoney(t))}`);
+        log("ADMIN", p.name, `/eco ${action} ${t.name} ${amount} -> $${getMoney(t)}`);
       }
     }),
     {
@@ -97,8 +102,8 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (!initialSpawn) return;
   if (!player.getDynamicProperty("smp:joined")) {
     player.setDynamicProperty("smp:joined", true);
-    setMoney(player, START_MONEY);
-    player.sendMessage(`§6§lWelcome to the SMP!§r You got ${fmt(START_MONEY)}§r to start.`);
+    setMoney(player, startMoney());
+    player.sendMessage(`§6§lWelcome to the SMP!§r You got ${fmt(startMoney())}§r to start.`);
   } else {
     rememberName(player);
   }

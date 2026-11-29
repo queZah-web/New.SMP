@@ -5,6 +5,8 @@ import { CATALOG } from "./catalog.js";
 import { OVERRIDES, DISABLED } from "./prices.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { openAutoSell } from "./autosell.js";
+import { getPriceEdits } from "./settings.js";
+import { log } from "./logs.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer } from "./utils.js";
 
@@ -12,14 +14,20 @@ import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, remo
 // CATALOG is generated from vanilla recipes (tools/gen_catalog.py); OVERRIDES lets admins change prices.
 const SELLABLE_UNSTACKABLE = new Set(["minecraft:totem_of_undying", "minecraft:saddle"]);
 let cache;
+/** Call after prices are edited in game. */
+export function invalidateShop() {
+  cache = undefined;
+}
 function data() {
   if (cache) return cache;
   const byId = new Map();
+  const edits = getPriceEdits();
+  const disabled = new Set([...DISABLED, ...edits.disabled]);
   const cats = CATALOG.map((c) => {
-    const items = [];
+    const all = [];
     for (const [id, buyRaw, sellRaw] of c.items) {
-      if (DISABLED.has(id) || !isValidItem(id)) continue; // items missing in this game version are skipped
-      const o = OVERRIDES[id];
+      if (!isValidItem(id)) continue; // items missing in this game version are skipped
+      const o = edits.prices[id] ?? OVERRIDES[id];
       const buy = Math.max(1, Math.floor(o ? o[0] : buyRaw));
       let sell = Math.max(0, Math.floor(o ? o[1] : sellRaw));
       let max = 64;
@@ -30,15 +38,24 @@ function data() {
       }
       if (max <= 1 && !SELLABLE_UNSTACKABLE.has(id)) sell = 0; // tools/armor can be damaged -> never sellable
       if (sell >= buy) sell = Math.floor(buy / 2); // never sell for more than the buy price
-      const item = { id, icon: getIcon(id) ?? UNKNOWN_ICON, buy, sell, max, name: prettyName(id) };
-      items.push(item);
+      const item = {
+        id, icon: getIcon(id) ?? UNKNOWN_ICON, buy, sell, max, name: prettyName(id),
+        defBuy: buyRaw, defSell: sellRaw, edited: !!edits.prices[id], disabled: disabled.has(id),
+      };
+      all.push(item);
       if (!byId.has(id)) byId.set(id, item);
     }
-    return { ...c, icon: getIcon(c.icon) ?? UNKNOWN_ICON, items };
+    return { ...c, icon: getIcon(c.icon) ?? UNKNOWN_ICON, all, items: all.filter((i) => !i.disabled) };
   });
   return (cache = { cats, byId });
 }
-export const shopItem = (id) => data().byId.get(id);
+/** shop item (undefined if hidden by an admin) */
+export const shopItem = (id) => {
+  const it = data().byId.get(id);
+  return it && !it.disabled ? it : undefined;
+};
+/** any catalog item, including hidden ones (for the admin editor) */
+export const catalogItem = (id) => data().byId.get(id);
 export const shopCategories = () => data().cats;
 
 const backTo = (fn) => ({ icon: ICON.back, name: "§eBack", onClick: fn });
@@ -123,7 +140,7 @@ async function searchShop(player) {
   const q = String(res.formValues?.[0] ?? "").trim().toLowerCase().replace(/\s+/g, " ");
   if (!q) return openShop(player);
   const words = q.split(" ");
-  const found = [...data().byId.values()].filter((it) => {
+  const found = [...data().byId.values()].filter((it) => !it.disabled).filter((it) => {
     const name = it.name.toLowerCase() + " " + it.id;
     return words.every((w) => name.includes(w));
   });
@@ -263,6 +280,7 @@ function buy(player, item, n) {
   if (!takeMoney(player, cost)) return fail(player, "Not enough money.");
   giveItem(player, item.id, n);
   ok(player, `Bought §e${n}x ${item.name}§r for ${fmt(cost)}`);
+  log("BUY", player.name, `bought ${n}x ${item.name} for $${cost}`);
 }
 
 function sell(player, item, n) {
@@ -271,6 +289,7 @@ function sell(player, item, n) {
   const removed = removeItem(player, item.id, n);
   addMoney(player, removed * item.sell);
   ok(player, `Sold §e${removed}x ${item.name}§r for ${fmt(removed * item.sell)}`);
+  log("SELL", player.name, `sold ${removed}x ${item.name} for $${removed * item.sell}`);
 }
 
 // ============================== /sell ==============================
@@ -380,6 +399,7 @@ export function sellSlot(player, slot) {
   c.setItem(slot, undefined);
   addMoney(player, earned);
   ok(player, `Sold §e${it.amount}x ${def.name}§r for ${fmt(earned)}`);
+  log("SELL", player.name, `sold ${it.amount}x ${def.name} for $${earned}`);
 }
 
 export function sellAll(player) {
@@ -393,6 +413,7 @@ export function sellAll(player) {
   }
   addMoney(player, earned);
   ok(player, `Sold §e${items}§r items for ${fmt(earned)}`);
+  log("SELL", player.name, `sold everything: ${items} items for $${earned}`);
 }
 
 export function sellHand(player) {

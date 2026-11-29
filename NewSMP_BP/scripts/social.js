@@ -5,8 +5,10 @@ import { addMoney, balanceItem, getMoney, takeMoney, topBalances } from "./econo
 import { ICON, fail, fmt, ok } from "./utils.js";
 import { openSell, openShop } from "./shop.js";
 import { openAutoSell } from "./autosell.js";
+import { log } from "./logs.js";
+import { setting } from "./settings.js";
 
-export const MAX_HOMES = 5;
+const maxHomes = () => setting("maxHomes");
 
 // ---------- teleport helper ----------
 function teleport(player, pos) {
@@ -41,7 +43,7 @@ function saveHomes(player, homes) {
 export function setHome(player, name = "home") {
   name = String(name).toLowerCase().slice(0, 16);
   const homes = getHomes(player);
-  if (!homes[name] && Object.keys(homes).length >= MAX_HOMES) return fail(player, `You can only have ${MAX_HOMES} homes. Use §e/delhome`);
+  if (!homes[name] && Object.keys(homes).length >= maxHomes()) return fail(player, `You can only have ${maxHomes()} homes. Use §e/delhome`);
   homes[name] = here(player);
   saveHomes(player, homes);
   ok(player, `Home §e${name}§r set!`);
@@ -72,7 +74,7 @@ export function openHomes(player) {
   const homes = getHomes(player);
   const f = new ChestForm("§lYour Homes");
   const slots = [20, 21, 22, 23, 24];
-  for (let i = 0; i < MAX_HOMES; i++) {
+  for (let i = 0; i < maxHomes(); i++) {
     const name = Object.keys(homes)[i];
     if (name) {
       const h = homes[name];
@@ -111,13 +113,13 @@ export function goSpawn(player) {
 
 // ---------- tpa ----------
 const requests = new Map(); // targetId -> { fromId, expires }
-const TPA_SECONDS = 60;
+const tpaSeconds = () => setting("tpaSeconds");
 
 export function sendTpa(player, target) {
   if (!target || target.id === player.id) return fail(player, "Choose another player.");
-  requests.set(target.id, { fromId: player.id, expires: Date.now() + TPA_SECONDS * 1000 });
+  requests.set(target.id, { fromId: player.id, expires: Date.now() + tpaSeconds() * 1000 });
   ok(player, `Teleport request sent to §e${target.name}`);
-  target.sendMessage(`§e${player.name}§r wants to teleport to you.\n§a/tpaccept §7or §c/tpdeny §7(${TPA_SECONDS}s)`);
+  target.sendMessage(`§e${player.name}§r wants to teleport to you.\n§a/tpaccept §7or §c/tpdeny §7(${tpaSeconds()}s)`);
   target.playSound("random.orb");
 }
 
@@ -152,6 +154,7 @@ export function pay(player, target, amount) {
   addMoney(target, amount);
   ok(player, `Sent ${fmt(amount)}§r to §e${target.name}`);
   ok(target, `You received ${fmt(amount)}§r from §e${player.name}`);
+  log("PAY", player.name, `paid $${amount} to ${target.name}`);
 }
 
 export function showMoney(player) {
