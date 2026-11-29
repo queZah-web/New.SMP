@@ -6,9 +6,15 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "NewSMP_RP")
 FLAG = "§c§h§e§s§t"
-W, H = 176.0, 222.0
-px = lambda v: f"{v / W * 100:.4f}%"   # horizontal pixels -> percent of panel width
-py = lambda v: f"{v / H * 100:.4f}%"   # vertical pixels   -> percent of panel height
+S = 16                     # slot size (Java uses 18; 16 keeps the whole chest on phone screens)
+PAD = 7
+CHEST_Y = 16
+INV_LABEL_Y = CHEST_Y + 6 * S + 3
+INV_Y = INV_LABEL_Y + 11
+HOTBAR_Y = INV_Y + 3 * S + 3
+W = PAD * 2 + 9 * S
+H = HOTBAR_Y + S + 6
+px = py = lambda v: v
 coll = {"binding_type": "collection", "binding_collection_name": "form_buttons"}
 
 slots = []
@@ -17,11 +23,11 @@ def add_slot(index, x, y):
         "collection_index": index, "offset": [px(x), py(y)]}})
 
 for i in range(54):                       # chest 6x9
-    add_slot(i, 7 + (i % 9) * 18, 17 + (i // 9) * 18)
+    add_slot(i, PAD + (i % 9) * S, CHEST_Y + (i // 9) * S)
 for i in range(27):                       # inventory (buttons 63-89)
-    add_slot(63 + i, 7 + (i % 9) * 18, 139 + (i // 9) * 18)
+    add_slot(63 + i, PAD + (i % 9) * S, INV_Y + (i // 9) * S)
 for i in range(9):                        # hotbar (buttons 90-98)
-    add_slot(90 + i, 7 + i * 18, 197)
+    add_slot(90 + i, PAD + i * S, HOTBAR_Y)
 
 ui = {
   "namespace": "server_form",
@@ -42,17 +48,16 @@ ui = {
   },
   "smp_chest_screen": {
     "type": "panel",
-    # height = 94% of the screen, width keeps the Java 176:222 ratio
-    "size": [f"{W / H * 94:.3f}%y", "94%"],
+    "size": [W, H],
     "layer": 2,
     "controls": [
       {"smp_bg": {"type": "image", "texture": "textures/ui/dialog_background_opaque", "size": ["100%", "100%"], "layer": 0}},
       {"smp_title": {"type": "label", "anchor_from": "top_left", "anchor_to": "top_left",
-        "offset": [px(8), py(5)], "size": ["85%", 10], "color": [0.25, 0.25, 0.25], "shadow": False, "layer": 1,
+        "offset": [8, 4], "size": [W - 30, 10], "color": [0.25, 0.25, 0.25], "shadow": False, "layer": 1,
         "text": "#text", "bindings": [{"binding_name": "#title_text"},
           {"binding_type": "view", "source_property_name": f"(#title_text - '{FLAG}')", "target_property_name": "#text"}]}},
       {"smp_inv_title": {"type": "label", "anchor_from": "top_left", "anchor_to": "top_left",
-        "offset": [px(8), py(127)], "size": ["default", 10], "color": [0.25, 0.25, 0.25], "shadow": False,
+        "offset": [8, INV_LABEL_Y], "size": ["default", 10], "color": [0.25, 0.25, 0.25], "shadow": False,
         "layer": 1, "text": "Inventory"}},
       {"smp_close@common.close_button": {"anchor_from": "top_right", "anchor_to": "top_right", "offset": [-2, 2], "layer": 5}},
       {"smp_slots": {"type": "panel", "size": ["100%", "100%"], "layer": 1,
@@ -61,10 +66,10 @@ ui = {
   },
   "smp_chest_slot": {
     "type": "panel", "anchor_from": "top_left", "anchor_to": "top_left",
-    "size": [px(18), py(18)],
+    "size": [S, S],
     "controls": [
       {"smp_cell": {"type": "image", "texture": "textures/ui/cell_image", "size": ["100%", "100%"], "layer": 1}},
-      {"smp_icon": {"type": "image", "size": ["88.9%", "88.9%"], "layer": 2, "bindings": [
+      {"smp_icon": {"type": "image", "size": [S - 2, S - 2], "layer": 2, "bindings": [
         dict(coll, binding_name="#form_button_texture", binding_name_override="#texture"),
         dict(coll, binding_name="#form_button_texture_file_system", binding_name_override="#texture_file_system"),
         {"binding_type": "view", "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))", "target_property_name": "#visible"}]}},
@@ -89,7 +94,7 @@ ui = {
       {"pressed": {"type": "panel", "controls": [{"smp_highlight@server_form.smp_highlight": {}}, {"smp_tooltip@server_form.smp_tooltip": {}}]}}
     ]
   },
-  "smp_highlight": {"type": "image", "texture": "textures/smp/highlight", "size": ["88.9%", "88.9%"], "layer": 1},
+  "smp_highlight": {"type": "image", "texture": "textures/smp/highlight", "size": [S - 2, S - 2], "layer": 1},
   "smp_tooltip": {
     "type": "image", "texture": "textures/ui/purpleBorder", "anchor_from": "top_right", "anchor_to": "top_left",
     "offset": [2, -8], "size": ["100%c + 8px", "100%c + 8px"], "layer": 60,
@@ -121,4 +126,4 @@ def pane(name, rgb):
 for name, rgb in {"gray": (90, 90, 90), "black": (35, 35, 35), "lime": (110, 190, 40), "orange": (220, 120, 30)}.items():
     pane(name, rgb)
 Image.new("RGBA", (16, 16), (255, 255, 255, 110)).save(os.path.join(ROOT, "textures", "smp", "highlight.png"))
-print("ok", len(slots), "slots")
+print("ok", len(slots), "slots, size", W, "x", H)
