@@ -969,6 +969,12 @@
       16,
       16
     ],
+    "bindings": [
+      {
+        "binding_type": "collection_details",
+        "binding_collection_name": "form_buttons"
+      }
+    ],
     "controls": [
       {
         "smp_cell": {

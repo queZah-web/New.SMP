@@ -67,6 +67,8 @@ ui = {
   "smp_chest_slot": {
     "type": "panel", "anchor_from": "top_left", "anchor_to": "top_left",
     "size": [S, S],
+    # links this slot (and everything inside it) to its button in the form
+    "bindings": [{"binding_type": "collection_details", "binding_collection_name": "form_buttons"}],
     "controls": [
       {"smp_cell": {"type": "image", "texture": "textures/ui/cell_image", "size": ["100%", "100%"], "layer": 1}},
       {"smp_icon": {"type": "image", "size": [S - 2, S - 2], "layer": 2, "bindings": [
