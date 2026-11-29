@@ -17,8 +17,8 @@ const INV_ORDER = [];
 for (let i = 9; i < 36; i++) INV_ORDER.push(i);
 for (let i = 0; i < 9; i++) INV_ORDER.push(i);
 
-export const GLASS = "textures/blocks/glass_gray";
-export const GLASS_DARK = "textures/blocks/glass_black";
+export const GLASS = "textures/smp/pane_gray";
+export const GLASS_DARK = "textures/smp/pane_black";
 
 // 28 inner slots (rows 1-4, columns 1-7) used for content
 export const INNER_SLOTS = [];

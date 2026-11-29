@@ -149,7 +149,7 @@ function openTrade(player, item, goBack) {
     lore: [`Buy: ${fmt(item.buy)} §7each`, item.sell > 0 ? `Sell: ${fmt(item.sell)} §7each` : "§8Cannot be sold", `You have: §f${have}`],
   });
 
-  f.set(19, { icon: "textures/blocks/glass_lime", name: "§a§lBUY", lore: ["Pick an amount →"] });
+  f.set(19, { icon: "textures/smp/pane_lime", name: "§a§lBUY", lore: ["Pick an amount →"] });
   buyAmounts(item.max).forEach((n, i) => {
     const cost = item.buy * n;
     f.set(21 + i, {
@@ -165,7 +165,7 @@ function openTrade(player, item, goBack) {
   });
 
   if (item.sell > 0) {
-    f.set(28, { icon: "textures/blocks/glass_orange", name: "§6§lSELL", lore: ["Pick an amount →"] });
+    f.set(28, { icon: "textures/smp/pane_orange", name: "§6§lSELL", lore: ["Pick an amount →"] });
     const amounts = item.max <= 1 ? [1] : [1, 8, 16, 32];
     amounts.forEach((n, i) => {
       f.set(30 + i, {
