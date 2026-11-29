@@ -8,6 +8,7 @@ import { catalogItem, shopCategories, invalidateShop } from "./shop.js";
 import { getSettings, saveSettings, getPriceEdits, savePriceEdits } from "./settings.js";
 import { getLogs, clearLogs, LOG_TYPES, log, timeAgo } from "./logs.js";
 import { getOwners, getChests, removeChestAt, isContainer } from "./chests.js";
+import { borderInfo, setBorder } from "./border.js";
 
 // ======================================================================
 //  /opr — ADMIN PANEL (operators only; the command itself is op-only and
@@ -57,8 +58,103 @@ export function openAdmin(player) {
     lore: ["Item prices, player money", "and server settings", "", "§eClick to open"],
     onClick: (p) => openEdit(p),
   });
+  const b = borderInfo();
+  f.set(31, {
+    icon: icon("minecraft:barrier") ,
+    name: "§c§lWorld Border",
+    lore: [b.on ? `§aON§7: ${fmt(b.radius).replace("$", "")}§7 blocks each side` : "§cOFF", "", "§eClick to set up"],
+    onClick: (p) => openBorder(p),
+  });
   f.set(49, close());
   f.border().show(player);
+}
+
+// ---------------------------------------------------------------- world border
+const SIZES = [1000, 2500, 5000, 10000, 15000, 20000];
+
+//  Row 1: status    Row 2: sizes    Row 3: custom / center
+function openBorder(admin) {
+  if (!guard(admin)) return;
+  const b = borderInfo();
+  const n = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const f = new ChestForm("§8§lWorld Border");
+  f.set(4, {
+    icon: b.on ? "textures/smp/pane_lime" : "textures/smp/pane_red",
+    name: b.on ? "§a§lBORDER: ON" : "§c§lBORDER: OFF",
+    lore: [
+      `Size: §f${n(b.radius)}§7 blocks each side`,
+      `Total: §f${n(b.radius * 2)} x ${n(b.radius * 2)}`,
+      `Center: §f${b.cx}, ${b.cz}`,
+      `Nether: §f${n(Math.floor(b.radius / 8))}§7 (÷8 like Minecraft)`,
+      "",
+      b.on ? "§eClick to turn OFF" : "§eClick to turn ON",
+    ],
+    onClick: (p) => {
+      setBorder({ borderOn: !b.on });
+      ok(p, `World border is now ${!b.on ? "§aON" : "§cOFF"}`);
+      log("ADMIN", p.name, `world border ${!b.on ? "ON" : "OFF"} (${b.radius} blocks)`);
+      openBorder(p);
+    },
+  });
+  SIZES.forEach((size, i) => {
+    const cur = b.radius === size;
+    f.set(19 + i + (i >= 3 ? 1 : 0), {
+      icon: icon(cur ? "minecraft:lime_concrete" : "minecraft:white_concrete"),
+      name: `${cur ? "§a✔ " : "§f"}${n(size)} blocks`,
+      lore: [`${n(size * 2)} x ${n(size * 2)} world`, `From ${-size} to ${size}`, "", cur ? "§aCurrent size" : "§eClick to use"],
+      onClick: (p) => {
+        setBorder({ borderRadius: size, borderOn: true });
+        ok(p, `World border set to §e${n(size)}§r blocks each side`);
+        log("ADMIN", p.name, `world border set to ${size} blocks`);
+        openBorder(p);
+      },
+    });
+  });
+  f.set(22, { icon: GLASS, name: "" });
+  f.set(30, {
+    icon: icon("minecraft:name_tag") ?? "textures/items/name_tag",
+    name: "§e§lCustom Size",
+    lore: ["Type any size", "", "§eClick to enter"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("World Border Size")
+        .textField("Blocks from the center to each side (100 - 1000000):", "10000", { defaultValue: String(b.radius) }));
+      const v = Math.floor(Number(res?.formValues?.[0]));
+      if (res && !res.canceled) {
+        if (v >= 100 && v <= 1000000) {
+          setBorder({ borderRadius: v, borderOn: true });
+          ok(p, `World border set to §e${n(v)}§r blocks each side`);
+          log("ADMIN", p.name, `world border set to ${v} blocks`);
+        } else fail(p, "Enter a number between 100 and 1000000.");
+      }
+      openBorder(p);
+    },
+  });
+  f.set(32, {
+    icon: icon("minecraft:compass") ?? "textures/items/compass_item",
+    name: "§b§lCenter",
+    lore: [`Now: §f${b.cx}, ${b.cz}`, "", "§eClick: reset to 0, 0", "§7(or use the button on the right", "§7to center it where you stand)"],
+    onClick: (p) => {
+      setBorder({ borderX: 0, borderZ: 0 });
+      ok(p, "Border center set to §e0, 0");
+      log("ADMIN", p.name, "world border center set to 0 0");
+      openBorder(p);
+    },
+  });
+  f.set(33, {
+    icon: "textures/items/ender_pearl",
+    name: "§b§lCenter Here",
+    lore: ["Use your current position", "as the border center", "", "§eClick to set"],
+    onClick: (p) => {
+      const x = Math.floor(p.location.x), z = Math.floor(p.location.z);
+      setBorder({ borderX: x, borderZ: z });
+      ok(p, `Border center set to §e${x}, ${z}`);
+      log("ADMIN", p.name, `world border center set to ${x} ${z}`);
+      openBorder(p);
+    },
+  });
+  f.set(45, back(openAdmin));
+  f.set(49, close());
+  f.border().show(admin);
 }
 
 // ---------------------------------------------------------------- helpers
