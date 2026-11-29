@@ -1,0 +1,101 @@
+import {
+  system,
+  world,
+  Player,
+  CommandPermissionLevel,
+  CustomCommandParamType,
+  CustomCommandStatus,
+} from "@minecraft/server";
+import { openShop, openSell, sellAll, sellHand } from "./shop.js";
+import { START_MONEY, setMoney, addMoney, getMoney, rememberName } from "./economy.js";
+import {
+  openMenu, openHomes, setHome, delHome, goHome, setSpawn, goSpawn,
+  sendTpa, tpAccept, tpDeny, pay, showMoney, openBaltop,
+} from "./social.js";
+import { fmt, ok } from "./utils.js";
+
+const UI_HINT = "§7Close the chat to open the menu.";
+
+/** Wrap a handler: players only, run outside the read-only command context. */
+function forPlayer(fn, opensUi = false) {
+  return (origin, ...args) => {
+    const p = origin.sourceEntity;
+    if (!(p instanceof Player)) return { status: CustomCommandStatus.Failure, message: "Only players can use this command." };
+    system.run(() => fn(p, ...args));
+    return { status: CustomCommandStatus.Success, message: opensUi ? UI_HINT : undefined };
+  };
+}
+
+system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
+  reg.registerEnum("smp:sellmode", ["gui", "hand", "all"]);
+  reg.registerEnum("smp:ecoaction", ["give", "take", "set"]);
+
+  const cmd = (name, description, handler, { perm = CommandPermissionLevel.Any, mandatory, optional } = {}) => {
+    const def = { name: `smp:${name}`, description, permissionLevel: perm, cheatsRequired: false };
+    if (mandatory) def.mandatoryParameters = mandatory;
+    if (optional) def.optionalParameters = optional;
+    reg.registerCommand(def, handler);
+  };
+  const P = (name) => ({ type: CustomCommandParamType.PlayerSelector, name });
+  const I = (name) => ({ type: CustomCommandParamType.Integer, name });
+  const S = (name) => ({ type: CustomCommandParamType.String, name });
+
+  cmd("menu", "Open the SMP menu", forPlayer(openMenu, true));
+  cmd("shop", "Open the shop", forPlayer(openShop, true));
+  cmd(
+    "sell",
+    "Sell items (gui / hand / all)",
+    forPlayer((p, mode) => {
+      if (mode === "hand") sellHand(p);
+      else if (mode === "all") sellAll(p);
+      else openSell(p);
+    }, true),
+    { optional: [{ type: CustomCommandParamType.Enum, name: "smp:sellmode" }] }
+  );
+  cmd("money", "Show your balance", forPlayer(showMoney));
+  cmd("baltop", "Richest players", forPlayer(openBaltop, true));
+  cmd(
+    "pay",
+    "Send money to a player",
+    forPlayer((p, targets, amount) => pay(p, targets?.[0], amount)),
+    { mandatory: [P("player"), I("amount")] }
+  );
+  cmd("sethome", "Set a home", forPlayer((p, name) => setHome(p, name ?? "home")), { optional: [S("name")] });
+  cmd("home", "Teleport home / open homes menu", forPlayer((p, name) => goHome(p, name), true), { optional: [S("name")] });
+  cmd("homes", "Open homes menu", forPlayer(openHomes, true));
+  cmd("delhome", "Delete a home", forPlayer((p, name) => delHome(p, name)), { mandatory: [S("name")] });
+  cmd("spawn", "Teleport to spawn", forPlayer(goSpawn));
+  cmd("setspawn", "Set server spawn (admin)", forPlayer(setSpawn), { perm: CommandPermissionLevel.GameDirectors });
+  cmd("tpa", "Ask to teleport to a player", forPlayer((p, t) => sendTpa(p, t?.[0])), { mandatory: [P("player")] });
+  cmd("tpaccept", "Accept a teleport request", forPlayer(tpAccept));
+  cmd("tpdeny", "Deny a teleport request", forPlayer(tpDeny));
+  cmd(
+    "eco",
+    "Manage player money (admin)",
+    forPlayer((p, action, targets, amount) => {
+      for (const t of targets ?? []) {
+        if (action === "give") addMoney(t, amount);
+        else if (action === "take") addMoney(t, -amount);
+        else setMoney(t, amount);
+        ok(p, `§e${t.name}§r now has ${fmt(getMoney(t))}`);
+      }
+    }),
+    {
+      perm: CommandPermissionLevel.GameDirectors,
+      mandatory: [{ type: CustomCommandParamType.Enum, name: "smp:ecoaction" }, P("player"), I("amount")],
+    }
+  );
+});
+
+// Starting money + welcome
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (!initialSpawn) return;
+  if (!player.getDynamicProperty("smp:joined")) {
+    player.setDynamicProperty("smp:joined", true);
+    setMoney(player, START_MONEY);
+    player.sendMessage(`§6§lWelcome to the SMP!§r You got ${fmt(START_MONEY)}§r to start.`);
+  } else {
+    rememberName(player);
+  }
+  player.sendMessage("§7Type §e/menu§7, §e/shop§7 or §e/sell");
+});

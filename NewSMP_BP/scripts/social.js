@@ -1,0 +1,216 @@
+import { world, system } from "@minecraft/server";
+import { ModalFormData } from "@minecraft/server-ui";
+import { ChestForm, INNER_SLOTS, showForced } from "./chestui.js";
+import { addMoney, balanceItem, getMoney, takeMoney, topBalances } from "./economy.js";
+import { ICON, fail, fmt, ok } from "./utils.js";
+import { openSell, openShop } from "./shop.js";
+
+export const MAX_HOMES = 5;
+
+// ---------- teleport helper ----------
+function teleport(player, pos) {
+  try {
+    player.teleport({ x: pos.x, y: pos.y, z: pos.z }, { dimension: world.getDimension(pos.dim) });
+    return true;
+  } catch {
+    fail(player, "Teleport failed.");
+    return false;
+  }
+}
+
+function here(player) {
+  const l = player.location;
+  return { x: Math.floor(l.x) + 0.5, y: Math.floor(l.y), z: Math.floor(l.z) + 0.5, dim: player.dimension.id };
+}
+
+const dimName = (d) => ({ "minecraft:overworld": "Overworld", "minecraft:nether": "Nether", "minecraft:the_end": "The End" })[d] ?? d;
+
+// ---------- homes ----------
+function getHomes(player) {
+  try {
+    return JSON.parse(player.getDynamicProperty("smp:homes") ?? "{}");
+  } catch {
+    return {};
+  }
+}
+function saveHomes(player, homes) {
+  player.setDynamicProperty("smp:homes", JSON.stringify(homes));
+}
+
+export function setHome(player, name = "home") {
+  name = String(name).toLowerCase().slice(0, 16);
+  const homes = getHomes(player);
+  if (!homes[name] && Object.keys(homes).length >= MAX_HOMES) return fail(player, `You can only have ${MAX_HOMES} homes. Use §e/delhome`);
+  homes[name] = here(player);
+  saveHomes(player, homes);
+  ok(player, `Home §e${name}§r set!`);
+}
+
+export function delHome(player, name) {
+  const homes = getHomes(player);
+  name = String(name).toLowerCase();
+  if (!homes[name]) return fail(player, `Home §e${name}§r does not exist.`);
+  delete homes[name];
+  saveHomes(player, homes);
+  ok(player, `Home §e${name}§r deleted.`);
+}
+
+export function goHome(player, name) {
+  const homes = getHomes(player);
+  if (name === undefined) {
+    const names = Object.keys(homes);
+    if (names.length === 1) name = names[0];
+    else return openHomes(player);
+  }
+  const h = homes[String(name).toLowerCase()];
+  if (!h) return fail(player, `Home §e${name}§r does not exist.`);
+  if (teleport(player, h)) ok(player, `Teleported to home §e${name}`);
+}
+
+export function openHomes(player) {
+  const homes = getHomes(player);
+  const f = new ChestForm("§lYour Homes");
+  const slots = [20, 21, 22, 23, 24];
+  for (let i = 0; i < MAX_HOMES; i++) {
+    const name = Object.keys(homes)[i];
+    if (name) {
+      const h = homes[name];
+      f.set(slots[i], {
+        icon: "textures/items/bed_red",
+        name: `§a${name}`,
+        lore: [`${dimName(h.dim)}`, `X: ${Math.floor(h.x)} Y: ${h.y} Z: ${Math.floor(h.z)}`, "", "§eClick to teleport"],
+        onClick: (p) => goHome(p, name),
+      });
+    } else {
+      f.set(slots[i], { icon: "textures/items/bed_white", name: "§7Empty home slot", lore: ["Use §e/sethome <name>"] });
+    }
+  }
+  f.set(31, {
+    icon: "textures/items/bed_lime",
+    name: "§aSet home here",
+    lore: ["Saves this spot as", "§e\"home\"§7 (or use /sethome <name>)"],
+    onClick: (p) => setHome(p, "home"),
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: openMenu });
+  f.set(49, { icon: ICON.close, name: "§cClose" });
+  f.border().show(player);
+}
+
+// ---------- spawn ----------
+export function setSpawn(player) {
+  world.setDynamicProperty("smp:spawn", JSON.stringify(here(player)));
+  ok(player, "Server spawn set!");
+}
+
+export function goSpawn(player) {
+  const raw = world.getDynamicProperty("smp:spawn");
+  if (!raw) return fail(player, "Spawn is not set. An admin must use §e/setspawn");
+  if (teleport(player, JSON.parse(raw))) ok(player, "Teleported to spawn!");
+}
+
+// ---------- tpa ----------
+const requests = new Map(); // targetId -> { fromId, expires }
+const TPA_SECONDS = 60;
+
+export function sendTpa(player, target) {
+  if (!target || target.id === player.id) return fail(player, "Choose another player.");
+  requests.set(target.id, { fromId: player.id, expires: Date.now() + TPA_SECONDS * 1000 });
+  ok(player, `Teleport request sent to §e${target.name}`);
+  target.sendMessage(`§e${player.name}§r wants to teleport to you.\n§a/tpaccept §7or §c/tpdeny §7(${TPA_SECONDS}s)`);
+  target.playSound("random.orb");
+}
+
+function takeRequest(player) {
+  const r = requests.get(player.id);
+  requests.delete(player.id);
+  if (!r || r.expires < Date.now()) return undefined;
+  return world.getAllPlayers().find((p) => p.id === r.fromId);
+}
+
+export function tpAccept(player) {
+  const from = takeRequest(player);
+  if (!from) return fail(player, "You have no pending teleport requests.");
+  from.teleport(player.location, { dimension: player.dimension });
+  ok(from, `Teleported to §e${player.name}`);
+  ok(player, `Accepted §e${from.name}§r's request.`);
+}
+
+export function tpDeny(player) {
+  const from = takeRequest(player);
+  if (!from) return fail(player, "You have no pending teleport requests.");
+  fail(from, `§e${player.name}§r denied your teleport request.`);
+  ok(player, "Request denied.");
+}
+
+// ---------- money ----------
+export function pay(player, target, amount) {
+  amount = Math.floor(amount);
+  if (!target || target.id === player.id) return fail(player, "Choose another player.");
+  if (!(amount > 0)) return fail(player, "Amount must be more than 0.");
+  if (!takeMoney(player, amount)) return fail(player, `You don't have ${fmt(amount)}`);
+  addMoney(target, amount);
+  ok(player, `Sent ${fmt(amount)}§r to §e${target.name}`);
+  ok(target, `You received ${fmt(amount)}§r from §e${player.name}`);
+}
+
+export function showMoney(player) {
+  player.sendMessage(`§6Balance: ${fmt(getMoney(player))}`);
+}
+
+export function openBaltop(player) {
+  const f = new ChestForm("§lTop Balances");
+  const icons = ["textures/items/diamond", "textures/items/gold_ingot", "textures/items/iron_ingot"];
+  topBalances(INNER_SLOTS.length).forEach((e, i) => {
+    f.set(INNER_SLOTS[i], {
+      icon: icons[i] ?? "textures/items/paper",
+      amount: i + 1,
+      name: `§e#${i + 1} §f${e.name}`,
+      lore: [fmt(e.money)],
+    });
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: openMenu });
+  f.set(49, balanceItem(player));
+  f.border().show(player);
+}
+
+// ---------- player picker (for /pay and /tpa from the menu) ----------
+function pickPlayer(player, title, onPick) {
+  const others = world.getAllPlayers().filter((p) => p.id !== player.id);
+  const f = new ChestForm(title);
+  others.slice(0, INNER_SLOTS.length).forEach((o, i) => {
+    f.set(INNER_SLOTS[i], { icon: "textures/items/name_tag", name: `§e${o.name}`, lore: ["§eClick to select"], onClick: (p) => onPick(p, o) });
+  });
+  if (!others.length) f.set(22, { icon: ICON.close, name: "§cNo other players online" });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: openMenu });
+  f.border().show(player);
+}
+
+async function payForm(player, target) {
+  const form = new ModalFormData().title(`Pay ${target.name}`).textField(`Your balance: $${getMoney(player)}\nAmount:`, "100");
+  const res = await showForced(player, form);
+  if (!res || res.canceled) return;
+  const amount = parseInt(String(res.formValues?.[0] ?? ""), 10);
+  if (!target.isValid) return fail(player, "That player left.");
+  pay(player, target, amount);
+}
+
+// ---------- main menu ----------
+export function openMenu(player) {
+  const f = new ChestForm("§lSMP Menu");
+  f.set(4, balanceItem(player));
+  f.set(20, { icon: "textures/blocks/chest_front", name: "§aShop", lore: ["Buy items", "", "§e/shop"], onClick: openShop });
+  f.set(21, { icon: "textures/items/gold_ingot", name: "§6Sell", lore: ["Sell your items", "", "§e/sell"], onClick: (p) => openSell(p) });
+  f.set(22, { icon: "textures/items/bed_red", name: "§bHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: openHomes });
+  f.set(23, { icon: "textures/items/compass_item", name: "§dSpawn", lore: ["Teleport to spawn", "", "§e/spawn"], onClick: goSpawn });
+  f.set(24, { icon: "textures/items/ender_pearl", name: "§5Teleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) });
+  f.set(30, { icon: "textures/items/emerald", name: "§aPay a Player", lore: ["Send money", "", "§e/pay <player> <amount>"], onClick: (p) => pickPlayer(p, "§lPay...", (pp, t) => payForm(pp, t)) });
+  f.set(32, { icon: "textures/items/diamond", name: "§bTop Balances", lore: ["Richest players", "", "§e/baltop"], onClick: openBaltop });
+  f.set(49, { icon: ICON.close, name: "§cClose" });
+  f.border().show(player);
+}
+
+// clean up expired tpa requests
+system.runInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of requests) if (v.expires < now) requests.delete(k);
+}, 200);
