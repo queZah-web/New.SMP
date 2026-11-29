@@ -6,7 +6,9 @@ Pricing (anti-exploit):
     stonecutting, smithing), computed from Mojang's recipe files. So crafting or un-crafting
     can never create money.
   * buy  = ceil(cost)
-  * sell = floor(cost * SELL_RATIO)  -> buying then selling always loses 80%.
+  * sell = 25% of the value (at least $1), then checked against EVERY recipe:
+    if crafting/smelting something could sell for more than its ingredients cost
+    to buy, that sell price is lowered. So no recipe can ever make money.
   * Non-stackable items (tools, armour, buckets) are never sellable (checked in game).
   * Items that villagers buy for emeralds are priced so trading loops never pay.
 
@@ -16,7 +18,7 @@ from collections import defaultdict
 
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(__file__), "..", "NewSMP_BP", "scripts", "catalog.js")
-SELL_RATIO = 0.2
+SELL_RATIO = 0.25
 FUEL = 1.5  # fuel cost added to every smelt (1/8 coal)
 
 COLORS = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
@@ -424,13 +426,34 @@ def nice(v):
 items = defaultdict(list)
 seen = set()
 known = set(all_ids)
+BUY, SELL = {}, {}
 for n in sorted(known):
     if n in seen or EXCLUDE.search(n) or COPPER_VARIANT.search(n): continue
     if n not in cost or cost[n] <= 0: continue
     seen.add(n)
-    buy = nice(cost[n])
-    sell = int(math.floor(cost[n] * SELL_RATIO))
-    items[category(n)].append((n, buy, sell))
+    BUY[n] = max(2, nice(cost[n]))                                   # nothing costs less than $2
+    SELL[n] = max(1, int(math.floor(cost[n] * SELL_RATIO)))          # everything sells for at least $1
+
+# ---- anti-exploit: for every recipe, what you get by selling the output must
+# never be more than what the ingredients cost to buy in the shop (repeat until stable)
+for _ in range(20):
+    changed = False
+    for out, n, ings, extra in recipes:
+        if out not in SELL or not ings or any(i is None or i not in BUY for i, _ in ings): continue
+        cost_in = sum(BUY[i] * q for i, q in ings) + extra
+        if SELL[out] * n > cost_in:
+            SELL[out] = int(cost_in // n)
+            changed = True
+    # selling must always be below buying
+    for k in SELL:
+        if SELL[k] >= BUY[k]:
+            SELL[k] = BUY[k] - 1
+            changed = True
+    if not changed: break
+for n in BUY:
+    items[category(n)].append((n, BUY[n], SELL[n]))
+zero = [n for n in SELL if SELL[n] <= 0]
+print("items that can't be sold (a recipe would make money):", zero)
 
 ORDER_HINT = ["ore", "raw_", "ingot", "nugget", "_block", "log", "wood", "planks", "slab", "stairs", "wall", "fence"]
 def sort_key(e):
@@ -520,7 +543,7 @@ EGGS = [
     ("shulker", 40000), ("vex", 6000), ("pillager", 6000), ("vindicator", 8000), ("evoker", 25000),
     ("ravager", 15000), ("breeze", 10000), ("creaking", 8000), ("sulfur_cube", 4000),
 ]
-items["eggs"] = [(f"{m}_spawn_egg", p, 0) for m, p in EGGS if f"{m}_spawn_egg" in known]
+items["eggs"] = [(f"{m}_spawn_egg", p, int(p * SELL_RATIO)) for m, p in EGGS if f"{m}_spawn_egg" in known]
 ARRANGED["eggs"] = [f"{m}_spawn_egg" for m, _ in EGGS]
 
 out = []

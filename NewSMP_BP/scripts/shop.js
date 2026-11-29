@@ -10,11 +10,10 @@ import { log } from "./logs.js";
 import { isBundle } from "./bundles.js";
 import { generatorDefs } from "./generators.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
-import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer } from "./utils.js";
+import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer, isPlainItem } from "./utils.js";
 
 // ======================= data (validated once) =======================
 // CATALOG is generated from vanilla recipes (tools/gen_catalog.py); OVERRIDES lets admins change prices.
-const SELLABLE_UNSTACKABLE = new Set(["minecraft:totem_of_undying", "minecraft:saddle"]);
 let cache;
 /** Call after prices are edited in game. */
 export function invalidateShop() {
@@ -39,7 +38,6 @@ function data() {
       } catch {
         return;
       }
-      if (max <= 1 && !SELLABLE_UNSTACKABLE.has(id)) sell = 0; // tools/armor can be damaged -> never sellable
       if (sell >= buy) sell = Math.floor(buy / 2); // never sell for more than the buy price
       const item = {
         id, icon: getIcon(id) ?? UNKNOWN_ICON, buy, sell, max, name: prettyName(id), pos: order(id, index),
@@ -52,14 +50,14 @@ function data() {
     return { ...c, icon: getIcon(c.icon) ?? UNKNOWN_ICON, all };
   });
 
-  // Spawners + Farms (custom blocks, see generators.js). They can't be sold back.
+  // Spawners + Farms (custom blocks, see generators.js). They sell back for 25%.
   const gen = { spawner: [], farm: [] };
   generatorDefs().forEach((d, index) => {
     if (!isValidItem(d.id)) return;
     const o = edits.prices[d.id];
     const item = {
-      id: d.id, icon: d.icon, buy: o ? o[0] : d.price, sell: 0, max: 64, name: d.name, pos: order(d.id, index),
-      defBuy: d.price, defSell: 0, edited: !!o, disabled: disabled.has(d.id) || !d.enabled, gen: d, limit: edits.limits[d.id],
+      id: d.id, icon: d.icon, buy: o ? o[0] : d.price, sell: o ? o[1] : Math.floor(d.price * 0.25), max: 64, name: d.name, pos: order(d.id, index),
+      defBuy: d.price, defSell: Math.floor(d.price * 0.25), edited: !!o, disabled: disabled.has(d.id) || !d.enabled, gen: d, limit: edits.limits[d.id],
     };
     gen[d.kind].push(item);
     byId.set(d.id, item);
@@ -123,7 +121,7 @@ export const shopCategories = () => data().cats;
 
 const backTo = (fn) => ({ icon: ICON.back, name: "§eBack", onClick: fn });
 const closeBtn = () => ({ icon: ICON.close, name: "§cClose", close: true });
-const isPlainStack = (it) => it.isStackableWith(new ItemStack(it.typeId, 1));
+const isPlainStack = (it) => isPlainItem(it);
 
 // Inventory tooltips + click used on every shop screen: click an item → its trade page
 function shopInventory(form) {
@@ -458,7 +456,7 @@ export function openSell(player, page = 0) {
     (it) => {
       const def = shopItem(it.typeId);
       if (!def || def.sell <= 0) return { lore: ["§cCannot be sold"] };
-      if (!isPlainStack(it)) return { lore: ["§cRenamed/enchanted items", "§ccannot be sold"] };
+      if (!isPlainStack(it)) return { lore: ["§cRenamed, enchanted or damaged", "§citems can't be sold"] };
       return { lore: [`Price: ${fmt(def.sell)} §7each`, `Stack: ${fmt(def.sell * it.amount)}`, "", "§eClick to sell this stack"] };
     },
     (p, slot) => {
@@ -476,7 +474,7 @@ export function sellSlot(player, slot) {
   if (!it) return fail(player, "That slot is empty.");
   const def = shopItem(it.typeId);
   if (!def || def.sell <= 0) return fail(player, `${prettyName(it.typeId)} cannot be sold.`);
-  if (!isPlainStack(it)) return fail(player, "Renamed/enchanted items cannot be sold.");
+  if (!isPlainStack(it)) return fail(player, "Renamed, enchanted or damaged items can't be sold.");
   const earned = it.amount * def.sell;
   c.setItem(slot, undefined);
   addMoney(player, earned);

@@ -53,9 +53,27 @@ export function getContainer(player) {
   return player.getComponent("minecraft:inventory")?.container;
 }
 
-// Only plain items count (renamed / enchanted items are never sold by accident)
+/**
+ * Only plain items can be sold: no custom name, no enchantments, no lore, not damaged.
+ * (works for tools/armor too — those can't use isStackableWith)
+ */
+export function isPlainItem(item) {
+  if (!item) return false;
+  if (item.maxAmount > 1) return item.isStackableWith(new ItemStack(item.typeId, 1));
+  try {
+    if (item.nameTag) return false;
+    if (item.getLore().length) return false;
+    if ((item.getComponent("minecraft:enchantable")?.getEnchantments() ?? []).length) return false;
+    if ((item.getComponent("minecraft:durability")?.damage ?? 0) > 0) return false;
+    if (item.getComponent("minecraft:inventory")?.container) {
+      const c = item.getComponent("minecraft:inventory").container;
+      for (let i = 0; i < c.size; i++) if (c.getItem(i)) return false; // shulker with items inside
+    }
+  } catch {}
+  return true;
+}
 function isPlain(item, id) {
-  return item && item.typeId === id && item.isStackableWith(new ItemStack(id, 1));
+  return item && item.typeId === id && isPlainItem(item);
 }
 
 export function countItem(player, id) {
