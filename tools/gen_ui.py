@@ -1,131 +1,148 @@
 """Generates NewSMP_RP/ui/server_form.json and the glass pane textures.
-Every slot is placed explicitly (Java double chest layout 176x222) and all sizes are
-percentages, so the chest scales to fit any screen."""
+
+Layout (button indexes sent by the script, see chestui.js):
+   0-53  chest, 6 rows of 9
+  54-62  unused gap buttons
+  63-89  player inventory, 3 rows of 9
+  90-98  player hotbar
+
+Each row is a horizontal stack_panel bound to the "form_buttons" collection and every slot
+has an explicit collection_index. Every control that reads button data also carries its own
+"collection_details" binding (that is what makes explicit indexes work)."""
 import json, os
 from PIL import Image, ImageDraw
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "NewSMP_RP")
 FLAG = "§c§h§e§s§t"
-S = 16                     # slot size (Java uses 18; 16 keeps the whole chest on phone screens)
-PAD = 7
-CHEST_Y = 16
-INV_LABEL_Y = CHEST_Y + 6 * S + 3
-INV_Y = INV_LABEL_Y + 11
-HOTBAR_Y = INV_Y + 3 * S + 3
-W = PAD * 2 + 9 * S
-H = HOTBAR_Y + S + 6
-px = py = lambda v: v
-coll = {"binding_type": "collection", "binding_collection_name": "form_buttons"}
+S = 16  # slot size; Java uses 18 but 16 keeps the whole double chest on phone screens
+TITLE_COLOR = [0.25, 0.25, 0.25]
 
-slots = []
-def add_slot(index, x, y):
-    slots.append({f"smp_slot_{index}@server_form.smp_chest_slot": {
-        "collection_index": index, "offset": [px(x), py(y)]}})
+DETAILS = {"binding_type": "collection_details", "binding_collection_name": "form_buttons"}
+def coll(name, override=None):
+    b = {"binding_name": name, "binding_type": "collection", "binding_collection_name": "form_buttons"}
+    if override: b["binding_name_override"] = override
+    return b
+def view(src, target):
+    return {"binding_type": "view", "source_property_name": src, "target_property_name": target}
 
-for i in range(54):                       # chest 6x9
-    add_slot(i, PAD + (i % 9) * S, CHEST_Y + (i // 9) * S)
-for i in range(27):                       # inventory (buttons 63-89)
-    add_slot(63 + i, PAD + (i % 9) * S, INV_Y + (i // 9) * S)
-for i in range(9):                        # hotbar (buttons 90-98)
-    add_slot(90 + i, PAD + i * S, HOTBAR_Y)
+def row(first_index):
+    return {
+        "type": "stack_panel", "orientation": "horizontal", "size": [S * 9, S],
+        "collection_name": "form_buttons",
+        "controls": [{f"s{i}@server_form.smp_slot": {"collection_index": first_index + i}} for i in range(9)],
+    }
+
+def gap(h):
+    return {"type": "panel", "size": [S * 9, h]}
+
+def label(text_or_binding, bound=False):
+    l = {"type": "label", "size": [S * 9 - 12, 10], "color": TITLE_COLOR, "shadow": False, "layer": 2}
+    if bound:
+        l["text"] = "#text"
+        l["bindings"] = [{"binding_name": "#title_text"}, view(f"(#title_text - '{FLAG}')", "#text")]
+    else:
+        l["text"] = text_or_binding
+    return l
+
+stack = [
+    {"top_gap": gap(5)},
+    {"title": label(None, bound=True)},
+    {"title_gap": gap(1)},
+]
+for r in range(6):
+    stack.append({f"chest_row_{r}": row(r * 9)})
+stack += [{"inv_gap": gap(3)}, {"inv_title": label("container.inventory")}, {"inv_gap2": gap(1)}]
+for r in range(3):
+    stack.append({f"inv_row_{r}": row(63 + r * 9)})
+stack += [{"hotbar_gap": gap(3)}, {"hotbar_row": row(90)}]
 
 ui = {
-  "namespace": "server_form",
-  "long_form": {
-    "type": "panel", "size": ["100%", "100%"],
-    "controls": [
-      {"long_form@common_dialogs.main_panel_no_buttons": {
-        "$title_panel": "common_dialogs.standard_title_label",
-        "$title_size": ["100% - 14px", 10], "size": [225, 200],
-        "$text_name": "#title_text", "$title_text_binding_type": "none",
-        "$child_control": "server_form.long_form_panel", "layer": 2,
-        "bindings": [{"binding_name": "#title_text"},
-          {"binding_type": "view", "source_property_name": f"((#title_text - '{FLAG}') = #title_text)", "target_property_name": "#visible"}]}},
-      {"smp_chest@server_form.smp_chest_screen": {
-        "bindings": [{"binding_name": "#title_text"},
-          {"binding_type": "view", "source_property_name": f"(not ((#title_text - '{FLAG}') = #title_text))", "target_property_name": "#visible"}]}}
-    ]
-  },
-  "smp_chest_screen": {
-    "type": "panel",
-    "size": [W, H],
-    "layer": 2,
-    "controls": [
-      {"smp_bg": {"type": "image", "texture": "textures/ui/dialog_background_opaque", "size": ["100%", "100%"], "layer": 0}},
-      {"smp_title": {"type": "label", "anchor_from": "top_left", "anchor_to": "top_left",
-        "offset": [8, 4], "size": [W - 30, 10], "color": [0.25, 0.25, 0.25], "shadow": False, "layer": 1,
-        "text": "#text", "bindings": [{"binding_name": "#title_text"},
-          {"binding_type": "view", "source_property_name": f"(#title_text - '{FLAG}')", "target_property_name": "#text"}]}},
-      {"smp_inv_title": {"type": "label", "anchor_from": "top_left", "anchor_to": "top_left",
-        "offset": [8, INV_LABEL_Y], "size": ["default", 10], "color": [0.25, 0.25, 0.25], "shadow": False,
-        "layer": 1, "text": "Inventory"}},
-      {"smp_close@common.close_button": {"anchor_from": "top_right", "anchor_to": "top_right", "offset": [-2, 2], "layer": 5}},
-      {"smp_slots": {"type": "panel", "size": ["100%", "100%"], "layer": 1,
-        "collection_name": "form_buttons", "controls": slots}}
-    ]
-  },
-  "smp_chest_slot": {
-    "type": "panel", "anchor_from": "top_left", "anchor_to": "top_left",
-    "size": [S, S],
-    # links this slot (and everything inside it) to its button in the form
-    "bindings": [{"binding_type": "collection_details", "binding_collection_name": "form_buttons"}],
-    "controls": [
-      {"smp_cell": {"type": "image", "texture": "textures/ui/cell_image", "size": ["100%", "100%"], "layer": 1}},
-      {"smp_icon": {"type": "image", "size": [S - 2, S - 2], "layer": 2, "bindings": [
-        dict(coll, binding_name="#form_button_texture", binding_name_override="#texture"),
-        dict(coll, binding_name="#form_button_texture_file_system", binding_name_override="#texture_file_system"),
-        {"binding_type": "view", "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))", "target_property_name": "#visible"}]}},
-      {"smp_count": {"type": "label", "anchor_from": "bottom_right", "anchor_to": "bottom_right", "offset": [0, 1],
-        "size": ["default", "default"], "color": [1, 1, 1], "shadow": True, "layer": 3, "text": "#text",
-        "bindings": [dict(coll, binding_name="#form_button_text"),
-          {"binding_type": "view", "source_property_name": "('%.2s' * #form_button_text)", "target_property_name": "#text"}]}},
-      {"smp_button@server_form.smp_slot_button": {}}
-    ]
-  },
-  "smp_slot_button": {
-    "type": "button", "size": ["100%", "100%"], "layer": 4,
-    "default_control": "default", "hover_control": "hover", "pressed_control": "pressed",
-    "sound_name": "random.click", "sound_volume": 1.0,
-    "button_mappings": [
-      {"from_button_id": "button.menu_select", "to_button_id": "button.form_button_click", "mapping_type": "pressed"},
-      {"from_button_id": "button.menu_ok", "to_button_id": "button.form_button_click", "mapping_type": "focused"}],
-    "bindings": [{"binding_type": "collection_details", "binding_collection_name": "form_buttons"}],
-    "controls": [
-      {"default": {"type": "panel"}},
-      {"hover": {"type": "panel", "controls": [{"smp_highlight@server_form.smp_highlight": {}}, {"smp_tooltip@server_form.smp_tooltip": {}}]}},
-      {"pressed": {"type": "panel", "controls": [{"smp_highlight@server_form.smp_highlight": {}}, {"smp_tooltip@server_form.smp_tooltip": {}}]}}
-    ]
-  },
-  "smp_highlight": {"type": "image", "texture": "textures/smp/highlight", "size": [S - 2, S - 2], "layer": 1},
-  "smp_tooltip": {
-    "type": "image", "texture": "textures/ui/purpleBorder", "anchor_from": "top_right", "anchor_to": "top_left",
-    "offset": [2, -8], "size": ["100%c + 8px", "100%c + 8px"], "layer": 60,
-    "bindings": [dict(coll, binding_name="#form_button_text"),
-      {"binding_type": "view", "source_property_name": "(not ((#form_button_text - ('%.3s' * #form_button_text)) = ''))", "target_property_name": "#visible"}],
-    "controls": [{"smp_tooltip_text": {"type": "label", "anchor_from": "center", "anchor_to": "center",
-      "size": ["default", "default"], "max_size": [200, 200], "color": [1, 1, 1], "shadow": True, "layer": 1, "text": "#text",
-      "bindings": [dict(coll, binding_name="#form_button_text"),
-        {"binding_type": "view", "source_property_name": "(#form_button_text - ('%.3s' * #form_button_text))", "target_property_name": "#text"}]}}]
-  }
+    "namespace": "server_form",
+    "long_form": {
+        "type": "panel", "size": ["100%", "100%"],
+        "controls": [
+            {"long_form@common_dialogs.main_panel_no_buttons": {
+                "$title_panel": "common_dialogs.standard_title_label",
+                "$title_size": ["100% - 14px", 10], "size": [225, 200],
+                "$text_name": "#title_text", "$title_text_binding_type": "none",
+                "$child_control": "server_form.long_form_panel", "layer": 2,
+                "bindings": [{"binding_name": "#title_text"},
+                             view(f"((#title_text - '{FLAG}') = #title_text)", "#visible")]}},
+            {"smp_chest@server_form.smp_chest_screen": {
+                "bindings": [{"binding_name": "#title_text"},
+                             view(f"(not ((#title_text - '{FLAG}') = #title_text))", "#visible")]}},
+        ],
+    },
+    "smp_chest_screen": {
+        "type": "panel", "size": ["100%", "100%"], "layer": 2,
+        "controls": [{
+            "smp_bg": {
+                "type": "image", "texture": "textures/ui/dialog_background_opaque",
+                "size": ["100%c + 14px", "100%c + 6px"], "layer": 1,
+                "controls": [
+                    {"smp_stack": {"type": "stack_panel", "orientation": "vertical",
+                                   "size": [S * 9, "100%c"], "layer": 1, "controls": stack}},
+                    {"smp_close@common.close_button": {"anchor_from": "top_right", "anchor_to": "top_right",
+                                                      "offset": [-2, 2], "layer": 5}},
+                ],
+            }
+        }],
+    },
+    "smp_slot": {
+        "type": "panel", "size": [S, S], "layer": 1,
+        "controls": [
+            {"cell": {"type": "image", "texture": "textures/ui/cell_image", "size": [S, S], "layer": 1}},
+            {"icon": {"type": "image", "size": [S - 2, S - 2], "layer": 2, "bindings": [
+                coll("#form_button_texture", "#texture"),
+                coll("#form_button_texture_file_system", "#texture_file_system"),
+                DETAILS,
+                view("(not ((#texture = '') or (#texture = 'loading')))", "#visible")]}},
+            {"count": {"type": "label", "anchor_from": "bottom_right", "anchor_to": "bottom_right", "offset": [0, 1],
+                       "size": ["default", "default"], "color": [1, 1, 1], "shadow": True, "layer": 4, "text": "#text",
+                       "bindings": [coll("#form_button_text"), DETAILS,
+                                    view("('%.2s' * #form_button_text)", "#text")]}},
+            {"btn@server_form.smp_slot_button": {}},
+        ],
+    },
+    "smp_slot_button@common.button": {
+        "$pressed_button_name": "button.form_button_click",
+        "size": [S, S], "layer": 5,
+        "bindings": [coll("#form_button_text"), DETAILS],
+        "default_control": "default", "hover_control": "hover", "pressed_control": "pressed",
+        "controls": [
+            {"default": {"type": "panel", "size": [S, S]}},
+            {"hover": {"type": "panel", "size": [S, S], "controls": [
+                {"hl@server_form.smp_highlight": {}}, {"tip@server_form.smp_hover_text": {}}]}},
+            {"pressed": {"type": "panel", "size": [S, S], "controls": [
+                {"hl@server_form.smp_highlight": {}}, {"tip@server_form.smp_hover_text": {}}]}},
+        ],
+    },
+    "smp_highlight": {"type": "image", "texture": "textures/ui/highlight_slot", "size": [S, S], "layer": 3},
+    # Minecraft's own item tooltip (follows the cursor like Java)
+    "smp_hover_text": {
+        "type": "custom", "renderer": "hover_text_renderer", "allow_clipping": False, "layer": 30,
+        "bindings": [coll("#form_button_text"), DETAILS,
+                     view("(#form_button_text - ('%.3s' * #form_button_text))", "#hover_text")],
+    },
 }
 
 with open(os.path.join(ROOT, "ui", "server_form.json"), "w", encoding="utf-8") as f:
     json.dump(ui, f, indent=2, ensure_ascii=False)
 
-# ---- textures: glass panes (like Java) + slot highlight ----
+# ---- textures: glass panes like Java ----
+os.makedirs(os.path.join(ROOT, "textures", "smp"), exist_ok=True)
 def pane(name, rgb):
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     r, g, b = rgb
     d.rectangle([0, 0, 15, 15], fill=(r, g, b, 255))
-    dark = (max(r - 40, 0), max(g - 40, 0), max(b - 40, 0), 255)
-    d.rectangle([0, 0, 15, 15], outline=dark)
+    d.rectangle([0, 0, 15, 15], outline=(max(r - 40, 0), max(g - 40, 0), max(b - 40, 0), 255))
     light = (min(r + 70, 255), min(g + 70, 255), min(b + 70, 255), 255)
-    for i in range(3):   # glass shine streaks
+    for i in range(3):
         d.point((3 + i, 5 - i), fill=light); d.point((9 + i, 12 - i), fill=light)
-    d.point((4, 5), fill=light); d.point((10, 12), fill=light)
     im.save(os.path.join(ROOT, "textures", "smp", f"pane_{name}.png"))
 
 for name, rgb in {"gray": (90, 90, 90), "black": (35, 35, 35), "lime": (110, 190, 40), "orange": (220, 120, 30)}.items():
     pane(name, rgb)
-Image.new("RGBA", (16, 16), (255, 255, 255, 110)).save(os.path.join(ROOT, "textures", "smp", "highlight.png"))
-print("ok", len(slots), "slots, size", W, "x", H)
+hl = os.path.join(ROOT, "textures", "smp", "highlight.png")
+if os.path.exists(hl): os.remove(hl)
+print("ok")
