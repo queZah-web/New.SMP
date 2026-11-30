@@ -12,7 +12,7 @@ const CHEST_FLAG = "§c§h§e§s§t";
 //   buttons 63-89  → player inventory (container slots 9-35)
 //   buttons 90-98  → player hotbar   (container slots 0-8)
 export const SIZE = 54;
-const GAP = "sp~";
+const GAP = "  g"; // gap row between chest and inventory (the pack draws nothing there)
 const INV_START = 63;
 const INV_ORDER = [];
 for (let i = 9; i < 36; i++) INV_ORDER.push(i);

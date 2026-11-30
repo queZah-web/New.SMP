@@ -2,6 +2,7 @@ import { ItemStack } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced } from "./chestui.js";
 import { CATALOG } from "./catalog.js";
+import { ITEM_ORDER } from "./shoporder.js";
 import { OVERRIDES, DISABLED } from "./prices.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { openAutoSell } from "./autosell.js";
@@ -18,6 +19,21 @@ import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, remo
 // CATALOG is generated from vanilla recipes (tools/gen_catalog.py); OVERRIDES lets admins change prices.
 let cache;
 /** Call after prices are edited in game. */
+// similar items together (stone, slab, stairs, wall...): ITEM_ORDER first; an item that
+// isn't listed stays right after the item it followed before
+const RANK = new Map(ITEM_ORDER.map((id, i) => [id, i]));
+function sortedItems(items) {
+  let last = -1;
+  return items
+    .map((it, i) => {
+      const r = RANK.get(it[0].replace("minecraft:", ""));
+      if (r !== undefined) last = r;
+      return { it, k: r ?? (last < 0 ? 1e6 + i : last + 0.001 * (i + 1)) };
+    })
+    .sort((a, b) => a.k - b.k)
+    .map((x) => x.it);
+}
+
 export function invalidateShop() {
   cache = undefined;
 }
@@ -29,7 +45,7 @@ function data() {
   const order = (id, i) => (edits.order[id] !== undefined ? edits.order[id] - 0.5 : i);
   const cats = CATALOG.map((c) => {
     const all = [];
-    c.items.forEach(([id, buyRaw, sellRaw, margin], index) => {
+    sortedItems(c.items).forEach(([id, buyRaw, sellRaw, margin], index) => {
       if (!isValidItem(id) || isBundle(id)) return; // missing in this game version / bundles are banned
       const o = edits.prices[id] ?? OVERRIDES[id];
       const buy = Math.max(1, Math.floor(o ? o[0] : buyRaw));
