@@ -1,0 +1,22 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:attachable": {
+  "description": {
+   "identifier": "smp:crown_wealth",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/smp/crowns/wealth"
+   },
+   "geometry": {
+    "default": "geometry.smp_crown_wealth"
+   },
+   "render_controllers": [
+    {
+     "controller.render.smp_crown": "c.item_slot != 'main_hand' && !c.is_first_person"
+    }
+   ]
+  }
+ }
+}

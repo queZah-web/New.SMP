@@ -9,6 +9,7 @@ import { getPriceEdits } from "./settings.js";
 import { log } from "./logs.js";
 import { isBundle } from "./bundles.js";
 import { generatorDefs } from "./generators.js";
+import { crownPerks } from "./crowns.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer, isPlainItem } from "./utils.js";
 
@@ -27,7 +28,7 @@ function data() {
   const order = (id, i) => (edits.order[id] !== undefined ? edits.order[id] - 0.5 : i);
   const cats = CATALOG.map((c) => {
     const all = [];
-    c.items.forEach(([id, buyRaw, sellRaw], index) => {
+    c.items.forEach(([id, buyRaw, sellRaw, margin], index) => {
       if (!isValidItem(id) || isBundle(id)) return; // missing in this game version / bundles are banned
       const o = edits.prices[id] ?? OVERRIDES[id];
       const buy = Math.max(1, Math.floor(o ? o[0] : buyRaw));
@@ -42,7 +43,7 @@ function data() {
       const item = {
         id, icon: getIcon(id) ?? UNKNOWN_ICON, buy, sell, max, name: prettyName(id), pos: order(id, index),
         defBuy: buyRaw, defSell: sellRaw, edited: !!edits.prices[id], disabled: disabled.has(id),
-        limit: edits.limits[id],
+        limit: edits.limits[id], margin: edits.prices[id] ? 1 : margin ?? 10,
       };
       all.push(item);
       if (!byId.has(id)) byId.set(id, item);
@@ -77,6 +78,29 @@ function data() {
   });
   cats.sort((a, b) => a.pos - b.pos);
   return (cache = { cats, byId });
+}
+
+// ======================= crown perks =======================
+/** price per item for this player, after crown discount */
+export function buyPriceFor(player, item) {
+  const d = crownPerks(player).buy;
+  return d > 0 ? Math.max(1, Math.ceil(item.buy * (1 - d / 100))) : item.buy;
+}
+/** sell price per item for this player, after crown bonus — always below what they would pay */
+export function sellPriceFor(player, item) {
+  if (!(item?.sell > 0)) return 0;
+  const { sell: b, buy: d } = crownPerks(player);
+  if (!b && !d) return item.sell;
+  // never past the item's recipe margin (with the discount applied to the ingredients too),
+  // so even with crown perks no recipe / villager trade can make money
+  const m = Math.min(1 + b / 100, (item.margin ?? 10) * (1 - d / 100));
+  const s = Math.floor(item.sell * m);
+  return Math.max(0, Math.min(s, buyPriceFor(player, item) - 1));
+}
+function perkLore(player) {
+  const p = crownPerks(player);
+  if (!p.sell && !p.buy) return [];
+  return [`§6👑 ${p.name}§r§6: ${p.buy ? `-${p.buy}% buy` : ""}${p.buy && p.sell ? ", " : ""}${p.sell ? `+${p.sell}% sell` : ""}`];
 }
 
 // ======================= purchase limits =======================
@@ -268,12 +292,12 @@ function openTrade(player, item, goBack) {
   f.set(13, {
     icon: item.icon,
     name: `§f§l${item.name}`,
-    lore: [`Buy: ${fmt(item.buy)} §7each`, item.sell > 0 ? `Sell: ${fmt(item.sell)} §7each` : "§8Cannot be sold", `You have: §f${have}`, ...limitLore(player, item)],
+    lore: [`Buy: ${fmt(buyPriceFor(player, item))} §7each`, item.sell > 0 ? `Sell: ${fmt(sellPriceFor(player, item))} §7each` : "§8Cannot be sold", `You have: §f${have}`, ...limitLore(player, item), ...perkLore(player)],
   });
 
   f.set(19, { icon: "textures/smp/pane_lime", name: "§a§lBUY", lore: ["Pick an amount →"] });
   buyAmounts(item.max).forEach((n, i) => {
-    const cost = item.buy * n;
+    const cost = buyPriceFor(player, item) * n;
     f.set(20 + i, {
       icon: item.icon,
       amount: n,
@@ -309,7 +333,7 @@ function openTrade(player, item, goBack) {
         icon: item.icon,
         amount: n,
         name: `§6Sell x${n}`,
-        lore: [`Earn: ${fmt(item.sell * n)}`, have >= n ? "§eClick to sell" : "§cYou don't have enough"],
+        lore: [`Earn: ${fmt(sellPriceFor(player, item) * n)}`, have >= n ? "§eClick to sell" : "§cYou don't have enough"],
         onClick: (p) => {
           sell(p, item, n);
           reopen(p);
@@ -333,7 +357,7 @@ function openTrade(player, item, goBack) {
     f.set(34, {
       icon: "textures/items/gold_ingot",
       name: "§6§lSell All",
-      lore: [`${have}x → ${fmt(item.sell * have)}`, have > 0 ? "§eClick to sell all" : "§cYou have none"],
+      lore: [`${have}x → ${fmt(sellPriceFor(player, item) * have)}`, have > 0 ? "§eClick to sell all" : "§cYou have none"],
       onClick: (p) => {
         sell(p, item, countItem(p, item.id));
         reopen(p);
@@ -353,7 +377,7 @@ function buy(player, item, n) {
     return fail(player, lim.left > 0 ? `You can only buy §e${lim.left}§r more ${item.name} this ${PERIOD_NAME[lim.p] ?? lim.p}.`
       : `You reached the limit for §e${item.name}§r (${lim.n} per ${PERIOD_NAME[lim.p] ?? lim.p}).`);
   }
-  const cost = item.buy * n;
+  const cost = buyPriceFor(player, item) * n;
   if (getMoney(player) < cost) return fail(player, `You need ${fmt(cost)}§r to buy that.`);
   if (spaceFor(player, item.id) < n) return fail(player, "Your inventory is full!");
   if (!takeMoney(player, cost)) return fail(player, "Not enough money.");
@@ -367,9 +391,10 @@ function sell(player, item, n) {
   if (n <= 0 || item.sell <= 0) return fail(player, "You have nothing to sell.");
   if (countItem(player, item.id) < n) return fail(player, `You don't have ${n}x ${item.name}.`);
   const removed = removeItem(player, item.id, n);
-  addMoney(player, removed * item.sell);
-  ok(player, `Sold §e${removed}x ${item.name}§r for ${fmt(removed * item.sell)}`);
-  log("SELL", player.name, `sold ${removed}x ${item.name} for $${removed * item.sell}`);
+  const each = sellPriceFor(player, item);
+  addMoney(player, removed * each);
+  ok(player, `Sold §e${removed}x ${item.name}§r for ${fmt(removed * each)}`);
+  log("SELL", player.name, `sold ${removed}x ${item.name} for $${removed * each}`);
 }
 
 // ============================== /sell ==============================
@@ -388,7 +413,7 @@ function sellableInventory(player) {
 }
 
 function sellTotal(player) {
-  return sellableInventory(player).reduce((s, e) => s + e.count * e.def.sell, 0);
+  return sellableInventory(player).reduce((s, e) => s + e.count * sellPriceFor(player, e.def), 0);
 }
 
 // Super easy selling:
@@ -400,7 +425,7 @@ export function openSell(player, page = 0) {
   const per = PAGE_SLOTS.length;
   const pages = Math.max(1, Math.ceil(list.length / per));
   page = Math.min(Math.max(page, 0), pages - 1);
-  const total = list.reduce((s, e) => s + e.count * e.def.sell, 0);
+  const total = list.reduce((s, e) => s + e.count * sellPriceFor(player, e.def), 0);
 
   const f = new ChestForm(`§8§lSell Items${pages > 1 ? ` §r§8(${page + 1}/${pages})` : ""}`);
   f.set(50, {
@@ -414,7 +439,7 @@ export function openSell(player, page = 0) {
       icon: def.icon,
       amount: count,
       name: def.name,
-      lore: [`You have: §f${count}`, `Price: ${fmt(def.sell)} §7each`, `Total: ${fmt(def.sell * count)}`, "", "§eClick to choose amount"],
+      lore: [`You have: §f${count}`, `Price: ${fmt(sellPriceFor(player, def))} §7each`, `Total: ${fmt(sellPriceFor(player, def) * count)}`, "", "§eClick to choose amount"],
       onClick: (p) => openTrade(p, def, () => openSell(p, page)),
     });
   });
@@ -457,7 +482,7 @@ export function openSell(player, page = 0) {
       const def = shopItem(it.typeId);
       if (!def || def.sell <= 0) return { lore: ["§cCannot be sold"] };
       if (!isPlainStack(it)) return { lore: ["§cRenamed, enchanted or damaged", "§citems can't be sold"] };
-      return { lore: [`Price: ${fmt(def.sell)} §7each`, `Stack: ${fmt(def.sell * it.amount)}`, "", "§eClick to sell this stack"] };
+      return { lore: [`Price: ${fmt(sellPriceFor(player, def))} §7each`, `Stack: ${fmt(sellPriceFor(player, def) * it.amount)}`, "", "§eClick to sell this stack"] };
     },
     (p, slot) => {
       sellSlot(p, slot);
@@ -475,7 +500,7 @@ export function sellSlot(player, slot) {
   const def = shopItem(it.typeId);
   if (!def || def.sell <= 0) return fail(player, `${prettyName(it.typeId)} cannot be sold.`);
   if (!isPlainStack(it)) return fail(player, "Renamed, enchanted or damaged items can't be sold.");
-  const earned = it.amount * def.sell;
+  const earned = it.amount * sellPriceFor(player, def);
   c.setItem(slot, undefined);
   addMoney(player, earned);
   ok(player, `Sold §e${it.amount}x ${def.name}§r for ${fmt(earned)}`);
@@ -488,7 +513,7 @@ export function sellAll(player) {
   let earned = 0, items = 0;
   for (const { def } of list) {
     const removed = removeItem(player, def.id, countItem(player, def.id));
-    earned += removed * def.sell;
+    earned += removed * sellPriceFor(player, def);
     items += removed;
   }
   addMoney(player, earned);

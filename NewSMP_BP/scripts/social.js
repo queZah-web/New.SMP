@@ -8,6 +8,7 @@ import { openAutoSell } from "./autosell.js";
 import { openAH } from "./auction.js";
 import { openDashboard } from "./dashboard.js";
 import { rememberBack, goBack, openNv } from "./extras.js";
+import { openCrowns } from "./crowns.js";
 import { log } from "./logs.js";
 import { setting } from "./settings.js";
 
@@ -215,6 +216,7 @@ export function openMenu(player) {
   f.set(30, { icon: "textures/items/emerald", name: "§aPay a Player", lore: ["Send money", "", "§e/pay <player> <amount>"], onClick: (p) => pickPlayer(p, "§lPay...", (pp, t) => payForm(pp, t)) });
   f.set(29, { icon: "textures/items/compass_item", name: "§e§lBack", lore: ["Go back to where you", "died or last teleported", "", "§e/back"], onClick: (p) => goBack(p) });
   f.set(33, { icon: "textures/items/potion_bottle_nightVision", name: "§9§lNight Vision", lore: ["See in the dark", "", "§e/nv"], onClick: (p) => openNv(p) });
+  f.set(42, { icon: "textures/smp/crowns/wealth_icon", name: "§6§lCrowns", lore: ["Who holds each crown", "and what it gives", "", "§e/crowns"], onClick: (p) => openCrowns(p) });
   f.set(38, { icon: "textures/items/map_filled", name: "§d§lDashboard", lore: ["Show / hide / move the", "side panel, leaderboards", "", "§e/dashboard"], onClick: (p) => openDashboard(p) });
   f.set(40, { icon: "textures/items/gold_nugget", name: "§6§lAuction House", lore: ["Buy and sell with players", "", "§e/ah"], onClick: (p) => openAH(p) });
   f.set(31, { icon: "textures/items/hopper", name: "§d§lAuto Sell", lore: ["Sell items automatically", "when you pick them up", "", "§e/autosell"], onClick: (p) => openAutoSell(p) });

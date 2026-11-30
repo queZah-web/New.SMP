@@ -1,0 +1,29 @@
+{
+ "format_version": "1.21.60",
+ "minecraft:item": {
+  "description": {
+   "identifier": "smp:crown_owner",
+   "menu_category": {
+    "category": "equipment"
+   }
+  },
+  "components": {
+   "minecraft:icon": "smp_crown_owner",
+   "minecraft:display_name": {
+    "value": "\u00a7b\u00a7l\u2726 Owner Crown"
+   },
+   "minecraft:max_stack_size": 1,
+   "minecraft:allow_off_hand": true,
+   "minecraft:wearable": {
+    "slot": "slot.armor.head",
+    "protection": 0
+   },
+   "minecraft:glint": true,
+   "minecraft:tags": {
+    "tags": [
+     "smp:crown"
+    ]
+   }
+  }
+ }
+}

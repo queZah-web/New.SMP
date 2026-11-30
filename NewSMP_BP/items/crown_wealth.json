@@ -1,0 +1,29 @@
+{
+ "format_version": "1.21.60",
+ "minecraft:item": {
+  "description": {
+   "identifier": "smp:crown_wealth",
+   "menu_category": {
+    "category": "equipment"
+   }
+  },
+  "components": {
+   "minecraft:icon": "smp_crown_wealth",
+   "minecraft:display_name": {
+    "value": "\u00a76\u00a7l$ Crown of Wealth"
+   },
+   "minecraft:max_stack_size": 1,
+   "minecraft:allow_off_hand": true,
+   "minecraft:wearable": {
+    "slot": "slot.armor.head",
+    "protection": 0
+   },
+   "minecraft:glint": true,
+   "minecraft:tags": {
+    "tags": [
+     "smp:crown"
+    ]
+   }
+  }
+ }
+}

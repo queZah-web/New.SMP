@@ -18,6 +18,7 @@ import { ahListings, adminRemoveListing, clearBotListings, slotFor } from "./auc
 import { restockNow } from "./holograms.js";
 import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRule } from "./dashboard.js";
 import { xcfg, nvName } from "./extras.js";
+import { EFFECTS, TITLE_TEXT, crownCfg, crownKeys, saveCrown, holders, crownLore, giveAdminCrown, resetHolder, setHolder, adminTag } from "./crowns.js";
 
 // ======================================================================
 //  /opr — ADMIN PANEL (operators only; the command itself is op-only and
@@ -31,6 +32,7 @@ const isAdmin = (p) => sessions.has(p.id);
 /** called by the /opr command (the game only lets operators run it) */
 export function openAdminCommand(player) {
   sessions.add(player.id);
+  adminTag(player); // admins may keep admin crowns
   log("ADMIN", player.name, "opened the admin panel");
   openAdmin(player);
 }
@@ -657,6 +659,12 @@ function openEdit(admin) {
     lore: ["Bots, limits, tax,", "remove listings", "", "§eClick to open"],
     onClick: (p) => ahAdmin(p, 0),
   });
+  f.set(4, {
+    icon: "textures/smp/crowns/war_icon",
+    name: "§6§l👑 Crowns",
+    lore: ["Effects, sell bonus, buy", "discount, holders, give", "", "§eClick to edit"],
+    onClick: (p) => editCrowns(p),
+  });
   f.set(38, {
     icon: "textures/items/compass_item",
     name: "§e§l/back & /nv",
@@ -794,6 +802,105 @@ async function editItem(admin, id, goBack) {
   ok(admin, `§e${it.name}§r: buy ${fmt(now.buy)}§r, sell ${fmt(now.sell)}${hide ? " §c(hidden)" : ""}§r${limTxt}`);
   log("ADMIN", admin.name, `edited ${it.name}: buy $${now.buy}, sell $${now.sell}${hide ? ", hidden" : ""}${limTxt}`);
   goBack();
+}
+
+// ---------------------------------------------------------------- crowns
+function editCrowns(admin) {
+  if (!guard(admin)) return;
+  const h = holders();
+  const f = new ChestForm("§8§lEdit » Crowns");
+  const slots = { war: 20, wealth: 22, death: 24, owner: 38, admin: 40, mod: 42 };
+  for (const key of crownKeys()) {
+    const c = crownCfg(key);
+    f.set(slots[key] ?? 31, {
+      icon: c.icon,
+      name: c.name,
+      lore: [...crownLore(c, h[key]?.name), h[key]?.locked ? "§d(set by an admin)" : "", "", "§eClick to edit"].filter((l) => l !== ""),
+      onClick: (p) => editCrown(p, key),
+    });
+  }
+  f.set(45, back(openEdit));
+  f.set(49, close());
+  f.border().show(admin);
+}
+
+function editCrown(admin, key) {
+  if (!guard(admin)) return;
+  const c = crownCfg(key);
+  const h = holders();
+  const f = new ChestForm(`§8§l${c.name.replace(/§./g, "")}`);
+  f.set(4, { icon: c.icon, name: c.name, lore: crownLore(c, h[key]?.name) });
+  f.set(20, {
+    icon: icon("minecraft:brewing_stand") ?? "textures/items/brewing_stand",
+    name: "§a§lEffects & Perks",
+    lore: ["Up to 4 effects, sell bonus,", "buy discount, on/off", "", "§eClick to edit"],
+    onClick: async (p) => {
+      const names = ["None", ...EFFECTS.map((e) => e[1])];
+      const form = new ModalFormData().title(c.name.replace(/§./g, ""));
+      form.toggle("Crown is on", { defaultValue: c.on });
+      for (let i = 0; i < 4; i++) {
+        const e = c.effects?.[i];
+        const idx = e ? 1 + EFFECTS.findIndex((x) => x[0] === e[0]) : 0;
+        form.dropdown(`Effect ${i + 1}`, names, { defaultValueIndex: Math.max(0, idx) });
+        form.slider(`Effect ${i + 1} level`, 1, 5, { valueStep: 1, defaultValue: (e?.[1] ?? 0) + 1 });
+      }
+      form.slider("Shop sell bonus (%)", 0, 50, { valueStep: 1, defaultValue: c.sell ?? 0 });
+      form.slider("Shop buy discount (%)", 0, 30, { valueStep: 1, defaultValue: c.buy ?? 0 });
+      const res = await showForced(p, form);
+      if (res && !res.canceled) {
+        const v = res.formValues;
+        const effects = [];
+        for (let i = 0; i < 4; i++) {
+          const sel = v[1 + i * 2], lvl = v[2 + i * 2];
+          if (sel > 0) effects.push([EFFECTS[sel - 1][0], Number(lvl) - 1]);
+        }
+        saveCrown(key, { on: !!v[0], effects, sell: Number(v[9]), buy: Number(v[10]) });
+        ok(p, `${c.name}§r saved.`);
+        log("ADMIN", p.name, `edited ${key} crown: ${effects.map((e) => e[0] + " " + (e[1] + 1)).join(", ")}, sell +${v[9]}%, buy -${v[10]}%`);
+      }
+      editCrown(p, key);
+    },
+  });
+  f.set(22, {
+    icon: "textures/items/name_tag",
+    name: c.title === "admin" ? "§b§lGive to a player" : "§b§lGive to a player",
+    lore: c.title === "admin" ? ["Admins swap admin crowns", "(the player becomes allowed", "to keep admin crowns)"] : ["Makes them the holder", "(locked until you reset it)"],
+    onClick: (p) => pickOnline(p, "§8§lGive crown to...", (q, t) => {
+      if (c.title === "admin") giveAdminCrown(t, key);
+      else setHolder(key, t.name);
+      ok(q, `${c.name}§r → §e${t.name}`);
+      log("ADMIN", q.name, `gave ${key} crown to ${t.name}`);
+      editCrown(q, key);
+    }, (q) => editCrown(q, key)),
+  });
+  if (c.title !== "admin") {
+    f.set(24, {
+      icon: icon("minecraft:clock"),
+      name: "§e§lReset Holder",
+      lore: [`Now: §f${h[key]?.name ?? "nobody"}${h[key]?.locked ? " §d(locked)" : ""}`, "§7The #1 player gets it again", "§7within a minute"],
+      onClick: (p) => {
+        resetHolder(key);
+        ok(p, `${c.name}§r will go to the #1 player.`);
+        log("ADMIN", p.name, `reset ${key} crown holder`);
+        editCrown(p, key);
+      },
+    });
+  }
+  f.set(31, {
+    icon: icon("minecraft:lava_bucket"),
+    name: "§c§lReset to default",
+    onClick: (p) => {
+      const s = getSettings();
+      const cr = { ...(s.crowns ?? {}) };
+      delete cr[key];
+      saveSettings({ ...s, crowns: cr });
+      ok(p, `${c.name}§r reset.`);
+      editCrown(p, key);
+    },
+  });
+  f.set(45, back(editCrowns));
+  f.set(49, close());
+  f.border().show(admin);
 }
 
 // ---------------------------------------------------------------- /back & /nv

@@ -1,0 +1,252 @@
+import { ItemStack, system, world } from "@minecraft/server";
+import { ChestForm } from "./chestui.js";
+import { CROWN_ITEMS } from "./crowndata.js";
+import { topBalances } from "./economy.js";
+import { allStats } from "./dashboard.js";
+import { ICON, fail, ok, getContainer } from "./utils.js";
+import { log } from "./logs.js";
+import { getSettings, saveSettings } from "./settings.js";
+
+// ======================================================================
+//  CROWNS — worn in the OFF-HAND (shown on top of the head, above the
+//  helmet) or in the helmet slot.
+//  Title crowns move by themselves to the #1 player:
+//    War = most kills, Wealth = richest, Death = most deaths.
+//  Admin crowns (Owner / Admin / Mod) can only be kept by admins.
+//  Each crown: effects + sell bonus % + buy discount % (admin edits all).
+//  Only the rightful holder can keep a title crown: copies are removed.
+// ======================================================================
+export const EFFECTS = [
+  ["strength", "Strength"], ["speed", "Speed"], ["haste", "Haste"], ["regeneration", "Regeneration"],
+  ["resistance", "Resistance"], ["fire_resistance", "Fire Resistance"], ["jump_boost", "Jump Boost"],
+  ["night_vision", "Night Vision"], ["absorption", "Absorption"], ["health_boost", "Health Boost"],
+  ["water_breathing", "Water Breathing"], ["saturation", "Saturation"], ["slow_falling", "Slow Falling"],
+  ["conduit_power", "Conduit Power"], ["village_hero", "Hero of the Village"], ["invisibility", "Invisibility"],
+];
+export const CROWN_DEFAULTS = {
+  war: { title: "kills", on: true, effects: [["strength", 1], ["resistance", 0], ["speed", 0]], sell: 0, buy: 0 },
+  wealth: { title: "money", on: true, effects: [["haste", 1], ["village_hero", 0]], sell: 20, buy: 10 },
+  death: { title: "deaths", on: true, effects: [["regeneration", 0], ["fire_resistance", 0], ["absorption", 0]], sell: 5, buy: 5 },
+  owner: { title: "admin", on: true, effects: [["speed", 1], ["haste", 1], ["night_vision", 0], ["fire_resistance", 0], ["resistance", 1], ["strength", 1]], sell: 0, buy: 0 },
+  admin: { title: "admin", on: true, effects: [["speed", 0], ["haste", 1], ["night_vision", 0], ["fire_resistance", 0]], sell: 0, buy: 0 },
+  mod: { title: "admin", on: true, effects: [["speed", 0], ["night_vision", 0]], sell: 0, buy: 0 },
+};
+export const TITLE_TEXT = { kills: "Most kills", money: "Richest player", deaths: "Most deaths", admin: "Admins only" };
+const ADMIN_TAG = "smp_admin";
+
+export function crownCfg(key) {
+  const e = (getSettings().crowns ?? {})[key] ?? {};
+  return { ...CROWN_DEFAULTS[key], ...e, ...CROWN_ITEMS[key], key };
+}
+export const crownKeys = () => Object.keys(CROWN_ITEMS);
+export function saveCrown(key, change) {
+  const s = getSettings();
+  saveSettings({ ...s, crowns: { ...(s.crowns ?? {}), [key]: { ...((s.crowns ?? {})[key] ?? {}), ...change } } });
+}
+const keyOfItem = (id) => crownKeys().find((k) => CROWN_ITEMS[k].id === id);
+
+// ---------------------------------------------------------------- holders
+export function holders() {
+  try {
+    return JSON.parse(world.getDynamicProperty("smp:crownholders") ?? "{}");
+  } catch {
+    return {};
+  }
+}
+const saveHolders = (h) => world.setDynamicProperty("smp:crownholders", JSON.stringify(h));
+
+function leaderFor(title) {
+  if (title === "money") {
+    const t = topBalances(1)[0];
+    return t && t.money > 0 ? { name: t.name, value: t.money } : null;
+  }
+  const field = title === "kills" ? "k" : "d";
+  let best = null;
+  for (const r of Object.values(allStats())) if ((r[field] ?? 0) > 0 && (!best || r[field] > best.value)) best = { name: r.n, value: r[field] };
+  return best;
+}
+
+/** recompute who should hold each title crown (keeps the current holder on a tie) */
+export function updateHolders() {
+  const h = holders();
+  let changed = false;
+  for (const key of crownKeys()) {
+    const c = crownCfg(key);
+    if (c.title === "admin") continue;
+    if (!c.on) {
+      if (h[key]) { delete h[key]; changed = true; }
+      continue;
+    }
+    const lead = leaderFor(c.title);
+    const cur = h[key];
+    if (cur?.locked) continue; // an admin gave it to someone on purpose
+    if (!lead) continue;
+    if (cur && cur.name !== lead.name) {
+      const curVal = c.title === "money" ? null : allStatsByName(cur.name, c.title);
+      if (curVal !== null && curVal >= lead.value) continue; // tie: holder keeps it
+    }
+    if (!cur || cur.name !== lead.name) {
+      h[key] = { name: lead.name, since: Date.now(), given: false };
+      changed = true;
+      world.sendMessage(`§6§l👑 ${lead.name}§r§6 is now the holder of the ${c.name}§r§6! §7(${TITLE_TEXT[c.title]})`);
+      log("ADMIN", lead.name, `became holder of ${key} crown`);
+    }
+  }
+  if (changed) saveHolders(h);
+  return h;
+}
+function allStatsByName(name, title) {
+  const field = title === "kills" ? "k" : "d";
+  const r = Object.values(allStats()).find((x) => x.n === name);
+  return r ? r[field] ?? 0 : 0;
+}
+
+// ---------------------------------------------------------------- items in players' hands
+function crownSlots(player) {
+  // [{ get, set, item }] for inventory, off-hand and helmet
+  const out = [];
+  const c = getContainer(player);
+  for (let i = 0; c && i < c.size; i++) {
+    const it = c.getItem(i);
+    if (it && keyOfItem(it.typeId)) out.push({ item: it, clear: () => c.setItem(i, undefined) });
+  }
+  const eq = player.getComponent("minecraft:equippable");
+  for (const slot of ["Offhand", "Head"]) {
+    const it = eq?.getEquipment(slot);
+    if (it && keyOfItem(it.typeId)) out.push({ item: it, clear: () => eq.setEquipment(slot, undefined), worn: true });
+  }
+  return out;
+}
+function mayHold(player, key, h) {
+  const c = crownCfg(key);
+  if (c.title === "admin") return player.hasTag(ADMIN_TAG);
+  return h[key]?.name === player.name;
+}
+function giveCrown(player, key) {
+  const it = new ItemStack(CROWN_ITEMS[key].id, 1);
+  const rest = getContainer(player)?.addItem(it);
+  if (rest) player.dimension.spawnItem(rest, player.location);
+}
+
+/** which crown a player wears (off-hand or helmet) — undefined if none or not allowed */
+const worn = new Map();
+export function wornCrown(player) {
+  const k = worn.get(player.id);
+  return k ? crownCfg(k) : undefined;
+}
+/** shop perks of the worn crown */
+export function crownPerks(player) {
+  const c = wornCrown(player);
+  return c && c.on ? { sell: Math.max(0, Math.min(50, c.sell ?? 0)), buy: Math.max(0, Math.min(30, c.buy ?? 0)), name: c.name } : { sell: 0, buy: 0 };
+}
+
+let tick = 0;
+system.runInterval(() => {
+  tick++;
+  const h = tick % 30 === 1 ? updateHolders() : holders(); // leaders every 60 s
+  for (const p of world.getAllPlayers()) {
+    let wearing;
+    const owned = {};
+    for (const s of crownSlots(p)) {
+      const key = keyOfItem(s.item.typeId);
+      if (!mayHold(p, key, h)) {
+        s.clear();
+        p.sendMessage(`§c✘ §rThe ${CROWN_ITEMS[key].name}§r was taken: it belongs to ${crownCfg(key).title === "admin" ? "admins only" : `§e${h[key]?.name ?? "nobody"}`}.`);
+        continue;
+      }
+      owned[key] = (owned[key] ?? 0) + 1;
+      if (owned[key] > 1) { s.clear(); continue; } // only one copy each
+      if (s.worn && !wearing) wearing = key;
+    }
+    // the title holder gets the crown once (and again with /crowns if lost)
+    for (const key of crownKeys()) {
+      const hk = h[key];
+      if (hk && hk.name === p.name && !hk.given) {
+        if (!owned[key]) giveCrown(p, key);
+        hk.given = true;
+        saveHolders(h);
+        p.sendMessage(`§6§l👑 You received the ${CROWN_ITEMS[key].name}§r§6! §7Hold it in your off-hand to wear it on your head.`);
+        p.playSound("random.levelup");
+      }
+    }
+    // effects while worn
+    const prev = worn.get(p.id);
+    if (wearing) worn.set(p.id, wearing);
+    else worn.delete(p.id);
+    if (prev && prev !== wearing) {
+      for (const [id] of crownCfg(prev).effects ?? []) try { p.removeEffect(id); } catch {}
+    }
+    if (wearing) {
+      const c = crownCfg(wearing);
+      if (!c.on) continue;
+      for (const [id, amp] of c.effects ?? []) {
+        try {
+          const e = p.getEffect(id);
+          if (!e || e.duration < 220 || e.amplifier !== amp) p.addEffect(id, 400, { amplifier: amp, showParticles: false });
+        } catch {}
+      }
+    }
+  }
+}, 40);
+
+// ---------------------------------------------------------------- /crowns
+const effText = (effects) => (effects ?? []).map(([id, a]) => `§a+ ${EFFECTS.find((e) => e[0] === id)?.[1] ?? id} ${["I", "II", "III", "IV", "V"][a] ?? a + 1}`);
+export function crownLore(c, holder) {
+  return [
+    `§7${TITLE_TEXT[c.title]}`,
+    c.title !== "admin" ? `§7Holder: §f${holder ?? "nobody yet"}` : "",
+    "",
+    ...effText(c.effects),
+    c.sell ? `§6+ ${c.sell}% shop sell price` : "",
+    c.buy ? `§6- ${c.buy}% shop buy price` : "",
+    c.on ? "" : "§c(turned off)",
+  ].filter((l) => l !== "");
+}
+
+export function openCrowns(player) {
+  const h = updateHolders();
+  const f = new ChestForm("§8§l👑 Crowns");
+  const slots = { war: 20, wealth: 22, death: 24, owner: 38, admin: 40, mod: 42 };
+  for (const key of crownKeys()) {
+    const c = crownCfg(key);
+    const mine = c.title !== "admin" && h[key]?.name === player.name;
+    const has = crownSlots(player).some((s) => keyOfItem(s.item.typeId) === key);
+    f.set(slots[key] ?? 31, {
+      icon: c.icon,
+      name: c.name,
+      lore: [...crownLore(c, h[key]?.name), "", mine ? (has ? "§aYou hold this crown" : "§eClick to get it back") : ""].filter(Boolean),
+      onClick: (p) => {
+        if (mine && !has) {
+          giveCrown(p, key);
+          ok(p, `You got your ${c.name}§r back.`);
+        }
+        openCrowns(p);
+      },
+    });
+  }
+  f.set(4, { icon: CROWN_ITEMS.wealth.icon, name: "§6§l👑 Crowns", lore: ["§7Hold a crown in your §foff-hand", "§7to wear it on top of your head", "§7(it shows above your helmet).", "", "§7Title crowns move to the", "§7#1 player automatically."] });
+  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
+  f.border().show(player);
+}
+
+// ---------------------------------------------------------------- admin helpers
+export function adminTag(player) {
+  try {
+    player.addTag(ADMIN_TAG);
+  } catch {}
+}
+export function giveAdminCrown(target, key) {
+  if (crownCfg(key).title === "admin") adminTag(target);
+  giveCrown(target, key);
+}
+export function resetHolder(key) {
+  const h = holders();
+  delete h[key];
+  saveHolders(h);
+}
+export function setHolder(key, name) {
+  const h = holders();
+  h[key] = { name, since: Date.now(), given: false, locked: true };
+  saveHolders(h);
+  world.sendMessage(`§6§l👑 ${name}§r§6 was given the ${CROWN_ITEMS[key].name}§r§6 by an admin!`);
+}

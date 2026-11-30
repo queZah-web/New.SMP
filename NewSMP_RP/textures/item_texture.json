@@ -1,0 +1,24 @@
+{
+ "resource_pack_name": "newsmp",
+ "texture_name": "atlas.items",
+ "texture_data": {
+  "smp_crown_war": {
+   "textures": "textures/smp/crowns/war_icon"
+  },
+  "smp_crown_wealth": {
+   "textures": "textures/smp/crowns/wealth_icon"
+  },
+  "smp_crown_death": {
+   "textures": "textures/smp/crowns/death_icon"
+  },
+  "smp_crown_owner": {
+   "textures": "textures/smp/crowns/owner_icon"
+  },
+  "smp_crown_admin": {
+   "textures": "textures/smp/crowns/admin_icon"
+  },
+  "smp_crown_mod": {
+   "textures": "textures/smp/crowns/mod_icon"
+  }
+ }
+}

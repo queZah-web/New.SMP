@@ -83,6 +83,7 @@ function rec(player) {
   return r;
 }
 export const playerStats = (player) => rec(player);
+export const allStats = () => stats();
 
 // ---------------------------------------------------------------- formatting
 function compact(n) {

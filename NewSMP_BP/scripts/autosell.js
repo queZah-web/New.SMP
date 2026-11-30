@@ -1,7 +1,7 @@
 import { ItemStack, system, world } from "@minecraft/server";
 import { ChestForm, PAGE_SLOTS } from "./chestui.js";
 import { addMoney, balanceItem } from "./economy.js";
-import { shopItem, shopCategories, openSell } from "./shop.js";
+import { shopItem, shopCategories, openSell, sellPriceFor } from "./shop.js";
 import { getIcon } from "./icons.js";
 import { ICON, fail, fmt, getContainer, ok, isPlainItem } from "./utils.js";
 import { log } from "./logs.js";
@@ -79,9 +79,11 @@ system.runInterval(() => {
       if (!it || !s.set.has(it.typeId)) continue;
       const def = sellable(it.typeId);
       if (!def) continue;
+      const each = sellPriceFor(player, def);
+      if (each <= 0) continue;
       if (!isPlainItem(it)) continue; // never renamed / enchanted / damaged items
       c.setItem(i, undefined);
-      earned += it.amount * def.sell;
+      earned += it.amount * each;
       count += it.amount;
     }
     if (earned > 0) {

@@ -1,0 +1,22 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:attachable": {
+  "description": {
+   "identifier": "smp:crown_mod",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/smp/crowns/mod"
+   },
+   "geometry": {
+    "default": "geometry.smp_crown_mod"
+   },
+   "render_controllers": [
+    {
+     "controller.render.smp_crown": "c.item_slot != 'main_hand' && !c.is_first_person"
+    }
+   ]
+  }
+ }
+}

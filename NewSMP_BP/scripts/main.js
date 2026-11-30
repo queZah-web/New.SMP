@@ -24,6 +24,7 @@ import "./hoppers.js";
 import "./holograms.js";
 import { openDashboard } from "./dashboard.js";
 import { goBack, nvCommand } from "./extras.js";
+import { openCrowns } from "./crowns.js";
 import { openAdminCommand } from "./admin.js";
 
 const UI_HINT = "§7Close the chat to open the menu.";
@@ -78,6 +79,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   );
   cmd("dashboard", "Dashboard: show/hide, move it, leaderboards", forPlayer(openDashboard, true));
   cmd("back", "Go back to where you died / last teleported", forPlayer(goBack));
+  cmd("crowns", "Crowns: holders, perks, get yours back", forPlayer(openCrowns, true));
   cmd("nv", "Night vision (or: /nv on, /nv off)", forPlayer((p, mode) => nvCommand(p, mode), true), {
     optional: [{ type: CustomCommandParamType.Enum, name: "smp:onoff" }],
   });

@@ -163,7 +163,7 @@ def mob_cubes(geo):
 # ------------------------------------------------------------------ prices from the shop catalog
 cat = open(os.path.join(BP, "scripts", "catalog.js")).read()
 CAT = json.loads(cat[cat.index("CATALOG = ") + 10: cat.rindex("]") + 1])
-SELL = {n[10:]: s for c in CAT for n, b, s in c["items"]}
+SELL = {n[10:]: s for c in CAT for n, b, s, *_ in c["items"]}
 
 def ev_per_kill(loot):
     return sum(((lo + hi) / 2) * ch * SELL.get(item, 0) for item, lo, hi, ch in loot)

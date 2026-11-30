@@ -1,0 +1,22 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:attachable": {
+  "description": {
+   "identifier": "smp:crown_war",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/smp/crowns/war"
+   },
+   "geometry": {
+    "default": "geometry.smp_crown_war"
+   },
+   "render_controllers": [
+    {
+     "controller.render.smp_crown": "c.item_slot != 'main_hand' && !c.is_first_person"
+    }
+   ]
+  }
+ }
+}
