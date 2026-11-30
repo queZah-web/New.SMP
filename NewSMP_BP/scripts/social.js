@@ -1,6 +1,8 @@
 import { world, system } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
-import { ChestForm, INNER_SLOTS, showForced } from "./chestui.js";
+import { ChestForm, INNER_SLOTS, showForced, rowCols } from "./chestui.js";
+import { getIcon, UNKNOWN_ICON } from "./icons.js";
+import { eventState, joinEvent } from "./events.js";
 import { addMoney, balanceItem, getMoney, takeMoney, topBalances } from "./economy.js";
 import { ICON, fail, fmt, ok } from "./utils.js";
 import { openSell, openShop } from "./shop.js";
@@ -214,46 +216,81 @@ async function payForm(player, target) {
 // ---------- main menu ----------
 export function openMenu(player) {
   const f = new ChestForm("§8§l✦ SMP Menu ✦");
-  // frame: purple top / bottom, dark sides
-  for (let i = 0; i < 9; i++) f.set(i, { icon: "textures/smp/pane_purple", name: "" });
-  for (let i = 45; i < 54; i++) f.set(i, { icon: "textures/smp/pane_purple", name: "" });
-  f.set(4, balanceItem(player));
-  // row 1 — money
-  f.set(10, { icon: "textures/smp/pane_lime", name: "§a§lMONEY", lore: ["Shop, sell, auction"] });
-  f.set(11, { icon: "textures/blocks/chest_front", name: "§a§lShop", lore: ["Buy items", "", "§e/shop"], onClick: openShop });
-  f.set(12, { icon: "textures/items/gold_ingot", name: "§6§lSell", lore: ["Sell your items", "", "§e/sell"], onClick: (p) => openSell(p) });
-  f.set(13, { icon: "textures/items/gold_nugget", name: "§6§lAuction House", lore: ["Buy and sell with players", "", "§e/ah"], onClick: (p) => openAH(p) });
-  f.set(14, { icon: "textures/items/hopper", name: "§d§lAuto Sell", lore: ["Sell items automatically", "when you pick them up", "", "§e/autosell"], onClick: (p) => openAutoSell(p) });
-  f.set(15, { icon: "textures/items/emerald", name: "§a§lPay a Player", lore: ["Send money", "", "§e/pay <player> <amount>"], onClick: (p) => pickPlayer(p, "§lPay...", (pp, t) => payForm(pp, t)) });
-  f.set(16, { icon: "textures/items/diamond", name: "§b§lTop Balances", lore: ["Richest players", "", "§e/baltop"], onClick: openBaltop });
-  // row 2 — travel
-  f.set(19, { icon: "textures/smp/pane_cyan", name: "§b§lTRAVEL", lore: ["Homes, spawn, random teleport"] });
-  f.set(20, { icon: "textures/items/bed_red", name: "§b§lHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: openHomes });
-  f.set(21, { icon: "textures/items/compass_item", name: "§d§lSpawn", lore: ["Teleport to spawn", "", "§e/spawn"], onClick: goSpawn });
-  f.set(22, { icon: "textures/items/map_empty", name: "§a§lRandom Teleport", lore: ["A random safe place", "(surface or cave)", "", "§e/rtp"], onClick: (p) => openRtp(p) });
-  f.set(23, { icon: "textures/items/ender_pearl", name: "§5§lTeleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) });
-  f.set(24, { icon: "textures/items/arrow", name: "§e§lBack", lore: ["Go back to where you", "died or last teleported", "", "§e/back"], onClick: (p) => goBack(p) });
-  f.set(25, { icon: "textures/items/banner_pattern", name: "§9§lClan", lore: ["Your clan: members, home,", "bank, chat", "", "§e/clan"], onClick: (p) => openClan(p) });
-  // row 3 — rewards & tools
-  f.set(28, { icon: "textures/smp/pane_yellow", name: "§e§lREWARDS", lore: ["Daily reward, kits, tools"] });
-  f.set(29, { icon: "textures/items/nether_star", name: "§6§lDaily Reward", lore: ["Claim every day and keep", "your streak!", "", "§e/daily"], onClick: (p) => openDaily(p) });
-  f.set(30, { icon: "textures/items/iron_sword", name: "§b§lKits", lore: ["Free item kits", "", "§e/kit"], onClick: (p) => openKits(p) });
-  f.set(31, { icon: "textures/items/diamond_pickaxe", name: "§d§lMining Tools", lore: ["Timber, Vein Miner, Magnet", "", "§e/tools"], onClick: (p) => openTools(p) });
-  f.set(32, { icon: "textures/items/potion_bottle_nightVision", name: "§9§lNight Vision", lore: ["See in the dark", "", "§e/nv"], onClick: (p) => openNv(p) });
-  f.set(33, { icon: "textures/smp/crowns/wealth_icon", name: "§6§lCrowns", lore: ["Who holds each crown", "and what it gives", "", "§e/crowns"], onClick: (p) => openCrowns(p) });
-  f.set(34, { icon: "textures/items/map_filled", name: "§d§lDashboard", lore: ["Show / hide / move the", "side panel, leaderboards", "", "§e/dashboard"], onClick: (p) => openDashboard(p) });
+  const I = (id) => getIcon(id) ?? UNKNOWN_ICON;
   const cOff = crownOff(player);
-  f.set(40, {
-    icon: cOff ? "textures/smp/pane_red" : "textures/smp/crowns/owner_icon",
-    name: `§6§l👑 Crown: ${cOff ? "§cOFF" : "§aON"}`,
-    lore: cOff ? ["Your crown is in your bag", "and gives nothing.", "", "§eClick to wear it again"] : ["Take your crown off (it goes", "into your bag, no effects).", "§7Crowns can't be thrown away", "§7or put in a chest.", "", "§eClick to switch off"],
-    onClick: (p) => {
-      toggleCrown(p);
-      openMenu(p);
-    },
+  const ev = eventState();
+  // one row per group, each row centered (like the shop)
+  const rows = [
+    // 💰 MONEY
+    [
+      { icon: I("minecraft:chest"), name: "§a§lShop", lore: ["Buy anything", "", "§e/shop"], onClick: openShop },
+      { icon: I("minecraft:gold_ingot"), name: "§6§lSell", lore: ["Sell your items", "", "§e/sell"], onClick: (p) => openSell(p) },
+      { icon: I("minecraft:bell"), name: "§6§lAuction House", lore: ["Buy and sell with players", "", "§e/ah"], onClick: (p) => openAH(p) },
+      balanceItem(player),
+      { icon: I("minecraft:hopper"), name: "§d§lAuto Sell", lore: ["Items you pick up are", "sold by themselves", "", "§e/autosell"], onClick: (p) => openAutoSell(p) },
+      { icon: I("minecraft:emerald"), name: "§a§lPay a Player", lore: ["Send money", "", "§e/pay <player> <amount>"], onClick: (p) => pickPlayer(p, "§lPay...", (pp, t) => payForm(pp, t)) },
+      { icon: I("minecraft:gold_block"), name: "§e§lTop Balances", lore: ["The richest players", "", "§e/baltop"], onClick: openBaltop },
+    ],
+    // 🌍 TRAVEL
+    [
+      { icon: "textures/items/bed_red", name: "§b§lHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: openHomes },
+      { icon: I("minecraft:compass"), name: "§d§lSpawn", lore: ["Teleport to spawn", "", "§e/spawn"], onClick: goSpawn },
+      { icon: I("minecraft:grass_block"), name: "§a§lRandom Teleport", lore: ["A random safe place", "(surface or cave)", "", "§e/rtp"], onClick: (p) => openRtp(p) },
+      { icon: I("minecraft:ender_pearl"), name: "§5§lTeleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) },
+      { icon: I("minecraft:recovery_compass"), name: "§e§lBack", lore: ["Go back to where you", "died or last teleported", "", "§e/back"], onClick: (p) => goBack(p) },
+      { icon: "textures/items/banner_pattern", name: "§9§lClan", lore: ["Members, home, bank, chat", "", "§e/clan"], onClick: (p) => openClan(p) },
+      {
+        icon: I("minecraft:iron_sword"),
+        name: "§c§lDeath Fight",
+        lore: [ev.phase === "lobby" ? "§aOpen now — click to join!" : ev.phase === "idle" ? "§7No event right now" : "§cRunning", "", "§e/event join"],
+        onClick: (p) => (eventState().phase === "lobby" ? joinEvent(p) : p.sendMessage("§7No Death Fight to join right now.")),
+      },
+    ],
+    // 🎁 REWARDS & TOOLS
+    [
+      { icon: I("minecraft:nether_star"), name: "§6§lDaily Reward", lore: ["Claim every day and keep", "your streak!", "", "§e/daily"], onClick: (p) => openDaily(p) },
+      { icon: I("minecraft:ender_chest"), name: "§b§lKits", lore: ["Free item kits", "", "§e/kit"], onClick: (p) => openKits(p) },
+      { icon: I("minecraft:diamond_pickaxe"), name: "§d§lMining Tools", lore: ["Hammer 3x3, Timber, Vein Miner,", "Chest Sell, Smelter, Magnet", "", "§e/mining"], onClick: (p) => openTools(p) },
+      { icon: "textures/items/potion_bottle_nightVision", name: "§9§lNight Vision", lore: ["See in the dark", "", "§e/nv"], onClick: (p) => openNv(p) },
+      { icon: "textures/smp/crowns/wealth_icon", name: "§6§lCrowns", lore: ["Who holds each crown", "and what it gives", "", "§e/crowns"], onClick: (p) => openCrowns(p) },
+    ],
+    // ⚙ YOU
+    [
+      { icon: I("minecraft:filled_map"), name: "§d§lDashboard", lore: ["Show / hide / move the", "side panel, leaderboards", "", "§e/dashboard"], onClick: (p) => openDashboard(p) },
+      {
+        icon: cOff ? "textures/smp/pane_red" : "textures/smp/crowns/owner_icon",
+        name: `§6§l👑 Crown: ${cOff ? "§cOFF" : "§aON"}`,
+        lore: cOff ? ["Your crown is in your bag", "and gives nothing.", "", "§eClick to wear it again"] : ["Take your crown off (it goes", "into your bag, no effects).", "", "§eClick to switch off"],
+        onClick: (p) => {
+          toggleCrown(p);
+          openMenu(p);
+        },
+      },
+      {
+        icon: I("minecraft:writable_book"),
+        name: "§f§lCommands",
+        lore: ["All the commands of the", "server in the chat", "", "§eClick to see"],
+        onClick: (p) => showCommands(p),
+      },
+    ],
+  ];
+  rows.forEach((row, r) => {
+    const cols = rowCols(row.length);
+    row.forEach((it, i) => f.set(r * 9 + cols[i], it));
   });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
-  f.border("textures/smp/pane_black").show(player);
+  f.show(player);
+}
+
+function showCommands(p) {
+  p.sendMessage([
+    "§6§l✦ Commands ✦",
+    "§e/shop §7buy  §e/sell §7sell  §e/ah §7auction  §e/autosell §7(or /as)",
+    "§e/home §7/§e sethome §7/§e homes  §e/spawn  §e/rtp  §e/tpa <player>  §e/back",
+    "§e/daily §7reward  §e/kit §7kits  §e/mining §7tools  §e/nv §7night vision",
+    "§e/clan  §e/cc <message> §7clan chat  §e/pay <player> <amount>  §e/baltop",
+    "§e/crowns  §e/dashboard  §e/outline  §e/event join",
+  ].join("\n"));
 }
 
 // clean up expired tpa requests
