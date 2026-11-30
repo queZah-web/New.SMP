@@ -23,6 +23,7 @@ import "./generators.js";
 import "./hoppers.js";
 import "./holograms.js";
 import { openDashboard } from "./dashboard.js";
+import { goBack, nvCommand } from "./extras.js";
 import { openAdminCommand } from "./admin.js";
 
 const UI_HINT = "§7Close the chat to open the menu.";
@@ -76,6 +77,10 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
     { optional: [{ type: CustomCommandParamType.Enum, name: "smp:ahaction" }, I("price")] }
   );
   cmd("dashboard", "Dashboard: show/hide, move it, leaderboards", forPlayer(openDashboard, true));
+  cmd("back", "Go back to where you died / last teleported", forPlayer(goBack));
+  cmd("nv", "Night vision (or: /nv on, /nv off)", forPlayer((p, mode) => nvCommand(p, mode), true), {
+    optional: [{ type: CustomCommandParamType.Enum, name: "smp:onoff" }],
+  });
   cmd("board", "Dashboard (same as /dashboard)", forPlayer(openDashboard, true));
   cmd("money", "Show your balance", forPlayer(showMoney));
   cmd("baltop", "Richest players", forPlayer(openBaltop, true));

@@ -17,6 +17,7 @@ import {
 import { ahListings, adminRemoveListing, clearBotListings, slotFor } from "./auction.js";
 import { restockNow } from "./holograms.js";
 import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRule } from "./dashboard.js";
+import { xcfg, nvName } from "./extras.js";
 
 // ======================================================================
 //  /opr — ADMIN PANEL (operators only; the command itself is op-only and
@@ -656,6 +657,12 @@ function openEdit(admin) {
     lore: ["Bots, limits, tax,", "remove listings", "", "§eClick to open"],
     onClick: (p) => ahAdmin(p, 0),
   });
+  f.set(38, {
+    icon: "textures/items/compass_item",
+    name: "§e§l/back & /nv",
+    lore: ["Turn on/off, prices,", "night vision time options", "", "§eClick to edit"],
+    onClick: (p) => editExtras(p),
+  });
   f.set(42, {
     icon: "textures/items/map_filled",
     name: "§d§lDashboard",
@@ -787,6 +794,104 @@ async function editItem(admin, id, goBack) {
   ok(admin, `§e${it.name}§r: buy ${fmt(now.buy)}§r, sell ${fmt(now.sell)}${hide ? " §c(hidden)" : ""}§r${limTxt}`);
   log("ADMIN", admin.name, `edited ${it.name}: buy $${now.buy}, sell $${now.sell}${hide ? ", hidden" : ""}${limTxt}`);
   goBack();
+}
+
+// ---------------------------------------------------------------- /back & /nv
+function editExtras(admin) {
+  if (!guard(admin)) return;
+  const c = xcfg();
+  const f = new ChestForm("§8§lEdit » /back & /nv");
+  f.set(4, { icon: "textures/items/compass_item", name: "§e§l/back", lore: [c.backOn ? "§aOn" : "§cOff", `Price: ${c.backPrice > 0 ? fmt(c.backPrice) : "§aFree"}`, `Cooldown: §f${c.backCooldown}s`, `After teleports too: ${c.backTeleports ? "§aYes" : "§cNo (deaths only)"}`] });
+  f.set(13, {
+    icon: c.backOn ? "textures/smp/pane_lime" : "textures/smp/pane_red",
+    name: "§e§lEdit /back",
+    lore: ["On/off, price, cooldown", "", "§eClick to edit"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("/back")
+        .toggle("/back is on", { defaultValue: c.backOn })
+        .textField("Price (0 = free)", "0", { defaultValue: String(c.backPrice) })
+        .slider("Cooldown (seconds)", 0, 600, { valueStep: 5, defaultValue: c.backCooldown })
+        .toggle("Also works after /home, /spawn, /tpa (not only deaths)", { defaultValue: c.backTeleports }));
+      if (res && !res.canceled) {
+        const [on, price, cd, tps] = res.formValues;
+        const pr = Math.floor(Number(price));
+        if (!(pr >= 0)) fail(p, "Enter a valid price.");
+        else {
+          saveSettings({ ...getSettings(), backOn: !!on, backPrice: pr, backCooldown: Number(cd), backTeleports: !!tps });
+          ok(p, "/back saved.");
+          log("ADMIN", p.name, `/back: ${on ? "on" : "off"}, $${pr}, ${cd}s`);
+        }
+      }
+      editExtras(p);
+    },
+  });
+  // night vision options
+  f.set(22, { icon: "textures/items/potion_bottle_nightVision", name: "§9§l/nv", lore: [c.nvOn ? "§aOn" : "§cOff", `${c.nvOptions.length} time options`] });
+  f.set(31, {
+    icon: c.nvOn ? "textures/smp/pane_lime" : "textures/smp/pane_red",
+    name: c.nvOn ? "§a§l/nv: ON" : "§c§l/nv: OFF",
+    lore: ["§eClick to switch"],
+    onClick: (p) => {
+      saveSettings({ ...getSettings(), nvOn: !c.nvOn });
+      log("ADMIN", p.name, `/nv ${!c.nvOn ? "on" : "off"}`);
+      editExtras(p);
+    },
+  });
+  const opts = c.nvOptions;
+  opts.slice(0, 7).forEach((o, i) => {
+    f.set(37 + i, {
+      icon: o.min === 0 ? "textures/items/nether_star" : icon("minecraft:clock"),
+      name: `§b${nvName(o.min)}`,
+      lore: [o.price > 0 ? `Price: ${fmt(o.price)}` : "§aFree", "", "§eClick to edit / remove"],
+      onClick: (p) => editNvOption(p, i),
+    });
+  });
+  if (opts.length < 7) {
+    f.set(37 + opts.length, {
+      icon: "textures/smp/pane_lime",
+      name: "§a§l+ Add option",
+      lore: ["Add a new time button", "§7(e.g. 2 hours for $1,500)"],
+      onClick: (p) => editNvOption(p, -1),
+    });
+  }
+  f.set(45, back(openEdit));
+  f.set(49, close());
+  f.border().show(admin);
+}
+
+const NV_TIMES = [[15, "15 minutes"], [30, "30 minutes"], [60, "1 hour"], [120, "2 hours"], [180, "3 hours"], [360, "6 hours"],
+  [720, "12 hours"], [1440, "24 hours"], [4320, "3 days"], [10080, "7 days"], [0, "Permanent"]];
+async function editNvOption(admin, index) {
+  const c = xcfg();
+  const opts = c.nvOptions.map((o) => ({ ...o }));
+  const cur = opts[index] ?? { min: 60, price: 1000 };
+  const ti = NV_TIMES.findIndex(([m]) => m === cur.min);
+  const form = new ModalFormData().title(index < 0 ? "New night vision option" : `Edit: ${nvName(cur.min)}`)
+    .dropdown("Time", NV_TIMES.map(([, n]) => n), { defaultValueIndex: ti >= 0 ? ti : 2 })
+    .textField("Or exact minutes (empty = use the list)", "", { defaultValue: ti >= 0 ? "" : String(cur.min) })
+    .textField("Price (0 = free)", "1000", { defaultValue: String(cur.price) });
+  if (index >= 0) form.toggle("Remove this option", { defaultValue: false });
+  const res = await showForced(admin, form);
+  if (!res || res.canceled) return editExtras(admin);
+  const [t, exact, price, remove] = res.formValues;
+  if (remove) opts.splice(index, 1);
+  else {
+    const ex = String(exact ?? "").trim();
+    const min = ex !== "" ? Math.floor(Number(ex)) : NV_TIMES[t][0];
+    const pr = Math.floor(Number(price));
+    if (!(min >= 0) || !(pr >= 0)) {
+      fail(admin, "Enter valid numbers.");
+      return editExtras(admin);
+    }
+    const o = { min, price: pr };
+    if (index < 0) opts.push(o);
+    else opts[index] = o;
+    opts.sort((a, b) => (a.min === 0) - (b.min === 0) || a.min - b.min); // permanent last
+  }
+  saveSettings({ ...getSettings(), nvOptions: opts });
+  ok(admin, "Night vision options saved.");
+  log("ADMIN", admin.name, `night vision options: ${opts.map((o) => `${nvName(o.min)} $${o.price}`).join(", ")}`);
+  editExtras(admin);
 }
 
 // ---------------------------------------------------------------- dashboard
