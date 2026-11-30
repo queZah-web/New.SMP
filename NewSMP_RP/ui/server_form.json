@@ -228,7 +228,30 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not (('%.4s' * #form_button_text) = 'c  g'))",
+              "source_property_name": "(('%.1s' * #form_button_text) = 'c')",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "cell_g": {
+          "type": "image",
+          "texture": "textures/smp/cell_green",
+          "size": [
+            18,
+            18
+          ],
+          "layer": 1,
+          "bindings": [
+            {
+              "binding_name": "#form_button_text",
+              "binding_type": "collection",
+              "binding_collection_name": "form_buttons"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(('%.1s' * #form_button_text) = 'g')",
               "target_property_name": "#visible"
             }
           ]
@@ -292,7 +315,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "('§z' + (('%.3s' * #form_button_text) - 'c'))",
+              "source_property_name": "('§z' + ((('%.4s' * #form_button_text) - 'c') - 'g'))",
               "target_property_name": "#stack_size"
             }
           ]
@@ -427,7 +450,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(#form_button_text - ('%.4s' * #form_button_text))",
+              "source_property_name": "(#form_button_text - ('%.5s' * #form_button_text))",
               "target_property_name": "#info"
             }
           ]

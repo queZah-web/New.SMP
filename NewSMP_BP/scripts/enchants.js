@@ -179,7 +179,7 @@ export function openEnchantShop(player, groupId = "armor", goBack) {
       const x = enchList().get(id);
       f.set(LIST_SLOTS[i], {
         icon: getIcon("minecraft:enchanted_book"),
-        amount: x.max,
+        roman: roman(x.max),
         name: `${curse(id) ? "§c" : "§d"}§l${x.name}`,
         lore: [`Levels: §fI${x.max > 1 ? ` - ${roman(x.max)}` : ""}`, ...Array.from({ length: x.max }, (_, k) => `§7${roman(k + 1)}: ${fmt(enchPrice(id, k + 1))}`), "", "§eClick to buy a book"],
         onClick: (p) => openBookLevels(p, id, () => openEnchantShop(p, g.id, goBack)),
@@ -207,7 +207,7 @@ function openBookLevels(player, id, goBack) {
     const price = enchPrice(id, lv);
     f.set(start + lv - 1, {
       icon: getIcon("minecraft:enchanted_book"),
-      amount: lv,
+      roman: roman(lv),
       name: `§d§l${x.name} ${roman(lv)}`,
       lore: [`Price: ${fmt(price)}`, getMoney(player) >= price ? "§eClick to buy" : "§cNot enough money"],
       onClick: (p) => {
@@ -276,7 +276,8 @@ function builder(player, { title, base, have, sel, extraCost, buyName, buyLore, 
     const nextLv = cur >= x.max ? min : cur + 1; // cycle: next level → ... → max → back to start
     f.set(slots[i], {
       icon: getIcon("minecraft:enchanted_book"),
-      amount: Math.max(1, cur),
+      roman: cur > 0 ? roman(cur) : undefined,
+      green: cur > min, // picked by you
       name: `${cur > 0 ? "§a" : curse(x.id) ? "§c" : "§d"}§l${x.name}${cur > 0 ? ` ${roman(cur)}` : ""}`,
       lore: [
         cur > min ? `§aSelected: ${roman(cur)}  §7(+${fmt(enchPrice(x.id, cur) - enchPrice(x.id, min))}§7)` : min > 0 ? `§7Has: ${roman(min)}` : "§7Not selected",
@@ -422,7 +423,7 @@ export function openEnchantAdmin(admin, goBack, groupId = "armor") {
     const off = c.enchOff.includes(id);
     f.set(LIST_SLOTS[i], {
       icon: off ? ICON.close : getIcon("minecraft:enchanted_book"),
-      amount: x.max,
+      roman: roman(x.max),
       name: `${off ? "§c" : "§d"}§l${x.name}${off ? " §c(hidden)" : ""}`,
       lore: [`Level I: ${fmt(enchPrice(id, 1))}${c.enchPrices[id] !== undefined ? " §e(edited)" : ""}`, `Max (${roman(x.max)}): ${fmt(enchPrice(id, x.max))}`, `§7Default level I: $${x.defBase}`, "", "§eClick to edit"],
       onClick: async (p) => {

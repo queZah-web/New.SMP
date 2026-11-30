@@ -15,25 +15,30 @@ for name, rgb in COLORS:
     # opaque colour; "ignore_lighting" in the render controller keeps it bright in caves
     Image.new("RGBA", (4, 4), rgb + (255,)).save(os.path.join(RP, "textures", "smp", "outline", f"{name}.png"))
 
-T = 0.3    # line thickness (pixels, 16 = one block)
-E = 0.04   # gap between the block and the line
-# every edge sits completely OUTSIDE the block (never inside a face), so lines
-# never flicker against the block or against the frame of the block next to it
-LO = (-8 - E - T, -8 - E)            # low side (x or z)
-HI = (8 + E, 8 + E + T)              # high side
-YLO = (-E - T, -E)
-YHI = (16 + E, 16 + E + T)
-FULL_XZ = (-8 - E - T, 8 + E + T)
-FULL_Y = (-E - T, 16 + E + T)
+T = 0.34   # line width (pixels, 16 = one block)
+E = 0.12   # lines float this far in front of each face (no flicker with the block)
+D = 0.02   # line depth
+# The lines are drawn ON each face of the block (inside its square), just in front
+# of it. So they show even when the blocks around are solid (tunnel walls), and the
+# frames of two blocks next to each other never overlap.
 cubes = []
 def box(x, y, z):
     cubes.append({"origin": [round(x[0], 4), round(y[0], 4), round(z[0], 4)],
                   "size": [round(x[1] - x[0], 4), round(y[1] - y[0], 4), round(z[1] - z[0], 4)], "uv": [0, 0]})
-for y in (YLO, YHI):
-    for z in (LO, HI): box(FULL_XZ, y, z)     # edges along x
-    for x in (LO, HI): box(x, y, FULL_XZ)     # edges along z
-for x in (LO, HI):
-    for z in (LO, HI): box(x, FULL_Y, z)      # standing edges
+def face_lines(axis, side):
+    """4 border lines on one face. axis: 0 x, 1 y, 2 z; side: -1 low face, +1 high face"""
+    lo = [-8, 0, -8]; hi = [8, 16, 8]
+    n = (lo[axis] - E - D, lo[axis] - E) if side < 0 else (hi[axis] + E, hi[axis] + E + D)
+    u, v = [a for a in (0, 1, 2) if a != axis]
+    strips = [((lo[u], lo[u] + T), (lo[v], hi[v])), ((hi[u] - T, hi[u]), (lo[v], hi[v])),
+              ((lo[u] + T, hi[u] - T), (lo[v], lo[v] + T)), ((lo[u] + T, hi[u] - T), (hi[v] - T, hi[v]))]
+    for su, sv in strips:
+        r = [None, None, None]
+        r[axis], r[u], r[v] = n, su, sv
+        box(r[0], r[1], r[2])
+for axis in (0, 1, 2):
+    for side in (-1, 1):
+        face_lines(axis, side)
 geo = {"format_version": "1.12.0", "minecraft:geometry": [{
     "description": {"identifier": "geometry.smp_outline", "texture_width": 4, "texture_height": 4,
                     "visible_bounds_width": 2, "visible_bounds_height": 2, "visible_bounds_offset": [0, 0.5, 0]},

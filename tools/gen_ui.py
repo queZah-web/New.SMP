@@ -100,7 +100,11 @@ ui = {
             # cell is hidden for the gap row (text starts with "g")
             {"cell": {"type": "image", "texture": "textures/ui/cell_image", "size": [S, S], "layer": 1, "bindings": [
                 coll("#form_button_text"),
-                view("(not (('%.4s' * #form_button_text) = 'c  g'))", "#visible")]}},
+                view("(('%.1s' * #form_button_text) = 'c')", "#visible")]}},
+            # green slot = something you picked (e.g. an enchantment you added)
+            {"cell_g": {"type": "image", "texture": "textures/smp/cell_green", "size": [S, S], "layer": 1, "bindings": [
+                coll("#form_button_text"),
+                view("(('%.1s' * #form_button_text) = 'g')", "#visible")]}},
             {"icon": {"type": "image", "size": [16, 16], "layer": 2, "bindings": [
                 coll("#form_button_texture", "#texture"),
                 coll("#form_button_texture_file_system", "#texture_file_system"),
@@ -109,7 +113,7 @@ ui = {
                        "size": ["default", "default"], "color": [1, 1, 1], "shadow": True, "layer": 6, "text": "#stack_size",
                        # '§z' keeps the value a string: a label shows nothing when the binding is a plain number
                        "bindings": [coll("#form_button_text"),
-                                    view("('§z' + (('%.3s' * #form_button_text) - 'c'))", "#stack_size")]}},
+                                    view("('§z' + ((('%.4s' * #form_button_text) - 'c') - 'g'))", "#stack_size")]}},
             {"click": {
                 "type": "button", "size": [S, S], "layer": 5,
                 "$pressed_button_name": "button.form_button_click",
@@ -137,7 +141,7 @@ ui = {
             "type": "label", "anchor_from": "center", "anchor_to": "center",
             "text": "#info", "shadow": True, "layer": 1, "localize": False, "color": [1, 1, 1],
             "bindings": [coll("#form_button_text"),
-                         view("(#form_button_text - ('%.4s' * #form_button_text))", "#info")]}}],
+                         view("(#form_button_text - ('%.5s' * #form_button_text))", "#info")]}}],
     },
 }
 
@@ -160,6 +164,12 @@ for name, rgb in {"gray": (90, 90, 90), "black": (35, 35, 35), "lime": (110, 190
                   "red": (190, 40, 40), "yellow": (230, 190, 40), "purple": (130, 50, 190), "cyan": (40, 160, 170),
                   "blue": (50, 80, 200), "magenta": (190, 60, 170)}.items():
     pane(name, rgb)
+# green slot
+g = Image.new("RGBA", (18, 18), (0, 0, 0, 0)); d = ImageDraw.Draw(g)
+d.rectangle([0, 0, 17, 17], fill=(60, 150, 50, 255))
+d.line([0, 0, 17, 0], fill=(30, 80, 25, 255)); d.line([0, 0, 0, 17], fill=(30, 80, 25, 255))
+d.line([1, 17, 17, 17], fill=(150, 230, 120, 255)); d.line([17, 1, 17, 17], fill=(150, 230, 120, 255))
+g.save(os.path.join(ROOT, "textures", "smp", "cell_green.png"))
 # white hover highlight like Java
 Image.new("RGBA", (16, 16), (255, 255, 255, 120)).save(os.path.join(ROOT, "textures", "smp", "highlight.png"))
 print("ok, chest size", BG_W, "x", BG_H)

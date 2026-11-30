@@ -384,6 +384,25 @@ function hammerTargets(dim, at, face, tool, view) {
   return targets;
 }
 
+// the hammer's drops come out of the block you broke (not from all 9 places)
+const gather = []; // { dim, c: centre, keys: Set, until }
+world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+  if (!gather.length || entity.typeId !== "minecraft:item") return;
+  const now = Date.now();
+  while (gather.length && gather[0].until < now) gather.shift();
+  try {
+    const l = entity.location, d = entity.dimension.id;
+    const k = `${Math.floor(l.x)},${Math.floor(l.y)},${Math.floor(l.z)}`;
+    const g = gather.find((x) => x.dim === d && x.keys.has(k));
+    if (!g) return;
+    entity.teleport({ x: g.c.x + (Math.random() - 0.5) * 0.4, y: g.c.y, z: g.c.z + (Math.random() - 0.5) * 0.4 });
+    try {
+      entity.clearVelocity();
+      entity.applyImpulse({ x: (Math.random() - 0.5) * 0.16, y: 0.12, z: (Math.random() - 0.5) * 0.16 });
+    } catch {}
+  } catch {}
+});
+
 function hammer(player, block, tool) {
   const dim = block.dimension, at = block.location;
   const face = faceOf(player, at);
@@ -391,6 +410,8 @@ function hammer(player, block, tool) {
   const silk = enchLevel(it, "silk_touch") > 0;
   const fortune = enchLevel(it, "fortune");
   const targets = hammerTargets(dim, at, face, tool, player.getViewDirection());
+  gather.push({ dim: dim.id, c: { x: at.x + 0.5, y: at.y + 0.4, z: at.z + 0.5 }, until: Date.now() + 300,
+    keys: new Set(targets.map((b) => `${b.location.x},${b.location.y},${b.location.z}`)) });
   if (!targets.length) return;
   const n = useTool(player, targets.length);
   const counts = new Map();
