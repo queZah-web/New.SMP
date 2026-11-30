@@ -32,7 +32,7 @@ import { openAdminCommand } from "./admin.js";
 import "./combat.js";
 import "./iteminfo.js";
 import { openDaily, openKits } from "./rewards.js";
-import { openTools, toolCommand } from "./tools.js";
+import { openTools, toolCommand, cycleOutline } from "./tools.js";
 import { openRtp, startRtp } from "./rtp.js";
 import { openClan, clanChat } from "./clans.js";
 
@@ -131,6 +131,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("veinminer", "Switch Vein Miner on / off", forPlayer((p) => toolCommand(p, "vein"), true));
   cmd("hammer", "Switch the 3x3 Hammer on / off", forPlayer((p) => toolCommand(p, "hammer"), true));
   cmd("magnet", "Switch the Magnet on / off", forPlayer((p) => toolCommand(p, "magnet"), true));
+  cmd("outline", "Change the block outline colour (or turn it off)", forPlayer((p) => cycleOutline(p)));
   // "/auto sell" (some keyboards put a space in /autosell) and /as
   cmd("auto", "Auto sell (/auto sell, /auto on, /auto off)", forPlayer((p, w) => autoSellCommand(p, w === "on" || w === "off" ? w : undefined), true), {
     optional: [{ type: CustomCommandParamType.Enum, name: "smp:autoword" }],

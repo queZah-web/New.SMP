@@ -1,0 +1,31 @@
+{
+ "format_version": "1.8.0",
+ "render_controllers": {
+  "controller.render.smp_outline": {
+   "arrays": {
+    "textures": {
+     "Array.colors": [
+      "Texture.white",
+      "Texture.aqua",
+      "Texture.lime",
+      "Texture.yellow",
+      "Texture.orange",
+      "Texture.red",
+      "Texture.pink",
+      "Texture.purple"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.colors[q.property('smp:color')]"
+   ],
+   "ignore_lighting": true
+  }
+ }
+}

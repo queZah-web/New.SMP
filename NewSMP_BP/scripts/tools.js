@@ -78,6 +78,16 @@ export function openTools(player) {
       },
     });
   });
+  const o = outlinePref(player);
+  f.set(40, {
+    icon: o.on ? `textures/smp/pane_${["gray", "cyan", "lime", "yellow", "orange", "red", "magenta", "purple"][o.color] ?? "cyan"}` : "textures/smp/pane_black",
+    name: o.on ? `§f§lOutline: ${OUTLINE_COLORS[o.color][1]}§l${OUTLINE_COLORS[o.color][0]}` : "§f§lOutline: §c§lOFF",
+    lore: ["A frame around every block", "that will break (3x3, vein,", "tree) before you break it.", "", "§eClick to change the colour", "§7(after the last colour: off)"],
+    onClick: (p) => {
+      cycleOutline(p);
+      openTools(p);
+    },
+  });
   f.set(45, balanceItem(player));
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
@@ -185,21 +195,23 @@ const add = (m, id, n) => n > 0 && m.set(id, (m.get(id) ?? 0) + n);
 const isLog = (id) => /_(log|stem)$/.test(id) && !id.includes("stripped") && !id.includes("mushroom");
 const isLeaf = (id) => /_leaves$|^minecraft:(azalea_leaves|azalea_leaves_flowered|nether_wart_block|warped_wart_block|shroomlight)$/.test(id);
 
-function timber(player, block, logId) {
-  const dim = block.dimension, at = block.location;
-  const logs = flood(dim, at, (b) => b.typeId === logId, tcfg().tMax, N26);
-  if (!logs.length) return;
-  // only real trees: there must be leaves touching the logs (player builds are left alone)
-  let leafy = false;
-  for (const b of logs) {
+/** the logs of a real tree connected to `at` (not `at` itself); [] for player builds (no leaves) */
+function treeLogs(dim, at, logId, max) {
+  const logs = flood(dim, at, (b) => b.typeId === logId, max, N26);
+  for (const b of logs)
     for (const [dx, dy, dz] of N6) {
       try {
-        if (isLeaf(dim.getBlock({ x: b.location.x + dx, y: b.location.y + dy, z: b.location.z + dz })?.typeId ?? "")) { leafy = true; break; }
+        if (isLeaf(dim.getBlock({ x: b.location.x + dx, y: b.location.y + dy, z: b.location.z + dz })?.typeId ?? "")) return logs;
       } catch {}
     }
-    if (leafy) break;
-  }
-  if (!leafy) return;
+  return [];
+}
+
+function timber(player, block, logId) {
+  const dim = block.dimension, at = block.location;
+  // only real trees: there must be leaves touching the logs (player builds are left alone)
+  const logs = treeLogs(dim, at, logId, tcfg().tMax);
+  if (!logs.length) return;
   const n = useTool(player, logs.length);
   const counts = new Map();
   for (const b of logs.slice(0, n)) {
@@ -329,39 +341,41 @@ function faceOf(player, at) {
   return Math.abs(v.x) > Math.abs(v.z) ? "East" : "North";
 }
 
+/** the blocks (not the centre) the hammer breaks around `at`, flat against the face that was hit */
+function hammerTargets(dim, at, face, tool) {
+  const tier = TIER[tool.replace("minecraft:", "").split("_")[0]] ?? 1;
+  const targets = [];
+  for (let a = -1; a <= 1; a++)
+    for (let c = -1; c <= 1; c++) {
+      if (!a && !c) continue;
+      // floor / ceiling: 3 wide x 3 deep — wall along x: 3 wide x 3 high — wall along z
+      const [dx, dy, dz] = face === "Up" || face === "Down" ? [a, 0, c] : face === "North" || face === "South" ? [a, c, 0] : [0, c, a];
+      let b;
+      try {
+        b = dim.getBlock({ x: at.x + dx, y: at.y + dy, z: at.z + dz });
+      } catch {}
+      if (!b || b.isAir || b.isLiquid) continue;
+      const id = b.typeId;
+      let tags = [];
+      try {
+        tags = b.getTags();
+      } catch {}
+      if (!pickMineable(id, tags) || needTier(id) > tier) continue;
+      try {
+        if (b.getComponent("minecraft:inventory")) continue; // never break containers
+      } catch {}
+      targets.push(b);
+    }
+  return targets;
+}
+
 function hammer(player, block, tool) {
   const dim = block.dimension, at = block.location;
   const face = faceOf(player, at);
-  const tier = TIER[tool.replace("minecraft:", "").split("_")[0]] ?? 1;
-  const offs = [];
-  for (let a = -1; a <= 1; a++)
-    for (let b = -1; b <= 1; b++) {
-      if (!a && !b) continue;
-      if (face === "Up" || face === "Down") offs.push([a, 0, b]); // floor / ceiling: 3 wide x 3 deep
-      else if (face === "North" || face === "South") offs.push([a, b, 0]); // wall along x: 3 wide x 3 high
-      else offs.push([0, b, a]); // wall along z
-    }
   const { it } = handTool(player);
   const silk = enchLevel(it, "silk_touch") > 0;
   const fortune = enchLevel(it, "fortune");
-  const targets = [];
-  for (const [dx, dy, dz] of offs) {
-    let b;
-    try {
-      b = dim.getBlock({ x: at.x + dx, y: at.y + dy, z: at.z + dz });
-    } catch {}
-    if (!b || b.isAir || b.isLiquid) continue;
-    const id = b.typeId;
-    let tags = [];
-    try {
-      tags = b.getTags();
-    } catch {}
-    if (!pickMineable(id, tags) || needTier(id) > tier) continue;
-    try {
-      if (b.getComponent("minecraft:inventory")) continue; // never break containers
-    } catch {}
-    targets.push(b);
-  }
+  const targets = hammerTargets(dim, at, face, tool);
   if (!targets.length) return;
   const n = useTool(player, targets.length);
   const counts = new Map();
@@ -508,3 +522,134 @@ export function openToolsAdmin(admin, goBack) {
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.border(GLASS_DARK).show(admin);
 }
+
+// ---------------------------------------------------------------- block outline (preview)
+// Before you break anything you see a coloured frame around every block that
+// will break: the Hammer's 3x3 (flat against the side you look at), the whole
+// ore vein (sneak + pickaxe) or the whole tree (sneak + axe). It follows what
+// you look at and disappears when you look away or change tool.
+// Each player picks the colour (or turns it off) in /mining.
+export const OUTLINE_COLORS = [["White", "§f"], ["Aqua", "§b"], ["Lime", "§a"], ["Yellow", "§e"], ["Orange", "§6"], ["Red", "§c"], ["Pink", "§d"], ["Purple", "§5"]];
+export function outlinePref(p) {
+  try {
+    return { on: true, color: 1, ...JSON.parse(p.getDynamicProperty("smp:outline") ?? "{}") };
+  } catch {
+    return { on: true, color: 1 };
+  }
+}
+/** next colour → ... → off → first colour */
+export function cycleOutline(p) {
+  const o = outlinePref(p);
+  if (!o.on) Object.assign(o, { on: true, color: 0 });
+  else if (o.color >= OUTLINE_COLORS.length - 1) o.on = false;
+  else o.color++;
+  p.setDynamicProperty("smp:outline", JSON.stringify(o));
+  ok(p, o.on ? `Outline colour: ${OUTLINE_COLORS[o.color][1]}§l${OUTLINE_COLORS[o.color][0]}` : "Outline: §cOFF");
+}
+
+const frames = new Map(); // playerId -> { ents: Entity[], key, t }
+function clearFrames(id) {
+  const f = frames.get(id);
+  if (!f) return;
+  for (const e of f.ents) {
+    try {
+      e.remove();
+    } catch {}
+  }
+  frames.delete(id);
+}
+function showFrames(p, blocks, color, key) {
+  let f = frames.get(p.id);
+  if (!f) frames.set(p.id, (f = { ents: [], key: "", t: 0 }));
+  f.key = key;
+  f.t = Date.now();
+  f.ents = f.ents.filter((e) => e.isValid);
+  const dim = p.dimension;
+  blocks.forEach((b, i) => {
+    const loc = { x: b.location.x + 0.5, y: b.location.y, z: b.location.z + 0.5 };
+    let e = f.ents[i];
+    try {
+      if (e && e.dimension.id === dim.id) e.teleport(loc);
+      else {
+        if (e) e.remove();
+        e = f.ents[i] = dim.spawnEntity("smp:outline", loc);
+        e.c = -1;
+      }
+      if (e.c !== color) {
+        e.setProperty("smp:color", color);
+        e.c = color;
+      }
+    } catch {}
+  });
+  for (const e of f.ents.splice(blocks.length)) {
+    try {
+      e.remove();
+    } catch {}
+  }
+}
+
+const MAX_PREVIEW = 48;
+function previewFor(p) {
+  const pref = outlinePref(p);
+  if (!pref.on || inEvent(p) || p.getGameMode() === GameMode.Spectator) return null;
+  const tool = handTool(p).it?.typeId ?? "";
+  const pick = tool.endsWith("_pickaxe"), axe = tool.endsWith("_axe");
+  if (!pick && !axe) return null;
+  const c = tcfg();
+  const hit = p.getBlockFromViewDirection({ maxDistance: 6 });
+  if (!hit?.block) return null;
+  const b = hit.block, id = b.typeId, at = b.location, dim = b.dimension;
+  const where = `${dim.id}|${at.x},${at.y},${at.z}`;
+  if (pick && p.isSneaking && c.tVeinOn && isOn(p, "vein") && oreFamily(id)) {
+    const fam = oreFamily(id);
+    return { key: `v|${where}`, blocks: () => [b, ...flood(dim, at, (x) => oreFamily(x.typeId) === fam, Math.min(MAX_PREVIEW - 1, 63), N26)] };
+  }
+  if (axe && p.isSneaking && c.tTimberOn && isOn(p, "timber") && isLog(id)) {
+    return { key: `t|${where}`, blocks: () => {
+      const logs = treeLogs(dim, at, id, MAX_PREVIEW - 1);
+      return logs.length ? [b, ...logs] : [];
+    } };
+  }
+  if (pick && c.tHammerOn && isOn(p, "hammer")) {
+    let tags = [];
+    try {
+      tags = b.getTags();
+    } catch {}
+    if (!pickMineable(id, tags)) return null;
+    const face = String(hit.face);
+    return { key: `h|${where}|${face}`, blocks: () => [b, ...hammerTargets(dim, at, face, tool)] };
+  }
+  return null;
+}
+
+system.runInterval(() => {
+  const now = Date.now();
+  for (const p of world.getAllPlayers()) {
+    try {
+      const pv = previewFor(p);
+      if (!pv) {
+        clearFrames(p.id);
+        continue;
+      }
+      const f = frames.get(p.id);
+      // same target: only refresh now and then (a block next to it may have changed)
+      if (f && f.key === pv.key && now - f.t < 700) continue;
+      const blocks = pv.blocks();
+      if (!blocks.length) {
+        clearFrames(p.id);
+        continue;
+      }
+      showFrames(p, blocks.slice(0, MAX_PREVIEW), outlinePref(p).color, pv.key);
+    } catch {
+      clearFrames(p.id);
+    }
+  }
+}, 2);
+
+world.afterEvents.playerLeave.subscribe(({ playerId }) => clearFrames(playerId));
+// frames are never saved: any left in the world (server stopped while showing) are removed when loaded
+world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
+  try {
+    if (entity.typeId === "smp:outline" && cause === "Loaded") entity.remove();
+  } catch {}
+});

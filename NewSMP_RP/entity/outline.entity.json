@@ -1,0 +1,27 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "smp:outline",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "white": "textures/smp/outline/white",
+    "aqua": "textures/smp/outline/aqua",
+    "lime": "textures/smp/outline/lime",
+    "yellow": "textures/smp/outline/yellow",
+    "orange": "textures/smp/outline/orange",
+    "red": "textures/smp/outline/red",
+    "pink": "textures/smp/outline/pink",
+    "purple": "textures/smp/outline/purple"
+   },
+   "geometry": {
+    "default": "geometry.smp_outline"
+   },
+   "render_controllers": [
+    "controller.render.smp_outline"
+   ]
+  }
+ }
+}
