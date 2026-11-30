@@ -117,6 +117,19 @@ def crown_cubes(style):
                   cube([sx + 0.4, sy + 1.6, sz - 0.05], [0.8, 0.8, 0.1], "eye"), cube([sx + 1.8, sy + 1.6, sz - 0.05], [0.8, 0.8, 0.1], "eye")]
     return cubes
 
+# worn crown: 75% size, sitting on top of the head / helmet (helmet top is y=33)
+SCALE, BASE_Y, NEW_Y = 0.75, 32.4, 33.0
+def small(cubes):
+    out = []
+    for c in cubes:
+        c = json.loads(json.dumps(c))
+        o, sz = c["origin"], c["size"]
+        c["origin"] = [round(o[0] * SCALE, 3), round(NEW_Y + (o[1] - BASE_Y) * SCALE, 3), round(o[2] * SCALE, 3)]
+        c["size"] = [round(v * SCALE, 3) for v in sz]
+        if "inflate" in c: c["inflate"] = round(c["inflate"] * SCALE, 3)
+        out.append(c)
+    return out
+
 # ------------------------------------------------------------------ files
 rc = {"format_version": "1.8.0", "render_controllers": {"controller.render.smp_crown": {
     "geometry": "Geometry.default", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"]}}}
@@ -132,18 +145,19 @@ for c in CROWNS:
     tex, cols = make_texture(c)
     tex.save(os.path.join(RP, "textures", "smp", "crowns", f"{k}.png"))
     cubes = crown_cubes(c["style"])
+    geo_cubes = small(cubes)
     geo = {"format_version": "1.16.0", "minecraft:geometry": [{
         "description": {"identifier": f"geometry.smp_crown_{k}", "texture_width": 32, "texture_height": 32,
                         "visible_bounds_width": 3, "visible_bounds_height": 4, "visible_bounds_offset": [0, 2, 0]},
-        "bones": [{"name": "smp_crown", "binding": "q.item_slot_to_bone_name('head')", "pivot": [0, 24, 0], "cubes": cubes}]}]}
+        "bones": [{"name": "smp_crown", "binding": "q.item_slot_to_bone_name('head')", "pivot": [0, 24, 0], "cubes": geo_cubes}]}]}
     json.dump(geo, open(os.path.join(RP, "models", "entity", f"crown_{k}.geo.json"), "w"), indent=1)
     att = {"format_version": "1.10.0", "minecraft:attachable": {"description": {
         "identifier": f"smp:crown_{k}",
         "materials": {"default": "entity_alphatest"},
         "textures": {"default": f"textures/smp/crowns/{k}"},
         "geometry": {"default": f"geometry.smp_crown_{k}"},
-        # on the head when in the off-hand or helmet slot; hidden in first person and in the main hand
-        "render_controllers": [{"controller.render.smp_crown": "c.item_slot != 'main_hand' && !c.is_first_person"}]}}}
+        # shown on top of the head (above the helmet) while held in the off-hand
+        "render_controllers": [{"controller.render.smp_crown": "c.item_slot == 'off_hand' && !c.is_first_person"}]}}}
     json.dump(att, open(os.path.join(RP, "attachables", f"crown_{k}.json"), "w"), indent=1)
     item = {"format_version": "1.21.60", "minecraft:item": {
         "description": {"identifier": f"smp:crown_{k}", "menu_category": {"category": "equipment"}},
@@ -152,7 +166,6 @@ for c in CROWNS:
             "minecraft:display_name": {"value": c["name"]},
             "minecraft:max_stack_size": 1,
             "minecraft:allow_off_hand": True,
-            "minecraft:wearable": {"slot": "slot.armor.head", "protection": 0},
             "minecraft:glint": True,
             "minecraft:tags": {"tags": ["smp:crown"]},
         }}}

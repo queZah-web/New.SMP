@@ -38,6 +38,7 @@ def row(first_index, y):
         "collection_name": "form_buttons",
         "controls": [{f"s{i}@server_form.smp_slot": {
             "collection_index": first_index + i,
+            "$slot_index": first_index + i,
             "$tip_offset": [9 * S - i * S + PAD_X + 4, -(PAD_TOP + y)]}} for i in range(9)],
     }
 
@@ -136,14 +137,18 @@ ui = {
     "smp_highlight": {"type": "image", "texture": "textures/smp/highlight", "size": [16, 16], "layer": 3},
     # item info panel (name + lore), fixed at the right side of the chest
     "smp_hover_text": {
+        # explicit collection_index: controls inside a button's hover/pressed state
+        # don't reliably find the slot's index on their own
         "type": "image", "texture": "textures/smp/board_bg", "layer": 60,
+        "collection_index": "$slot_index",
         "anchor_from": "top_left", "anchor_to": "top_left", "offset": "$tip_offset",
         "size": [INFO_W, "100%c + 8px"],
         "bindings": [coll("#form_button_text"), DETAILS,
-                     view("(not ((#form_button_text - ('%.3s' * #form_button_text)) = ''))", "#visible")],
+                     view("(not ((#form_button_text - '~') = #form_button_text))", "#visible")],
         "controls": [{"info": {
             "type": "label", "anchor_from": "top_left", "anchor_to": "top_left", "offset": [4, 4],
             "size": [INFO_W - 8, "default"], "text": "#info", "shadow": True, "layer": 1, "localize": False,
+            "collection_index": "$slot_index",
             "bindings": [coll("#form_button_text"), DETAILS,
                          view("(#form_button_text - ('%.3s' * #form_button_text))", "#info")]}}],
     },

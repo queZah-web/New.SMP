@@ -262,3 +262,19 @@ export function setHolder(key, name) {
   saveHolders(h);
   world.sendMessage(`§6§l👑 ${name}§r§6 was given the ${CROWN_ITEMS[key].name}§r§6 by an admin!`);
 }
+
+// crowns are worn in the OFF-HAND only (they show above the helmet). A crown
+// left in the helmet slot from an older version is moved back.
+system.runInterval(() => {
+  for (const p of world.getAllPlayers()) {
+    try {
+      const eq = p.getComponent("minecraft:equippable");
+      const it = eq?.getEquipment("Head");
+      if (!it || !keyOfItem(it.typeId)) continue;
+      eq.setEquipment("Head", undefined);
+      if (!eq.getEquipment("Offhand")) eq.setEquipment("Offhand", it);
+      else giveCrown(p, keyOfItem(it.typeId));
+      p.sendMessage("§e👑 Crowns go in your §loff-hand§r§e — they show on top of your helmet.");
+    } catch {}
+  }
+}, 40);

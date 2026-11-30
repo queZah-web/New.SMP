@@ -31,7 +31,7 @@ line.save(os.path.join(T, "board_line.png"))
 
 MARK = "§s§b"
 POS = {  # marker digit: (anchor, offset)
-    "1": ("right_middle", [-3, -10]),
+    "1": ("right_middle", [-3, -35]),
     "2": ("left_middle", [3, -10]),
     "3": ("top_right", [-3, 3]),
     "4": ("top_left", [3, 30]),
@@ -45,12 +45,13 @@ def view(src, target):
 
 # panel widths: the script measures the text and picks the smallest width
 # that fits, and adds its letter to the marker (§s§b§<pos>§<w>)
-WIDTHS = {ch: 70 + 20 * i for i, ch in enumerate("ghijklmnopqr")}  # 70 .. 290 px
+WIDTHS = {ch: 40 + 10 * i for i, ch in enumerate("ghijklmnopqrstuv")}  # 40 .. 190 px
+HEAD_SCALE, BODY_SCALE = 0.75, 0.6  # smaller text so the panel takes little space
 
 def board(marker, anchor, offset, w):
     return {
         "type": "image", "texture": "textures/smp/board_bg", "anchor_from": anchor, "anchor_to": anchor,
-        "offset": offset, "size": [w + 12, "100%c + 10px"], "layer": 40,
+        "offset": offset, "size": [w + 6, "100%c + 5px"], "layer": 40,
         "bindings": [glob("#hud_title_text_string"),
                      view(f"(not ((#hud_title_text_string - '{marker}') = #hud_title_text_string))", "#visible")],
         "controls": [{"content": {
@@ -60,14 +61,15 @@ def board(marker, anchor, offset, w):
                 {"header_panel": {"type": "panel", "size": [w, "100%c"], "controls": [{"header": {
                     "type": "label", "anchor_from": "center", "anchor_to": "center", "size": [w, "default"],
                     "text": "#text", "shadow": True, "text_alignment": "center", "layer": 2, "localize": False,
+                    "font_scale_factor": HEAD_SCALE,
                     "bindings": [glob("#hud_title_text_string"),
                                  view(f"(#hud_title_text_string - '{marker}')", "#text")]}}]}},
-                {"gap1": {"type": "panel", "size": [w, 3]}},
+                {"gap1": {"type": "panel", "size": [w, 1]}},
                 {"line": {"type": "image", "texture": "textures/smp/board_line", "size": [w, 1], "layer": 2}},
-                {"gap2": {"type": "panel", "size": [w, 3]}},
+                {"gap2": {"type": "panel", "size": [w, 2]}},
                 {"body": {
                     "type": "label", "size": [w, "default"], "text": "#text", "shadow": True,
-                    "layer": 2, "localize": False,
+                    "layer": 2, "localize": False, "font_scale_factor": BODY_SCALE,
                     "bindings": [{"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#text",
                                   "binding_type": "global"}]}},
             ]}}],

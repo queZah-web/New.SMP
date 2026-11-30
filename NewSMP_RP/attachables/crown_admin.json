@@ -14,7 +14,7 @@
    },
    "render_controllers": [
     {
-     "controller.render.smp_crown": "c.item_slot != 'main_hand' && !c.is_first_person"
+     "controller.render.smp_crown": "c.item_slot == 'off_hand' && !c.is_first_person"
     }
    ]
   }

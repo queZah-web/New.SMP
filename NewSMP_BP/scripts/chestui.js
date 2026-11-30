@@ -126,11 +126,13 @@ export class ChestForm {
   }
 }
 
-// Button text read by the resource pack: 2 chars stack count + "~" + tooltip text
+// Button text read by the resource pack: 2 chars stack count + "~" + info text.
+// Slots without info use "#" instead of "~" (the pack hides the info panel then).
 function encode(s) {
-  if (!s) return "  ~";
+  if (!s) return "  #";
   const amount = s.amount && s.amount > 1 ? String(Math.min(s.amount, 99)).padStart(2, " ") : "  ";
-  let text = s.name ?? "";
-  if (s.lore && s.lore.length) text += "\n" + s.lore.map((l) => "§r§7" + l).join("\n");
+  if (!s.name && !(s.lore && s.lore.length)) return amount + "#";
+  let text = (s.name ?? "").replace(/~/g, "-");
+  if (s.lore && s.lore.length) text += "\n" + s.lore.map((l) => "§r§7" + String(l).replace(/~/g, "-")).join("\n");
   return amount + "~" + text;
 }
