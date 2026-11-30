@@ -1,82 +1,135 @@
 import { system, world, ItemStack, GameMode } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
-import { ChestForm, showForced, GLASS_DARK } from "./chestui.js";
-import { balanceItem, getMoney, takeMoney } from "./economy.js";
+import { ChestForm, showForced, GLASS_DARK, rowCols } from "./chestui.js";
+import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
+import { shopItem, sellPriceFor } from "./shop.js";
+import { getChests, getOwners } from "./chests.js";
 import { getIcon } from "./icons.js";
-import { ICON, fail, fmt, ok } from "./utils.js";
+import { ICON, fail, fmt, ok, isPlainItem } from "./utils.js";
 import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
 import { inEvent } from "./events.js";
 
 // ======================================================================
-//  MINING TOOLS (/tools) — bought once, then switched on / off any time
-//   * TIMBER     sneak + axe on a log      → the whole tree falls
-//   * VEIN MINER sneak + pickaxe on an ore → every touching ore of that kind
-//                (Fortune and Silk Touch work, normal XP)
-//   * HAMMER     your pickaxe mines 3x3 in the direction you mine
-//   * MAGNET     FREE — items around you come to you
+//  MINING TOOLS (/mining)
+//   rented for 1, 3, 6 or 12 hours (switch on / off any time, the time keeps running):
+//   * TIMBER      sneak + axe on a log      -> the whole tree falls
+//   * HAMMER      pickaxe / shovel mine 3x3 in the direction you mine
+//   * CHEST SELL  hit your chest with an axe -> everything sellable inside is sold
+//   * SMELTER     ores you mine drop already smelted
+//   free switches:
+//   * VEIN MINER  sneak + pickaxe on an ore -> the whole vein (ON at the start)
+//   * MAGNET      items around you come to you (OFF at the start)
 //  The tool never breaks from these: they stop when it is almost broken.
-//  Admin: /opr → Edit → Mining Tools (prices, on / off)
+//  Admin: /opr -> Edit -> Mining Tools (prices per hour, on / off)
 // ======================================================================
-export const toolDefaults = { tTimberOn: true, tTimberPrice: 750, tVeinOn: true, tVeinPrice: 1000, tHammerOn: true, tHammerPrice: 1000, tMagnetOn: true, tMax: 128 };
+export const toolDefaults = {
+  tTimberOn: true, tTimberPrice: 500, tHammerOn: true, tHammerPrice: 1000, tChestSellOn: true, tChestSellPrice: 750,
+  tSmelterOn: true, tSmelterPrice: 1000, tVeinOn: true, tMagnetOn: true, tMax: 128,
+};
 export const tcfg = () => ({ ...toolDefaults, ...getSettings() });
 
+// rented for a time (price per hour; longer = a little cheaper per hour)
+export const RENT_TIMES = [[1, 1], [3, 2.75], [6, 5], [12, 9]]; // [hours, price x hourly price]
+const RENTALS = {
+  timber: { name: "§6§lTimber", icon: "minecraft:diamond_axe", price: "tTimberPrice", on: "tTimberOn",
+    how: ["Sneak + break a log with an axe", "→ the whole tree falls."] },
+  hammer: { name: "§c§lHammer 3x3", icon: "minecraft:netherite_pickaxe", price: "tHammerPrice", on: "tHammerOn",
+    how: ["Pickaxe & shovel mine 3x3:", "• forward → 3 wide x 3 high", "• down / up → 3 wide x 3 deep", "• pickaxe: stone, ores, dirt, sand", "• shovel: dirt, sand, gravel, snow", "Hold Sneak = normal 1 block."] },
+  chestsell: { name: "§a§lChest Sell", icon: "minecraft:golden_axe", price: "tChestSellPrice", on: "tChestSellOn",
+    how: ["Hit YOUR chest / barrel with an", "axe → everything inside that", "can be sold is sold.", "The chest is NOT broken.", "Sneak + axe = break it normally."] },
+  smelter: { name: "§6§lSmelter", icon: "minecraft:blast_furnace", price: "tSmelterPrice", on: "tSmelterOn",
+    how: ["Ores you mine drop already", "smelted: iron, gold, copper", "ingots, netherite scrap.", "Works with Hammer & Vein Miner."] },
+};
+const FREE = {
+  vein: { name: "§b§lVein Miner", icon: "minecraft:diamond_pickaxe", on: "tVeinOn", def: true,
+    how: ["Sneak + break an ore with a", "pickaxe → the whole vein.", "Fortune & Silk Touch work."] },
+  magnet: { name: "§d§lMagnet", icon: "minecraft:iron_ingot", on: "tMagnetOn", def: false,
+    how: ["Items on the ground near you", "come to you. Items you throw", "away stay where they are."] },
+};
+export const rentPrice = (key, hours) => {
+  const per = tcfg()[RENTALS[key].price];
+  const mult = RENT_TIMES.find(([h]) => h === hours)?.[1] ?? hours;
+  return Math.round((per * mult) / 50) * 50;
+};
+
 function tstate(p) {
+  let s = {};
   try {
-    return { timber: 0, vein: 0, hammer: 0, magnet: 0, ...JSON.parse(p.getDynamicProperty("smp:tools") ?? "{}") };
-  } catch {
-    return { timber: 0, vein: 0, hammer: 0, magnet: 0 };
-  }
+    s = JSON.parse(p.getDynamicProperty("smp:tools") ?? "{}");
+  } catch {}
+  // old saves: 0 = not owned, 1 = owned + off, 2 = owned + on (bought "forever" before: kept forever)
+  for (const k of ["timber", "hammer"]) if (typeof s[k] === "number") s[k] = s[k] > 0 ? { until: -1, off: s[k] === 1 } : { until: 0 };
+  if (typeof s.vein === "number") s.vein = s.vein !== 1;
+  if (typeof s.magnet === "number") s.magnet = s.magnet === 2;
+  for (const k of Object.keys(RENTALS)) s[k] ??= { until: 0 };
+  for (const k of Object.keys(FREE)) s[k] ??= FREE[k].def;
+  return s;
 }
 const tsave = (p, s) => p.setDynamicProperty("smp:tools", JSON.stringify(s));
-// 0 = not owned, 1 = owned + off, 2 = owned + on
-const isOn = (p, k) => tstate(p)[k] === 2;
+const hasTime = (r) => r.until === -1 || r.until > Date.now();
+/** is this tool working for the player right now? */
+const isOn = (p, k) => {
+  const s = tstate(p);
+  if (RENTALS[k]) return tcfg()[RENTALS[k].on] && hasTime(s[k]) && !s[k].off;
+  if (FREE[k]) return tcfg()[FREE[k].on] && s[k] === true;
+  return false;
+};
+function left(r) {
+  if (r.until === -1) return "§dforever";
+  const ms = r.until - Date.now();
+  if (ms <= 0) return "§cno time";
+  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+  return `§a${h > 0 ? `${h}h ` : ""}${m}m`;
+}
 
 // ---------------------------------------------------------------- menu
-const TOOLS = [
-  { key: "timber", name: "§6§lTimber", icon: "minecraft:diamond_axe", price: () => tcfg().tTimberPrice, on: () => tcfg().tTimberOn,
-    how: ["Sneak + break a log with an", "axe → the whole tree falls."] },
-  { key: "vein", name: "§b§lVein Miner", icon: "minecraft:diamond_pickaxe", price: () => tcfg().tVeinPrice, on: () => tcfg().tVeinOn,
-    how: ["Sneak + break an ore with a", "pickaxe → the whole vein is", "mined. Fortune & Silk Touch work."] },
-  { key: "hammer", name: "§c§lHammer 3x3", icon: "minecraft:netherite_pickaxe", price: () => tcfg().tHammerPrice, on: () => tcfg().tHammerOn,
-    how: ["Pickaxe AND shovel mine 3x3:", "• pickaxe: stone, ores, dirt, sand...", "• shovel: dirt, sand, gravel, snow...", "• forward → 3 wide x 3 high", "• down / up → 3x3 going down / up", "Hold Sneak (Shift) = normal 1 block.", "Sneak on an ore = Vein Miner."] },
-  { key: "magnet", name: "§d§lMagnet", icon: "minecraft:iron_ingot", price: () => 0, on: () => tcfg().tMagnetOn,
-    how: ["Items on the ground near you", "come to you. Items you throw", "away stay where they are."] },
-];
-
 export function openTools(player) {
-  const f = new ChestForm("§8§l⛏ Mining Tools");
-  for (let i = 0; i < 9; i++) f.set(i, { icon: "textures/smp/pane_purple", name: "" });
-  for (let i = 45; i < 54; i++) f.set(i, { icon: "textures/smp/pane_purple", name: "" });
-  f.set(4, { icon: getIcon("minecraft:enchanting_table"), name: "§d§lMining Tools", lore: ["Buy once, keep forever.", "Switch them on / off any time.", "", "§8They never break your tool"] });
+  const c = tcfg();
   const s = tstate(player);
-  const shown = TOOLS.filter((t) => t.on());
-  const start = 22 - (shown.length - 1);
-  shown.forEach((t, i) => {
-    const slot = start + i * 2;
-    const st = s[t.key];
-    const price = t.price();
-    const owned = st > 0 || price <= 0;
-    const on = st === 2;
-    f.set(slot, {
+  const f = new ChestForm("§8§l⛏ Mining Tools");
+  // rentals in the middle row, their status under them
+  const rent = Object.entries(RENTALS).filter(([, t]) => c[t.on]);
+  const rcols = rent.length === 4 ? [1, 3, 5, 7] : rowCols(rent.length);
+  rent.forEach(([key, t], i) => {
+    const r = s[key];
+    const active = hasTime(r);
+    f.set(9 + rcols[i], {
       icon: getIcon(t.icon),
       name: t.name,
-      lore: [...t.how.map((l) => "§7" + l), "", owned ? (on ? "§a§lON" : "§c§lOFF") : `§fPrice: ${fmt(price)} §7(forever)`,
-        owned ? "§eClick to switch" : getMoney(player) >= price ? "§eClick to buy" : "§cNot enough money"],
+      lore: [...t.how.map((l) => "§7" + l), "", active ? `§fTime left: ${left(r)}` : `§fFrom ${fmt(rentPrice(key, 1))} §7/ hour`, "", "§eClick to rent / add time"],
+      onClick: (p) => openRent(p, key),
+    });
+    f.set(18 + rcols[i], {
+      icon: !active ? "textures/smp/pane_yellow" : r.off ? "textures/smp/pane_red" : "textures/smp/pane_lime",
+      name: !active ? "§e§lRENT" : r.off ? "§c§lOFF" : "§a§lON",
+      lore: active ? [`§7Time left: ${left(r)}`, "§7(the time keeps running)", "", "§eClick to switch on / off"] : ["§eClick to rent"],
       onClick: (p) => {
-        clickTool(p, t);
+        if (!hasTime(tstate(p)[key])) return openRent(p, key);
+        const st = tstate(p);
+        st[key].off = !st[key].off;
+        tsave(p, st);
+        ok(p, `${t.name}§r is now ${st[key].off ? "§cOFF" : "§aON"}`);
         openTools(p);
       },
     });
-    f.set(slot + 9, {
-      icon: !owned ? "textures/smp/pane_yellow" : on ? "textures/smp/pane_lime" : "textures/smp/pane_red",
-      name: !owned ? `§e§lBUY ${fmt(price)}` : on ? "§a§lON" : "§c§lOFF",
-      lore: [owned ? "§eClick to switch" : "§eClick to buy"],
+  });
+  // free switches
+  const free = Object.entries(FREE).filter(([, t]) => c[t.on]);
+  const fcols = free.length === 2 ? [3, 5] : rowCols(free.length);
+  free.forEach(([key, t], i) => {
+    const on = s[key] === true;
+    f.set(36 + fcols[i], {
+      icon: getIcon(t.icon),
+      name: `${t.name} §a(free)`,
+      lore: [...t.how.map((l) => "§7" + l), "", on ? "§a§lON" : "§c§lOFF", "§eClick to switch"],
       onClick: (p) => {
-        clickTool(p, t);
+        toolCommand(p, key);
         openTools(p);
       },
     });
+    f.set(27 + fcols[i], { icon: on ? "textures/smp/pane_lime" : "textures/smp/pane_red", name: on ? "§a§lON" : "§c§lOFF",
+      onClick: (p) => { toolCommand(p, key); openTools(p); } });
   });
   const o = outlinePref(player);
   f.set(40, {
@@ -88,36 +141,85 @@ export function openTools(player) {
       openTools(p);
     },
   });
-  f.set(45, balanceItem(player));
-  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
+  f.set(4, { icon: getIcon("minecraft:enchanting_table"), name: "§d§lMining Tools", lore: ["§7Rent a tool for 1, 3, 6 or 12 hours.", "§7Vein Miner and Magnet are free.", "", "§8They never break your tool"] });
+  f.set(48, balanceItem(player));
+  f.set(50, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
 }
 
-function clickTool(player, t) {
-  const s = tstate(player);
-  const price = t.price();
-  if (!s[t.key] && price > 0) {
-    if (!takeMoney(player, price)) return fail(player, `You need ${fmt(price)}`);
-    s[t.key] = 2;
-    tsave(player, s);
-    player.playSound("random.levelup");
-    ok(player, `You bought ${t.name}§r for ${fmt(price)} — it's §aON§r. Sneak to use it.`);
-    log("BUY", player.name, `bought ${t.key} for $${price}`);
-    return;
-  }
-  s[t.key] = s[t.key] === 2 ? 1 : 2;
-  tsave(player, s);
-  ok(player, `${t.name}§r is now ${s[t.key] === 2 ? "§aON" : "§cOFF"}`);
+function openRent(player, key) {
+  const t = RENTALS[key];
+  const r = tstate(player)[key];
+  const f = new ChestForm(`§8§lRent » ${t.name.replace(/§./g, "")}`);
+  f.set(13, { icon: getIcon(t.icon), name: t.name, lore: [...t.how.map((l) => "§7" + l), "", hasTime(r) ? `§fTime left: ${left(r)}` : "§7Not rented"] });
+  const cols = [1, 3, 5, 7];
+  RENT_TIMES.forEach(([h], i) => {
+    const price = rentPrice(key, h);
+    const per = Math.round(price / h);
+    f.set(27 + cols[i], {
+      icon: getIcon("minecraft:clock"),
+      amount: h,
+      name: `§e§l${h} hour${h > 1 ? "s" : ""}`,
+      lore: [`§fPrice: ${fmt(price)}`, h > 1 ? `§7(${fmt(per)} §7/ hour)` : "", hasTime(r) && r.until !== -1 ? "§7Adds to the time you have" : "", "",
+        getMoney(player) >= price ? "§eClick to rent" : "§cNot enough money"].filter((x) => x !== ""),
+      onClick: (p) => {
+        rentTool(p, key, h);
+        openRent(p, key);
+      },
+    });
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => openTools(p) });
+  f.set(49, balanceItem(player));
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.show(player);
 }
 
-/** /tools timber|vein|magnet quick toggle */
-export function toolCommand(player, key) {
-  const t = TOOLS.find((x) => x.key === key);
-  if (!t) return openTools(player);
+function rentTool(player, key, hours) {
+  const t = RENTALS[key];
   const s = tstate(player);
-  if (!s[t.key] && t.price() > 0) return openTools(player);
-  clickTool(player, t);
+  if (s[key].until === -1) return fail(player, `You already have ${t.name}§r forever.`);
+  const price = rentPrice(key, hours);
+  if (!takeMoney(player, price)) return fail(player, `You need ${fmt(price)}`);
+  s[key] = { until: Math.max(Date.now(), s[key].until || 0) + hours * 3600000, off: false, warned: false };
+  tsave(player, s);
+  player.playSound("random.levelup");
+  ok(player, `${t.name}§r for §e${hours}h§r — ${fmt(price)}. Time left: ${left(s[key])}`);
+  log("BUY", player.name, `rented ${key} for ${hours}h ($${price})`);
 }
+
+/** /vein, /magnet, /timber, /hammer... quick switch */
+export function toolCommand(player, key) {
+  const s = tstate(player);
+  if (FREE[key]) {
+    s[key] = !s[key];
+    tsave(player, s);
+    return ok(player, `${FREE[key].name}§r is now ${s[key] ? "§aON" : "§cOFF"}`);
+  }
+  if (!RENTALS[key]) return openTools(player);
+  if (!hasTime(s[key])) return openRent(player, key);
+  s[key].off = !s[key].off;
+  tsave(player, s);
+  ok(player, `${RENTALS[key].name}§r is now ${s[key].off ? "§cOFF" : "§aON"}`);
+}
+
+// tell players when a rented tool runs out
+system.runInterval(() => {
+  for (const p of world.getAllPlayers()) {
+    try {
+      const s = tstate(p);
+      let changed = false;
+      for (const key of Object.keys(RENTALS)) {
+        const r = s[key];
+        if (r.until > 0 && r.until <= Date.now() && !r.warned) {
+          r.warned = true;
+          changed = true;
+          p.sendMessage(`§e⏰ Your ${RENTALS[key].name}§e ran out. §7/mining to rent it again.`);
+        }
+      }
+      if (changed) tsave(p, s);
+    } catch {}
+  }
+}, 200);
 
 // ---------------------------------------------------------------- tool durability
 function handTool(player) {
@@ -220,7 +322,7 @@ function timber(player, block, logId) {
       add(counts, logId, 1);
     } catch {}
   }
-  dropAll(dim, { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 }, counts);
+  dropAll(dim, { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 }, smeltCounts(player, counts));
   try {
     player.playSound("dig.wood");
   } catch {}
@@ -279,7 +381,7 @@ function vein(player, block, family, firstId) {
     add(counts, def[0], c);
     xp += rnd(def[4], def[5]);
   }
-  dropAll(dim, { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 }, counts);
+  dropAll(dim, { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 }, smeltCounts(player, counts));
   for (let i = 0; i < Math.min(xp, 40); i++) {
     try {
       dim.spawnEntity("minecraft:xp_orb", { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 });
@@ -420,6 +522,7 @@ function hammer(player, block, tool) {
   const silk = enchLevel(it, "silk_touch") > 0;
   const fortune = enchLevel(it, "fortune");
   const targets = hammerTargets(dim, at, face, tool, player.getViewDirection());
+  if (isOn(player, "smelter")) smeltZone(dim.id, targets);
   gather.push({ dim: dim.id, c: { x: at.x + 0.5, y: at.y + 0.4, z: at.z + 0.5 }, until: Date.now() + 300,
     keys: new Set(targets.map((b) => `${b.location.x},${b.location.y},${b.location.z}`)) });
   if (!targets.length) return;
@@ -451,7 +554,7 @@ function hammer(player, block, tool) {
       }
     } catch {}
   }
-  dropAll(dim, { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 }, counts);
+  dropAll(dim, { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 }, smeltCounts(player, counts));
   for (let i = 0; i < Math.min(xp, 30); i++) {
     try {
       dim.spawnEntity("minecraft:xp_orb", { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 });
@@ -523,37 +626,45 @@ system.runInterval(() => {
 export function openToolsAdmin(admin, goBack) {
   const c = tcfg();
   const f = new ChestForm("§8§lEdit » Mining Tools");
-  const row = (slot, t, onKey, priceKey) => {
-    f.set(slot, {
+  Object.entries(RENTALS).forEach(([key, t], i) => {
+    const col = [1, 3, 5, 7][i];
+    f.set(9 + col, {
       icon: getIcon(t.icon),
-      name: `${t.name} ${c[onKey] ? "§aON" : "§cOFF"}`,
-      lore: [priceKey ? `Price: ${fmt(c[priceKey])}` : "§aFree", "", "§eClick to switch on / off"],
+      name: `${t.name} ${c[t.on] ? "§aON" : "§cOFF"}`,
+      lore: [`Per hour: ${fmt(c[t.price])}`, ...RENT_TIMES.map(([h]) => `§7${h}h: ${fmt(rentPrice(key, h))}`), "", "§eClick to switch on / off"],
       onClick: (p) => {
-        saveSettings({ ...getSettings(), [onKey]: !c[onKey] });
-        log("ADMIN", p.name, `${t.key} ${!c[onKey] ? "on" : "off"}`);
+        saveSettings({ ...getSettings(), [t.on]: !c[t.on] });
+        log("ADMIN", p.name, `${key} ${!c[t.on] ? "on" : "off"}`);
         openToolsAdmin(p, goBack);
       },
     });
-    if (priceKey)
-      f.set(slot + 9, {
-        icon: getIcon("minecraft:gold_ingot"),
-        name: "§6§lChange Price",
-        lore: [`Now: ${fmt(c[priceKey])}`],
-        onClick: async (p) => {
-          const res = await showForced(p, new ModalFormData().title(t.name.replace(/§./g, "")).textField("Price ($)", String(c[priceKey]), { defaultValue: String(c[priceKey]) }));
-          const v = Math.floor(Number(res?.formValues?.[0]));
-          if (res && !res.canceled && v >= 0) {
-            saveSettings({ ...getSettings(), [priceKey]: v });
-            log("ADMIN", p.name, `${t.key} price $${v}`);
-          }
-          openToolsAdmin(p, goBack);
-        },
-      });
-  };
-  row(19, TOOLS[0], "tTimberOn", "tTimberPrice");
-  row(21, TOOLS[1], "tVeinOn", "tVeinPrice");
-  row(23, TOOLS[2], "tHammerOn", "tHammerPrice");
-  row(25, TOOLS[3], "tMagnetOn");
+    f.set(18 + col, {
+      icon: getIcon("minecraft:gold_ingot"),
+      name: "§6§lPrice per hour",
+      lore: [`Now: ${fmt(c[t.price])}`, "§7(3h = x2.75, 6h = x5, 12h = x9)", "", "§eClick to change"],
+      onClick: async (p) => {
+        const res = await showForced(p, new ModalFormData().title(t.name.replace(/§./g, "")).textField("Price for 1 hour ($)", String(c[t.price]), { defaultValue: String(c[t.price]) }));
+        const v = Math.floor(Number(res?.formValues?.[0]));
+        if (res && !res.canceled && v >= 0) {
+          saveSettings({ ...getSettings(), [t.price]: v });
+          log("ADMIN", p.name, `${key} price $${v}/h`);
+        }
+        openToolsAdmin(p, goBack);
+      },
+    });
+  });
+  Object.entries(FREE).forEach(([key, t], i) => {
+    f.set(36 + [3, 5][i], {
+      icon: getIcon(t.icon),
+      name: `${t.name} §7(free) ${c[t.on] ? "§aON" : "§cOFF"}`,
+      lore: ["§eClick to switch on / off for everyone"],
+      onClick: (p) => {
+        saveSettings({ ...getSettings(), [t.on]: !c[t.on] });
+        log("ADMIN", p.name, `${key} ${!c[t.on] ? "on" : "off"}`);
+        openToolsAdmin(p, goBack);
+      },
+    });
+  });
   f.set(4, {
     icon: getIcon("minecraft:oak_log"),
     name: `§e§lMax blocks: ${c.tMax}`,
@@ -566,7 +677,7 @@ export function openToolsAdmin(admin, goBack) {
   });
   f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => goBack(p) });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
-  f.border(GLASS_DARK).show(admin);
+  f.show(admin);
 }
 
 // ---------------------------------------------------------------- block outline (preview)
@@ -699,3 +810,95 @@ world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
     if (entity.typeId === "smp:outline" && cause === "Loaded") entity.remove();
   } catch {}
 });
+
+// ---------------------------------------------------------------- smelter
+// what the Smelter turns drops into
+const SMELT = {
+  "minecraft:raw_iron": "minecraft:iron_ingot", "minecraft:raw_gold": "minecraft:gold_ingot", "minecraft:raw_copper": "minecraft:copper_ingot",
+  "minecraft:iron_ore": "minecraft:iron_ingot", "minecraft:deepslate_iron_ore": "minecraft:iron_ingot",
+  "minecraft:gold_ore": "minecraft:gold_ingot", "minecraft:deepslate_gold_ore": "minecraft:gold_ingot",
+  "minecraft:copper_ore": "minecraft:copper_ingot", "minecraft:deepslate_copper_ore": "minecraft:copper_ingot",
+  "minecraft:ancient_debris": "minecraft:netherite_scrap",
+};
+/** the drops of the hammer / vein miner, smelted when the player has the Smelter */
+function smeltCounts(player, counts) {
+  if (!isOn(player, "smelter")) return counts;
+  const out = new Map();
+  for (const [id, n] of counts) {
+    const to = SMELT[id] ?? id;
+    out.set(to, (out.get(to) ?? 0) + n);
+  }
+  return out;
+}
+// normal breaks (and the hammer's other blocks): items that appear where the player broke something
+const smeltZones = []; // { dim, keys: Set, until }
+world.afterEvents.playerBreakBlock.subscribe(({ player, block }) => {
+  try {
+    if (!isOn(player, "smelter")) return;
+    const l = block.location;
+    smeltZones.push({ dim: block.dimension.id, keys: new Set([`${l.x},${l.y},${l.z}`]), until: Date.now() + 400 });
+    if (smeltZones.length > 200) smeltZones.splice(0, 100);
+  } catch {}
+});
+function smeltZone(dim, blocks) {
+  smeltZones.push({ dim, keys: new Set(blocks.map((b) => `${b.location.x},${b.location.y},${b.location.z}`)), until: Date.now() + 400 });
+}
+world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+  if (!smeltZones.length || entity.typeId !== "minecraft:item") return;
+  const now = Date.now();
+  while (smeltZones.length && smeltZones[0].until < now) smeltZones.shift();
+  try {
+    const it = entity.getComponent("minecraft:item")?.itemStack;
+    const to = it && SMELT[it.typeId];
+    if (!to) return;
+    const l = entity.location, d = entity.dimension.id;
+    const k = `${Math.floor(l.x)},${Math.floor(l.y)},${Math.floor(l.z)}`;
+    if (!smeltZones.some((z) => z.dim === d && z.keys.has(k))) return;
+    const dim = entity.dimension;
+    entity.remove();
+    dim.spawnItem(new ItemStack(to, it.amount), l);
+  } catch {}
+});
+
+// ---------------------------------------------------------------- chest sell
+// hit your own chest / barrel with an axe: everything sellable inside is sold, the chest stays
+const SELLABLE_BOX = /^minecraft:(chest|trapped_chest|barrel|[a-z_]*copper_chest)$/;
+function ownsChest(player, block) {
+  const { x, y, z } = block.location, dim = block.dimension.id;
+  const at = (c) => c[0] === x && c[1] === y && c[2] === z && c[3] === dim;
+  if (getChests(player.id).some(at)) return true;
+  // a chest nobody placed (found in the world) is fine; somebody else's is not
+  for (const id of Object.keys(getOwners())) if (id !== player.id && getChests(id).some(at)) return false;
+  return true;
+}
+world.beforeEvents.playerBreakBlock.subscribe((e) => {
+  const tool = e.itemStack?.typeId ?? "";
+  if (!tool.endsWith("_axe") || !SELLABLE_BOX.test(e.block.typeId) || e.player.isSneaking) return;
+  if (!isOn(e.player, "chestsell") || inEvent(e.player)) return;
+  e.cancel = true; // never break the chest
+  const player = e.player, block = e.block;
+  system.run(() => sellChest(player, block));
+});
+const lastSell = new Map();
+function sellChest(player, block) {
+  if (Date.now() - (lastSell.get(player.id) ?? 0) < 500) return; // one hit = one sale
+  lastSell.set(player.id, Date.now());
+  if (!ownsChest(player, block)) return fail(player, "You can only sell from §eyour own§r chests.");
+  const c = block.getComponent("minecraft:inventory")?.container;
+  if (!c) return;
+  let money = 0, count = 0;
+  for (let i = 0; i < c.size; i++) {
+    const it = c.getItem(i);
+    if (!it || !isPlainItem(it)) continue;
+    const def = shopItem(it.typeId);
+    if (!def || def.sell <= 0 || def.gen) continue;
+    money += sellPriceFor(player, def) * it.amount;
+    count += it.amount;
+    c.setItem(i, undefined);
+  }
+  if (!count) return player.onScreenDisplay.setActionBar("§7Chest Sell » nothing to sell in this chest");
+  addMoney(player, money);
+  player.playSound("random.orb");
+  player.onScreenDisplay.setActionBar(`§aChest Sell §7» §e${count.toLocaleString()} items §7→ ${fmt(money)}`);
+  log("SELL", player.name, `chest sell: ${count} items for $${money}`);
+}

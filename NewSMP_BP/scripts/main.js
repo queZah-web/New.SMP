@@ -54,7 +54,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   reg.registerEnum("smp:onoff", ["on", "off"]);
   reg.registerEnum("smp:ahaction", ["sell", "open"]);
   reg.registerEnum("smp:eventaction", ["join", "leave", "info"]);
-  reg.registerEnum("smp:tool", ["timber", "vein", "hammer", "magnet"]);
+  reg.registerEnum("smp:tool", ["timber", "vein", "hammer", "chestsell", "smelter", "magnet"]);
   reg.registerEnum("smp:autoword", ["sell", "on", "off"]);
   reg.registerEnum("smp:rtpmode", ["surface", "cave"]);
 
@@ -131,6 +131,8 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("veinminer", "Switch Vein Miner on / off", forPlayer((p) => toolCommand(p, "vein"), true));
   cmd("hammer", "Switch the 3x3 Hammer on / off", forPlayer((p) => toolCommand(p, "hammer"), true));
   cmd("magnet", "Switch the Magnet on / off", forPlayer((p) => toolCommand(p, "magnet"), true));
+  cmd("chestsell", "Chest Sell: rent it / switch on / off", forPlayer((p) => toolCommand(p, "chestsell"), true));
+  cmd("smelter", "Smelter: rent it / switch on / off", forPlayer((p) => toolCommand(p, "smelter"), true));
   cmd("outline", "Change the block outline colour (or turn it off)", forPlayer((p) => cycleOutline(p)));
   // "/auto sell" (some keyboards put a space in /autosell) and /as
   cmd("auto", "Auto sell (/auto sell, /auto on, /auto off)", forPlayer((p, w) => autoSellCommand(p, w === "on" || w === "off" ? w : undefined), true), {
