@@ -15,19 +15,25 @@ for name, rgb in COLORS:
     # opaque colour; "ignore_lighting" in the render controller keeps it bright in caves
     Image.new("RGBA", (4, 4), rgb + (255,)).save(os.path.join(RP, "textures", "smp", "outline", f"{name}.png"))
 
-T = 0.32   # line thickness (pixels, 16 = one block)
-E = 0.06   # how far the lines sit outside the block
-lo, hi = -8 - E, 8 + E
+T = 0.3    # line thickness (pixels, 16 = one block)
+E = 0.04   # gap between the block and the line
+# every edge sits completely OUTSIDE the block (never inside a face), so lines
+# never flicker against the block or against the frame of the block next to it
+LO = (-8 - E - T, -8 - E)            # low side (x or z)
+HI = (8 + E, 8 + E + T)              # high side
+YLO = (-E - T, -E)
+YHI = (16 + E, 16 + E + T)
+FULL_XZ = (-8 - E - T, 8 + E + T)
+FULL_Y = (-E - T, 16 + E + T)
 cubes = []
-def box(x0, y0, z0, x1, y1, z1):
-    cubes.append({"origin": [x0, y0, z0], "size": [x1 - x0, y1 - y0, z1 - z0], "uv": [0, 0]})
-ylo, yhi = 0 - E, 16 + E
-for y in (ylo, yhi - T):                       # 4 edges on the bottom and 4 on the top
-    box(lo, y, lo, hi, y + T, lo + T); box(lo, y, hi - T, hi, y + T, hi)
-    box(lo, y, lo, lo + T, y + T, hi); box(hi - T, y, lo, hi, y + T, hi)
-for x in (lo, hi - T):                         # 4 standing edges
-    for z in (lo, hi - T):
-        box(x, ylo, z, x + T, yhi, z + T)
+def box(x, y, z):
+    cubes.append({"origin": [round(x[0], 4), round(y[0], 4), round(z[0], 4)],
+                  "size": [round(x[1] - x[0], 4), round(y[1] - y[0], 4), round(z[1] - z[0], 4)], "uv": [0, 0]})
+for y in (YLO, YHI):
+    for z in (LO, HI): box(FULL_XZ, y, z)     # edges along x
+    for x in (LO, HI): box(x, y, FULL_XZ)     # edges along z
+for x in (LO, HI):
+    for z in (LO, HI): box(x, FULL_Y, z)      # standing edges
 geo = {"format_version": "1.12.0", "minecraft:geometry": [{
     "description": {"identifier": "geometry.smp_outline", "texture_width": 4, "texture_height": 4,
                     "visible_bounds_width": 2, "visible_bounds_height": 2, "visible_bounds_offset": [0, 0.5, 0]},

@@ -341,31 +341,46 @@ function faceOf(player, at) {
   return Math.abs(v.x) > Math.abs(v.z) ? "East" : "North";
 }
 
-/** the blocks (not the centre) the hammer breaks around `at`, flat against the face that was hit */
-function hammerTargets(dim, at, face, tool) {
+/**
+ * the blocks (not the centre) the hammer breaks around `at`:
+ *  forward (a side was hit): 3 wide x 3 high on that side
+ *  down (the top was hit):   the block + one left + one right, going 3 blocks DOWN
+ *  up (the bottom was hit):  the block + one left + one right, going 3 blocks UP
+ * "left / right" is across the way the player looks.
+ */
+function hammerOffsets(face, view) {
+  const out = [];
+  const alongX = Math.abs(view?.x ?? 0) >= Math.abs(view?.z ?? 1); // looking east / west → width goes along z
+  for (let w = -1; w <= 1; w++)
+    for (let d = 0; d < 3; d++) {
+      if (face === "Up" || face === "Down") {
+        const dy = face === "Up" ? -d : d; // down into the floor / up into the ceiling
+        out.push(alongX ? [0, dy, w] : [w, dy, 0]);
+      } else if (face === "North" || face === "South") out.push([w, d - 1, 0]); // wall along x
+      else out.push([0, d - 1, w]); // wall along z
+    }
+  return out.filter(([x, y, z]) => x || y || z);
+}
+function hammerTargets(dim, at, face, tool, view) {
   const tier = TIER[tool.replace("minecraft:", "").split("_")[0]] ?? 1;
   const targets = [];
-  for (let a = -1; a <= 1; a++)
-    for (let c = -1; c <= 1; c++) {
-      if (!a && !c) continue;
-      // floor / ceiling: 3 wide x 3 deep — wall along x: 3 wide x 3 high — wall along z
-      const [dx, dy, dz] = face === "Up" || face === "Down" ? [a, 0, c] : face === "North" || face === "South" ? [a, c, 0] : [0, c, a];
-      let b;
-      try {
-        b = dim.getBlock({ x: at.x + dx, y: at.y + dy, z: at.z + dz });
-      } catch {}
-      if (!b || b.isAir || b.isLiquid) continue;
-      const id = b.typeId;
-      let tags = [];
-      try {
-        tags = b.getTags();
-      } catch {}
-      if (!pickMineable(id, tags) || needTier(id) > tier) continue;
-      try {
-        if (b.getComponent("minecraft:inventory")) continue; // never break containers
-      } catch {}
-      targets.push(b);
-    }
+  for (const [dx, dy, dz] of hammerOffsets(face, view)) {
+    let b;
+    try {
+      b = dim.getBlock({ x: at.x + dx, y: at.y + dy, z: at.z + dz });
+    } catch {}
+    if (!b || b.isAir || b.isLiquid) continue;
+    const id = b.typeId;
+    let tags = [];
+    try {
+      tags = b.getTags();
+    } catch {}
+    if (!pickMineable(id, tags) || needTier(id) > tier) continue;
+    try {
+      if (b.getComponent("minecraft:inventory")) continue; // never break containers
+    } catch {}
+    targets.push(b);
+  }
   return targets;
 }
 
@@ -375,7 +390,7 @@ function hammer(player, block, tool) {
   const { it } = handTool(player);
   const silk = enchLevel(it, "silk_touch") > 0;
   const fortune = enchLevel(it, "fortune");
-  const targets = hammerTargets(dim, at, face, tool);
+  const targets = hammerTargets(dim, at, face, tool, player.getViewDirection());
   if (!targets.length) return;
   const n = useTool(player, targets.length);
   const counts = new Map();
@@ -547,11 +562,11 @@ export function cycleOutline(p) {
   ok(p, o.on ? `Outline colour: ${OUTLINE_COLORS[o.color][1]}§l${OUTLINE_COLORS[o.color][0]}` : "Outline: §cOFF");
 }
 
-const frames = new Map(); // playerId -> { ents: Entity[], key, t }
+const frames = new Map(); // playerId -> { byPos: Map(posKey -> Entity), key, t }
 function clearFrames(id) {
   const f = frames.get(id);
   if (!f) return;
-  for (const e of f.ents) {
+  for (const e of f.byPos.values()) {
     try {
       e.remove();
     } catch {}
@@ -560,30 +575,27 @@ function clearFrames(id) {
 }
 function showFrames(p, blocks, color, key) {
   let f = frames.get(p.id);
-  if (!f) frames.set(p.id, (f = { ents: [], key: "", t: 0 }));
+  if (!f) frames.set(p.id, (f = { byPos: new Map(), key: "", t: 0 }));
   f.key = key;
   f.t = Date.now();
-  f.ents = f.ents.filter((e) => e.isValid);
   const dim = p.dimension;
-  blocks.forEach((b, i) => {
-    const loc = { x: b.location.x + 0.5, y: b.location.y, z: b.location.z + 0.5 };
-    let e = f.ents[i];
-    try {
-      if (e && e.dimension.id === dim.id) e.teleport(loc);
-      else {
-        if (e) e.remove();
-        e = f.ents[i] = dim.spawnEntity("smp:outline", loc);
-        e.c = -1;
-      }
-      if (e.c !== color) {
-        e.setProperty("smp:color", color);
-        e.c = color;
-      }
-    } catch {}
-  });
-  for (const e of f.ents.splice(blocks.length)) {
+  const want = new Map(blocks.map((b) => [`${dim.id}|${b.location.x},${b.location.y},${b.location.z}`, b]));
+  // frames that stay where they are are kept (no flicker); the rest go away at once
+  for (const [k, e] of f.byPos) {
+    if (want.has(k) && e.isValid && e.c === color) continue;
     try {
       e.remove();
+    } catch {}
+    f.byPos.delete(k);
+  }
+  // new blocks get a new frame exactly on them (never sliding from the old place)
+  for (const [k, b] of want) {
+    if (f.byPos.has(k)) continue;
+    try {
+      const e = dim.spawnEntity("smp:outline", { x: b.location.x + 0.5, y: b.location.y, z: b.location.z + 0.5 });
+      e.setProperty("smp:color", color);
+      e.c = color;
+      f.byPos.set(k, e);
     } catch {}
   }
 }
@@ -617,7 +629,9 @@ function previewFor(p) {
     } catch {}
     if (!pickMineable(id, tags)) return null;
     const face = String(hit.face);
-    return { key: `h|${where}|${face}`, blocks: () => [b, ...hammerTargets(dim, at, face, tool)] };
+    const v = p.getViewDirection();
+    const axis = Math.abs(v.x) >= Math.abs(v.z) ? "x" : "z";
+    return { key: `h|${where}|${face}|${axis}`, blocks: () => [b, ...hammerTargets(dim, at, face, tool, v)] };
   }
   return null;
 }
@@ -633,7 +647,7 @@ system.runInterval(() => {
       }
       const f = frames.get(p.id);
       // same target: only refresh now and then (a block next to it may have changed)
-      if (f && f.key === pv.key && now - f.t < 700) continue;
+      if (f && f.key === pv.key && now - f.t < 500) continue;
       const blocks = pv.blocks();
       if (!blocks.length) {
         clearFrames(p.id);
@@ -644,7 +658,7 @@ system.runInterval(() => {
       clearFrames(p.id);
     }
   }
-}, 2);
+}, 1);
 
 world.afterEvents.playerLeave.subscribe(({ playerId }) => clearFrames(playerId));
 // frames are never saved: any left in the world (server stopped while showing) are removed when loaded
