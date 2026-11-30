@@ -1,0 +1,558 @@
+{
+ "namespace": "hud",
+ "hud_title_text": {
+  "bindings": [
+   {
+    "binding_name": "#hud_title_text_string",
+    "binding_type": "global"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "((#hud_title_text_string - '§s§b') = #hud_title_text_string)",
+    "target_property_name": "#visible"
+   }
+  ]
+ },
+ "root_panel": {
+  "modifications": [
+   {
+    "array_name": "controls",
+    "operation": "insert_back",
+    "value": [
+     {
+      "smp_board_1": {
+       "type": "image",
+       "texture": "textures/smp/board_bg",
+       "anchor_from": "right_middle",
+       "anchor_to": "right_middle",
+       "offset": [
+        -3,
+        -10
+       ],
+       "size": [
+        "100%c + 12px",
+        "100%c + 10px"
+       ],
+       "layer": 40,
+       "bindings": [
+        {
+         "binding_name": "#hud_title_text_string",
+         "binding_type": "global"
+        },
+        {
+         "binding_type": "view",
+         "source_property_name": "(not ((#hud_title_text_string - '§s§b§1') = #hud_title_text_string))",
+         "target_property_name": "#visible"
+        }
+       ],
+       "controls": [
+        {
+         "content": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [
+           "100%c",
+           "100%c"
+          ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "layer": 1,
+          "controls": [
+           {
+            "header_panel": {
+             "type": "panel",
+             "size": [
+              "100%sm",
+              "100%c"
+             ],
+             "controls": [
+              {
+               "header": {
+                "type": "label",
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "size": [
+                 "default",
+                 "default"
+                ],
+                "text": "#text",
+                "shadow": true,
+                "text_alignment": "center",
+                "layer": 2,
+                "localize": false,
+                "bindings": [
+                 {
+                  "binding_name": "#hud_title_text_string",
+                  "binding_type": "global"
+                 },
+                 {
+                  "binding_type": "view",
+                  "source_property_name": "(#hud_title_text_string - '§s§b§1')",
+                  "target_property_name": "#text"
+                 }
+                ]
+               }
+              }
+             ]
+            }
+           },
+           {
+            "gap1": {
+             "type": "panel",
+             "size": [
+              "100%sm",
+              3
+             ]
+            }
+           },
+           {
+            "line": {
+             "type": "image",
+             "texture": "textures/smp/board_line",
+             "size": [
+              "100%sm",
+              1
+             ],
+             "layer": 2
+            }
+           },
+           {
+            "gap2": {
+             "type": "panel",
+             "size": [
+              "100%sm",
+              3
+             ]
+            }
+           },
+           {
+            "body": {
+             "type": "label",
+             "size": [
+              "default",
+              "default"
+             ],
+             "text": "#text",
+             "shadow": true,
+             "layer": 2,
+             "localize": false,
+             "font_type": "default",
+             "bindings": [
+              {
+               "binding_name": "#hud_subtitle_text_string",
+               "binding_name_override": "#text",
+               "binding_type": "global"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "smp_board_2": {
+       "type": "image",
+       "texture": "textures/smp/board_bg",
+       "anchor_from": "left_middle",
+       "anchor_to": "left_middle",
+       "offset": [
+        3,
+        -10
+       ],
+       "size": [
+        "100%c + 12px",
+        "100%c + 10px"
+       ],
+       "layer": 40,
+       "bindings": [
+        {
+         "binding_name": "#hud_title_text_string",
+         "binding_type": "global"
+        },
+        {
+         "binding_type": "view",
+         "source_property_name": "(not ((#hud_title_text_string - '§s§b§2') = #hud_title_text_string))",
+         "target_property_name": "#visible"
+        }
+       ],
+       "controls": [
+        {
+         "content": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [
+           "100%c",
+           "100%c"
+          ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "layer": 1,
+          "controls": [
+           {
+            "header_panel": {
+             "type": "panel",
+             "size": [
+              "100%sm",
+              "100%c"
+             ],
+             "controls": [
+              {
+               "header": {
+                "type": "label",
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "size": [
+                 "default",
+                 "default"
+                ],
+                "text": "#text",
+                "shadow": true,
+                "text_alignment": "center",
+                "layer": 2,
+                "localize": false,
+                "bindings": [
+                 {
+                  "binding_name": "#hud_title_text_string",
+                  "binding_type": "global"
+                 },
+                 {
+                  "binding_type": "view",
+                  "source_property_name": "(#hud_title_text_string - '§s§b§2')",
+                  "target_property_name": "#text"
+                 }
+                ]
+               }
+              }
+             ]
+            }
+           },
+           {
+            "gap1": {
+             "type": "panel",
+             "size": [
+              "100%sm",
+              3
+             ]
+            }
+           },
+           {
+            "line": {
+             "type": "image",
+             "texture": "textures/smp/board_line",
+             "size": [
+              "100%sm",
+              1
+             ],
+             "layer": 2
+            }
+           },
+           {
+            "gap2": {
+             "type": "panel",
+             "size": [
+              "100%sm",
+              3
+             ]
+            }
+           },
+           {
+            "body": {
+             "type": "label",
+             "size": [
+              "default",
+              "default"
+             ],
+             "text": "#text",
+             "shadow": true,
+             "layer": 2,
+             "localize": false,
+             "font_type": "default",
+             "bindings": [
+              {
+               "binding_name": "#hud_subtitle_text_string",
+               "binding_name_override": "#text",
+               "binding_type": "global"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "smp_board_3": {
+       "type": "image",
+       "texture": "textures/smp/board_bg",
+       "anchor_from": "top_right",
+       "anchor_to": "top_right",
+       "offset": [
+        -3,
+        3
+       ],
+       "size": [
+        "100%c + 12px",
+        "100%c + 10px"
+       ],
+       "layer": 40,
+       "bindings": [
+        {
+         "binding_name": "#hud_title_text_string",
+         "binding_type": "global"
+        },
+        {
+         "binding_type": "view",
+         "source_property_name": "(not ((#hud_title_text_string - '§s§b§3') = #hud_title_text_string))",
+         "target_property_name": "#visible"
+        }
+       ],
+       "controls": [
+        {
+         "content": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [
+           "100%c",
+           "100%c"
+          ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "layer": 1,
+          "controls": [
+           {
+            "header_panel": {
+             "type": "panel",
+             "size": [
+              "100%sm",
+              "100%c"
+             ],
+             "controls": [
+              {
+               "header": {
+                "type": "label",
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "size": [
+                 "default",
+                 "default"
+                ],
+                "text": "#text",
+                "shadow": true,
+                "text_alignment": "center",
+                "layer": 2,
+                "localize": false,
+                "bindings": [
+                 {
+                  "binding_name": "#hud_title_text_string",
+                  "binding_type": "global"
+                 },
+                 {
+                  "binding_type": "view",
+                  "source_property_name": "(#hud_title_text_string - '§s§b§3')",
+                  "target_property_name": "#text"
+                 }
+                ]
+               }
+              }
+             ]
+            }
+           },
+           {
+            "gap1": {
+             "type": "panel",
+             "size": [
+              "100%sm",
+              3
+             ]
+            }
+           },
+           {
+            "line": {
+             "type": "image",
+             "texture": "textures/smp/board_line",
+             "size": [
+              "100%sm",
+              1
+             ],
+             "layer": 2
+            }
+           },
+           {
+            "gap2": {
+             "type": "panel",
+             "size": [
+              "100%sm",
+              3
+             ]
+            }
+           },
+           {
+            "body": {
+             "type": "label",
+             "size": [
+              "default",
+              "default"
+             ],
+             "text": "#text",
+             "shadow": true,
+             "layer": 2,
+             "localize": false,
+             "font_type": "default",
+             "bindings": [
+              {
+               "binding_name": "#hud_subtitle_text_string",
+               "binding_name_override": "#text",
+               "binding_type": "global"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "smp_board_4": {
+       "type": "image",
+       "texture": "textures/smp/board_bg",
+       "anchor_from": "top_left",
+       "anchor_to": "top_left",
+       "offset": [
+        3,
+        30
+       ],
+       "size": [
+        "100%c + 12px",
+        "100%c + 10px"
+       ],
+       "layer": 40,
+       "bindings": [
+        {
+         "binding_name": "#hud_title_text_string",
+         "binding_type": "global"
+        },
+        {
+         "binding_type": "view",
+         "source_property_name": "(not ((#hud_title_text_string - '§s§b§4') = #hud_title_text_string))",
+         "target_property_name": "#visible"
+        }
+       ],
+       "controls": [
+        {
+         "content": {
+          "type": "stack_panel",
+          "orientation": "vertical",
+          "size": [
+           "100%c",
+           "100%c"
+          ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "layer": 1,
+          "controls": [
+           {
+            "header_panel": {
+             "type": "panel",
+             "size": [
+              "100%sm",
+              "100%c"
+             ],
+             "controls": [
+              {
+               "header": {
+                "type": "label",
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "size": [
+                 "default",
+                 "default"
+                ],
+                "text": "#text",
+                "shadow": true,
+                "text_alignment": "center",
+                "layer": 2,
+                "localize": false,
+                "bindings": [
+                 {
+                  "binding_name": "#hud_title_text_string",
+                  "binding_type": "global"
+                 },
+                 {
+                  "binding_type": "view",
+                  "source_property_name": "(#hud_title_text_string - '§s§b§4')",
+                  "target_property_name": "#text"
+                 }
+                ]
+               }
+              }
+             ]
+            }
+           },
+           {
+            "gap1": {
+             "type": "panel",
+             "size": [
+              "100%sm",
+              3
+             ]
+            }
+           },
+           {
+            "line": {
+             "type": "image",
+             "texture": "textures/smp/board_line",
+             "size": [
+              "100%sm",
+              1
+             ],
+             "layer": 2
+            }
+           },
+           {
+            "gap2": {
+             "type": "panel",
+             "size": [
+              "100%sm",
+              3
+             ]
+            }
+           },
+           {
+            "body": {
+             "type": "label",
+             "size": [
+              "default",
+              "default"
+             ],
+             "text": "#text",
+             "shadow": true,
+             "layer": 2,
+             "localize": false,
+             "font_type": "default",
+             "bindings": [
+              {
+               "binding_name": "#hud_subtitle_text_string",
+               "binding_name_override": "#text",
+               "binding_type": "global"
+              }
+             ]
+            }
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

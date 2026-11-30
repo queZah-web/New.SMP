@@ -22,6 +22,7 @@ import "./border.js";
 import "./generators.js";
 import "./hoppers.js";
 import "./holograms.js";
+import { openDashboard } from "./dashboard.js";
 import { openAdminCommand } from "./admin.js";
 
 const UI_HINT = "§7Close the chat to open the menu.";
@@ -74,6 +75,8 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
     forPlayer((p, action, price) => (action === "sell" ? ahSellHand(p, price) : openAH(p)), true),
     { optional: [{ type: CustomCommandParamType.Enum, name: "smp:ahaction" }, I("price")] }
   );
+  cmd("dashboard", "Dashboard: show/hide, move it, leaderboards", forPlayer(openDashboard, true));
+  cmd("board", "Dashboard (same as /dashboard)", forPlayer(openDashboard, true));
   cmd("money", "Show your balance", forPlayer(showMoney));
   cmd("baltop", "Richest players", forPlayer(openBaltop, true));
   cmd(

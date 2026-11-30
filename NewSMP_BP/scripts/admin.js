@@ -16,6 +16,7 @@ import {
 } from "./generators.js";
 import { ahListings, adminRemoveListing, clearBotListings, slotFor } from "./auction.js";
 import { restockNow } from "./holograms.js";
+import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRule } from "./dashboard.js";
 
 // ======================================================================
 //  /opr — ADMIN PANEL (operators only; the command itself is op-only and
@@ -655,6 +656,12 @@ function openEdit(admin) {
     lore: ["Bots, limits, tax,", "remove listings", "", "§eClick to open"],
     onClick: (p) => ahAdmin(p, 0),
   });
+  f.set(42, {
+    icon: "textures/items/map_filled",
+    name: "§d§lDashboard",
+    lore: ["Server name, colors, lines,", "footer, death messages", "", "§eClick to edit"],
+    onClick: (p) => editDashboard(p),
+  });
   f.set(33, {
     icon: icon("minecraft:bookshelf"),
     name: "§e§lShop Layout",
@@ -780,6 +787,49 @@ async function editItem(admin, id, goBack) {
   ok(admin, `§e${it.name}§r: buy ${fmt(now.buy)}§r, sell ${fmt(now.sell)}${hide ? " §c(hidden)" : ""}§r${limTxt}`);
   log("ADMIN", admin.name, `edited ${it.name}: buy $${now.buy}, sell $${now.sell}${hide ? ", hidden" : ""}${limTxt}`);
   goBack();
+}
+
+// ---------------------------------------------------------------- dashboard
+const PAL_KEYS = Object.keys(PALETTES);
+const COLORS = [["§7", "Gray"], ["§f", "White"], ["§8", "Dark gray"], ["§e", "Yellow"], ["§6", "Gold"], ["§b", "Aqua"],
+  ["§d", "Pink"], ["§a", "Green"], ["§c", "Red"], ["§9", "Blue"]];
+async function editDashboard(admin) {
+  if (!guard(admin)) return;
+  const s = { ...dashDefaults, ...getSettings() };
+  const lines = { ...dashDefaults.dbLines, ...(s.dbLines ?? {}) };
+  const form = new ModalFormData().title("Dashboard")
+    .textField(`Server name (now: ${gradient(s.dbName, s.dbPalette, s.dbBold)}§r)`, "『Zyther SMP²』", { defaultValue: s.dbName })
+    .dropdown("Name colors", PAL_KEYS.map((k) => gradient(k[0].toUpperCase() + k.slice(1), k, false)), { defaultValueIndex: Math.max(0, PAL_KEYS.indexOf(s.dbPalette)) })
+    .toggle("Bold name", { defaultValue: !!s.dbBold })
+    .dropdown("Label color", COLORS.map(([c, n]) => c + n), { defaultValueIndex: Math.max(0, COLORS.findIndex(([c]) => c === s.dbLabel)) })
+    .dropdown("Value color", ["§aAuto §7(each stat its own color)", ...COLORS.map(([c, n]) => c + n)],
+      { defaultValueIndex: s.dbValue === "auto" ? 0 : 1 + Math.max(0, COLORS.findIndex(([c]) => c === s.dbValue)) })
+    .textField("Footer (empty = none, § for colors)", "", { defaultValue: s.dbFooter ?? "" });
+  for (const [k, label] of Object.entries(LINES)) form.toggle(`Show: ${label}`, { defaultValue: !!lines[k] });
+  form.toggle("Styled death & kill messages (replaces vanilla)", { defaultValue: !!s.dbDeathMsgs });
+  const res = await showForced(admin, form);
+  if (!res || res.canceled) return openEdit(admin);
+  const v = res.formValues;
+  const keys = Object.keys(LINES);
+  const newLines = {};
+  keys.forEach((k, i) => (newLines[k] = !!v[6 + i]));
+  const next = {
+    ...getSettings(),
+    dbName: String(v[0]).trim() || dashDefaults.dbName,
+    dbPalette: PAL_KEYS[v[1]] ?? "zyther",
+    dbBold: !!v[2],
+    dbLabel: COLORS[v[3]]?.[0] ?? "§7",
+    dbValue: v[4] === 0 ? "auto" : COLORS[v[4] - 1]?.[0] ?? "auto",
+    dbFooter: String(v[5] ?? ""),
+    dbLines: newLines,
+    dbDeathMsgs: !!v[6 + keys.length],
+  };
+  saveSettings(next);
+  applyDeathMessageRule();
+  redrawAll();
+  ok(admin, `Dashboard saved: ${gradient(next.dbName, next.dbPalette, next.dbBold)}`);
+  log("ADMIN", admin.name, `dashboard: name "${next.dbName}", ${next.dbPalette}`);
+  openEdit(admin);
 }
 
 // ---------------------------------------------------------------- auction house
