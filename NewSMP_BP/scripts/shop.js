@@ -3,6 +3,7 @@ import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced, setPriceInfo } from "./chestui.js";
 import { CATALOG } from "./catalog.js";
 import { ITEM_ORDER } from "./shoporder.js";
+import { LAYOUT, PVP_ITEMS, GROUPS, bucket, rankIn } from "./shoplayout.js";
 import { OVERRIDES, DISABLED } from "./prices.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { openAutoSell } from "./autosell.js";
@@ -68,6 +69,30 @@ function data() {
     return { ...c, icon: getIcon(c.icon) ?? UNKNOWN_ICON, all };
   });
 
+  // the shop's own categories (shoplayout.js): items move from the price-list groups
+  const pool = new Map();
+  for (const d of LAYOUT) if (!d.special) pool.set(d.id, { id: d.id, group: d.group, name: d.name, icon: getIcon(d.icon) ?? UNKNOWN_ICON, all: [] });
+  cats.forEach((c, ci) => {
+    for (const it of c.all) {
+      const to = pool.get(bucket(c.id, it.id)) ?? pool.get(c.id);
+      if (!to) continue;
+      it.pos = ci * 100000 + it.pos; // keeps the order of the price list (and the admin's order)
+      to.all.push(it);
+    }
+  });
+  // nicer order in a few categories (weapons, concrete, dirt & sand)
+  for (const [cid, c] of pool) {
+    const r = (it) => rankIn(cid, it.id);
+    if (c.all.length && r(c.all[0]) !== undefined) c.all.forEach((it) => (it.pos = r(it) * 1e9 + it.pos));
+  }
+  // PVP: a "best of" list (the same items also stay in their own category)
+  const pvp = pool.get("pvp");
+  if (pvp) PVP_ITEMS.forEach((id, i) => {
+    const it = byId.get(id);
+    if (it && !pvp.all.includes(it)) pvp.all.push({ ...it, pos: i });
+  });
+  cats.length = 0;
+
   // Spawners + Farms (custom blocks, see generators.js). They sell back for 25%.
   const gen = { spawner: [], farm: [] };
   generatorDefs().forEach((d, index) => {
@@ -80,10 +105,13 @@ function data() {
     gen[d.kind].push(item);
     byId.set(d.id, item);
   });
-  cats.push({ id: "spawners", group: "items", name: "§5Spawners", icon: "textures/smp/spawners/zombie", all: gen.spawner });
-  cats.push({ id: "farms", group: "items", name: "§2Farms", icon: "textures/smp/farms/cobblestone", all: gen.farm });
-  // Enchantments: their own page (see enchants.js)
-  cats.push({ id: "enchants", group: "items", name: "§dEnchantments", icon: getIcon("minecraft:enchanted_book"), all: [], special: "enchants" });
+  const extra = {
+    spawners: { id: "spawners", group: "more", name: "§5Spawners", icon: "textures/smp/spawners/zombie", all: gen.spawner },
+    farms: { id: "farms", group: "more", name: "§2Farms", icon: "textures/smp/farms/cobblestone", all: gen.farm },
+    // Enchantments: their own page (see enchants.js)
+    enchants: { id: "enchants", group: "gear", name: "§dEnchantments", icon: getIcon("minecraft:enchanted_book"), all: [], special: "enchants" },
+  };
+  for (const d of LAYOUT) cats.push(d.special ? extra[d.id] : pool.get(d.id));
 
   // admin layout: category names / positions / hidden, item positions
   cats.forEach((c, i) => {
@@ -198,23 +226,24 @@ function shopInventory(form) {
 export function openShop(player) {
   const f = new ChestForm("§8§lSMP Shop");
   const { cats } = data();
-  f.set(2, { icon: getIcon("minecraft:grass_block"), name: "§a§lRESOURCES", lore: ["Blocks, ores, wood,", "farming and more"] });
-  f.set(4, balanceItem(player));
-  f.set(6, { icon: getIcon("minecraft:diamond_sword"), name: "§b§lITEMS", lore: ["Food, tools, spawners,", "farms and more"] });
-
-  const left = [10, 11, 12, 19, 20, 21, 28, 29, 30, 37, 38, 39];
-  const right = [14, 15, 16, 23, 24, 25, 32, 33, 34, 41, 42, 43];
-  const put = (cat, slot) =>
-    f.set(slot, {
-      icon: cat.icon,
-      name: cat.name,
-      lore: [cat.special ? `${enchList().size} enchantments` : `${cat.items.length} items`, "", "§eClick to browse"],
-      onClick: (p) => (cat.special ? openEnchantShop(p, "armor", openShop) : openCategory(p, cat, 0)),
-    });
-  const visible = (g) => cats.filter((c) => c.group === g && (c.special ? ecfg().enchOn : c.items.length) && !c.hidden);
-  visible("resources").slice(0, 12).forEach((c, i) => put(c, left[i]));
-  visible("items").slice(0, 12).forEach((c, i) => put(c, right[i]));
-  for (const s of [13, 22, 31, 40]) f.set(s, { icon: GLASS_DARK, name: "" });
+  const shown = (c) => (c.special ? ecfg().enchOn : c.items.length) && !c.hidden;
+  // one row per group (Blocks / Nature / Gear / More), each row centered
+  let row = 0;
+  for (const g of GROUPS) {
+    const list = cats.filter((c) => c.group === g && shown(c));
+    for (let k = 0; k < list.length && row < 5; k += 9, row++) {
+      const part = list.slice(k, k + 9);
+      const start = row * 9 + Math.floor((9 - part.length) / 2);
+      part.forEach((cat, i) =>
+        f.set(start + i, {
+          icon: cat.icon,
+          name: cat.name,
+          lore: [cat.special ? `${enchList().size} enchantments` : `${cat.items.length} items`, "", "§eClick to browse"],
+          onClick: (p) => (cat.special ? openEnchantShop(p, "armor", openShop) : openCategory(p, cat, 0)),
+        })
+      );
+    }
+  }
 
   f.set(45, {
     icon: getIcon("minecraft:hopper"),
@@ -222,19 +251,13 @@ export function openShop(player) {
     lore: ["Choose items that are sold", "automatically when you", "pick them up", "", "§eClick to open"],
     onClick: (p) => openAutoSell(p),
   });
-  f.set(47, {
+  f.set(46, {
     icon: getIcon("minecraft:gold_ingot"),
     name: "§6§lSell Items",
     lore: ["Open the sell menu", "", "§eClick to open"],
     onClick: (p) => openSell(p),
   });
-  f.set(49, {
-    icon: getIcon("minecraft:spyglass") ?? getIcon("minecraft:compass"),
-    name: "§e§lSearch",
-    lore: ["Find any item by name", "", "§eClick to search"],
-    onClick: (p) => searchShop(p),
-  });
-  f.set(51, {
+  f.set(47, {
     icon: getIcon("minecraft:emerald"),
     name: "§a§lSell Everything",
     lore: [`Sell all for ${fmtSell(sellTotal(player))}`, "", "§eClick to sell"],
@@ -243,8 +266,15 @@ export function openShop(player) {
       openShop(p);
     },
   });
+  f.set(49, balanceItem(player));
+  f.set(51, {
+    icon: getIcon("minecraft:spyglass") ?? getIcon("minecraft:compass"),
+    name: "§e§lSearch",
+    lore: ["Find any item by name", "", "§eClick to search"],
+    onClick: (p) => searchShop(p),
+  });
   f.set(53, closeBtn());
-  shopInventory(f).border().show(player);
+  shopInventory(f).show(player);
 }
 
 async function searchShop(player) {

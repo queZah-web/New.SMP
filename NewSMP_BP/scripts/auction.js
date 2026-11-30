@@ -199,7 +199,7 @@ function botName() {
 // ---- realistic market (like DonutSMP): what people really sell, in real amounts
 // how often each shop category shows up (eggs never: nobody sells spawn eggs)
 const CAT_WEIGHT = { ores: 6, food: 4, wood: 4, stone: 3, mobs: 4, farming: 3, redstone: 2, tools: 3, armor: 3, magic: 3,
-  nether: 2, ocean: 1, colors: 1, deco: 1, plants: 0.6, special: 2, eggs: 0 };
+  nether: 2, ocean: 1, colors: 1, deco: 1, plants: 0.6, special: 2, eggs: 0, pvp: 2, weapons: 2, earth: 1.5, glass: 1, wool: 1, concrete: 1, collect: 0.5 };
 // items players sell a lot on SMP servers
 const HOT = ["minecraft:diamond", "minecraft:iron_ingot", "minecraft:gold_ingot", "minecraft:netherite_ingot", "minecraft:netherite_scrap",
   "minecraft:emerald", "minecraft:redstone", "minecraft:lapis_lazuli", "minecraft:coal", "minecraft:obsidian", "minecraft:ender_pearl",

@@ -113,7 +113,7 @@ ui = {
                        "size": ["default", "default"], "color": [1, 1, 1], "shadow": True, "layer": 6, "text": "#stack_size",
                        # '§z' keeps the value a string: a label shows nothing when the binding is a plain number
                        "bindings": [coll("#form_button_text"),
-                                    view("('§z' + ((('%.4s' * #form_button_text) - 'c') - 'g'))", "#stack_size")]}},
+                                    view("('§z' + (((('%.4s' * #form_button_text) - 'c') - 'g') - 'x'))", "#stack_size")]}},
             {"click": {
                 "type": "button", "size": [S, S], "layer": 5,
                 "$pressed_button_name": "button.form_button_click",

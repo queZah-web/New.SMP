@@ -13,6 +13,8 @@ const EXTRA = {
 
 export function getIcon(typeId) {
   if (typeId?.startsWith("smp:spawner_")) return `textures/smp/spawners/${typeId.slice(12)}`;
+  if (typeId?.startsWith("smp:farm_")) return `textures/smp/farms/${typeId.slice(9)}`;
+  if (typeId?.startsWith("smp:crown_")) return `textures/smp/crowns/${typeId.slice(10)}_icon`;
   if (!typeId || !typeId.startsWith("minecraft:")) return undefined;
   const n = typeId.slice(10);
   if (BLOCK_ICONS.has(n)) return `textures/smp/blocks/${n}`;

@@ -1,6 +1,6 @@
 import { ItemStack, EnchantmentTypes } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
-import { ChestForm, showForced } from "./chestui.js";
+import { ChestForm, showForced, centerSlots } from "./chestui.js";
 import { getIcon } from "./icons.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, fail, fmt, getContainer, ok } from "./utils.js";
@@ -175,9 +175,11 @@ export function openEnchantShop(player, groupId = "armor", goBack) {
     });
   });
   if (g) {
-    g.list.filter(([id]) => enchEnabled(id)).slice(0, LIST_SLOTS.length).forEach(([id], i) => {
+    const list = g.list.filter(([id]) => enchEnabled(id)).slice(0, LIST_SLOTS.length);
+    const at = centerSlots(list.length, 2, 7, 3);
+    list.forEach(([id], i) => {
       const x = enchList().get(id);
-      f.set(LIST_SLOTS[i], {
+      f.set(at[i], {
         icon: getIcon("minecraft:enchanted_book"),
         roman: roman(x.max),
         name: `${curse(id) ? "§c" : "§d"}§l${x.name}`,
@@ -269,7 +271,7 @@ function builder(player, { title, base, have, sel, extraCost, buyName, buyLore, 
     name: `§f§l${title.replace(/§./g, "").replace(/^Enchant » /, "")}`,
     lore: [...(lines.length ? lines : ["§7No enchantments yet"]), "", `Total: ${fmt(total)}`],
   });
-  const slots = [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43];
+  const slots = centerSlots(Math.min(28, shown.length), 1, 7, 4);
   shown.slice(0, slots.length).forEach((x, i) => {
     const min = have[x.id] ?? 0;
     const cur = sel[x.id] ?? min;
@@ -418,10 +420,12 @@ export function openEnchantAdmin(admin, goBack, groupId = "armor") {
       openEnchantAdmin(p, goBack, g.id);
     },
   });
-  g.list.filter(([id]) => enchList().has(id)).slice(0, LIST_SLOTS.length).forEach(([id], i) => {
+  const alist = g.list.filter(([id]) => enchList().has(id)).slice(0, LIST_SLOTS.length);
+  const aat = centerSlots(alist.length, 2, 7, 3);
+  alist.forEach(([id], i) => {
     const x = enchList().get(id);
     const off = c.enchOff.includes(id);
-    f.set(LIST_SLOTS[i], {
+    f.set(aat[i], {
       icon: off ? ICON.close : getIcon("minecraft:enchanted_book"),
       roman: roman(x.max),
       name: `${off ? "§c" : "§d"}§l${x.name}${off ? " §c(hidden)" : ""}`,

@@ -20,6 +20,7 @@ import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRu
 import { xcfg, nvName } from "./extras.js";
 import { wcfg, clearLagNow, resetClearLagTimer } from "./worldrules.js";
 import { openEnchantAdmin } from "./enchants.js";
+import { GROUP_NAME } from "./shoplayout.js";
 import { openRewardsAdmin } from "./rewards.js";
 import { openToolsAdmin } from "./tools.js";
 import { openRtpAdmin } from "./rtp.js";
@@ -1481,7 +1482,7 @@ function editLayout(admin) {
     f.set(i, {
       icon: c.icon,
       name: c.name + (c.hidden ? " §c(hidden)" : ""),
-      lore: [`Side: §f${c.group === "resources" ? "Resources (left)" : "Items (right)"}`, `Position: §f${c.pos}`, `${c.all.length} items`, "", "§eClick to edit"],
+      lore: [`Row: ${GROUP_NAME[c.group] ?? c.group}`, `Position: §f${c.pos}`, `${c.all.length} items`, "", "§eClick to edit"],
       onClick: (p) => editCategory(p, c),
     });
   });

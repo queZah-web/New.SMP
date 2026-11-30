@@ -60,6 +60,17 @@ function itemInfo(player, item) {
   return [...out, ...priceInfo(player, item)];
 }
 
+/** slots for n things, centered in rows of `perRow` starting at `firstRow` */
+export function centerSlots(n, firstRow = 1, perRow = 7, rows = 4) {
+  const out = [];
+  for (let r = 0; r < rows && out.length < n; r++) {
+    const k = Math.min(perRow, n - out.length);
+    const start = (firstRow + r) * 9 + Math.floor((9 - k) / 2);
+    for (let i = 0; i < k; i++) out.push(start + i);
+  }
+  return out;
+}
+
 export function itemName(item) {
   if (item.nameTag) return "§o" + item.nameTag;
   return prettyName(item.typeId.startsWith("minecraft:") ? item.typeId : item.typeId.replace(/^[^:]*:/, ""));
@@ -89,18 +100,11 @@ export class ChestForm {
     return this;
   }
 
-  /** Fill empty slots of the bottom row (45-53) with glass panes. */
-  bottomBar(icon = GLASS) {
-    for (let i = 45; i < SIZE; i++) if (!this.slots[i]) this.slots[i] = { icon, name: "" };
+  /** (kept for old calls) the gray / black glass filler is gone: empty slots stay empty. */
+  bottomBar() {
     return this;
   }
-
-  /** Fill every empty slot on the outer edge with glass panes. */
-  border(icon = GLASS) {
-    for (let i = 0; i < SIZE; i++) {
-      const r = Math.floor(i / 9), c = i % 9;
-      if ((r === 0 || r === 5 || c === 0 || c === 8) && !this.slots[i]) this.slots[i] = { icon, name: "" };
-    }
+  border() {
     return this;
   }
 

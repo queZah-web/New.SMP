@@ -315,7 +315,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "('§z' + ((('%.4s' * #form_button_text) - 'c') - 'g'))",
+              "source_property_name": "('§z' + (((('%.4s' * #form_button_text) - 'c') - 'g') - 'x'))",
               "target_property_name": "#stack_size"
             }
           ]

@@ -251,6 +251,15 @@
 - **بيت الكلان** (تقف 5 ثواني بدون حركة)، **بنك الكلان** (الكل يحط، القائد يسحب)، **شات الكلان** `/cc رسالتك`، **Friendly Fire** مطفي (الأعضاء ما يأذون بعض)، و**Top Clans**.
 - الأدمن: `/opr` ← Edit ← Clans (السعر، أقصى عدد أعضاء، حذف أي كلان).
 
+## 🛒 ترتيب الشوب
+- الصفحة الرئيسية 4 صفوف بالنص بدون زجاج:
+  - **Blocks**: Stone & Bricks، Dirt Sand & Gravel، Wood، **Glass**، **Wool & Carpets**، **Concrete & Terracotta**، Dyes & Candles، Nether & End، Ocean & Ice
+  - **Nature**: Ores، Farming، Flowers & Plants، Food، Mob Drops
+  - **Gear**: **PVP**، **Weapons**، Tools، Armor، Enchantments، Brewing، Redstone
+  - **More**: Decoration، Rare Items، Discs & Collectibles، Spawn Eggs، Spawners، Farms
+- **PVP**: التوتم، XP، التفاح الذهبي، End Crystal، Respawn Anchor، Glowstone، الأوبسيديان، البيرل، Wind Charge، الـ Mace، السيوف والفؤوس، القوس، الدروع… كلها بمكان واحد.
+- تحت: Auto Sell، Sell Items، Sell Everything، الرصيد، Search، Close.
+
 ## 🛒 أغراض جديدة في الشوب
 - قسم جديد **Discs & Collectibles**: كل أسطوانات الموسيقى، الـ Pottery Sherds، Banner Patterns، قوالب Armor Trim، دروع الخيل والنوتيلس، Harness، Goat Horn، Dragon Head، Lodestone Compass.
 - أضفنا: السرير، الـ Hanging Signs، البانر، Jack o'Lantern، Decorated Pot، الـ Mace، End Crystal، سطول السمك والأكسولوتل، Wet Sponge، والنحاس المؤكسد (Exposed / Weathered / Oxidized).
