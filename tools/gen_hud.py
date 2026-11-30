@@ -40,8 +40,8 @@ line.save(os.path.join(T, "board_line.png"))
 
 MARK = "§s§b"
 POS = {  # marker digit: (anchor, offset)
-    "1": ("right_middle", [-8, 18]),
-    "2": ("left_middle", [8, 18]),
+    "1": ("right_middle", [-8, 9]),
+    "2": ("left_middle", [8, 9]),
     "3": ("top_right", [-8, 3]),
     "4": ("top_left", [3, 30]),
 }

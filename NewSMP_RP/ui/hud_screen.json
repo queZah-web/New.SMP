@@ -29,7 +29,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         58,
@@ -166,7 +166,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         71,
@@ -303,7 +303,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         84,
@@ -440,7 +440,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         97,
@@ -577,7 +577,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         110,
@@ -714,7 +714,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         123,
@@ -851,7 +851,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         136,
@@ -988,7 +988,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         149,
@@ -1125,7 +1125,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         162,
@@ -1262,7 +1262,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         175,
@@ -1399,7 +1399,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         188,
@@ -1536,7 +1536,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         201,
@@ -1673,7 +1673,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         214,
@@ -1810,7 +1810,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         227,
@@ -1947,7 +1947,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         240,
@@ -2084,7 +2084,7 @@
        "anchor_to": "right_middle",
        "offset": [
         -8,
-        18
+        9
        ],
        "size": [
         253,
@@ -2221,7 +2221,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         58,
@@ -2358,7 +2358,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         71,
@@ -2495,7 +2495,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         84,
@@ -2632,7 +2632,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         97,
@@ -2769,7 +2769,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         110,
@@ -2906,7 +2906,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         123,
@@ -3043,7 +3043,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         136,
@@ -3180,7 +3180,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         149,
@@ -3317,7 +3317,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         162,
@@ -3454,7 +3454,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         175,
@@ -3591,7 +3591,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         188,
@@ -3728,7 +3728,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         201,
@@ -3865,7 +3865,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         214,
@@ -4002,7 +4002,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         227,
@@ -4139,7 +4139,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         240,
@@ -4276,7 +4276,7 @@
        "anchor_to": "left_middle",
        "offset": [
         8,
-        18
+        9
        ],
        "size": [
         253,

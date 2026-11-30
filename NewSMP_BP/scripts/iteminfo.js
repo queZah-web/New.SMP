@@ -5,14 +5,15 @@ import { isContainer } from "./chests.js";
 
 // ======================================================================
 //  ITEM INFO in the normal inventory: under the item name you see
-//      Sell $1 each
-//      Sell $64 total      (the whole stack)
-//  Stacking still works like normal:
-//  * stacks of the same item in your inventory join together by themselves
-//    (two half stacks become one), also after picking up / crafting
-//  * with a full inventory, items on the ground still join the stacks you
-//    have (a dirt on the ground goes onto your dirt stack)
-//  * selling, auto sell, the AH and every other check ignore these lines
+//      Sell $1 each      (green)
+//  * the line is the same for every stack of an item, so stacks join normally
+//  * items that arrive without it (pick up, crafting, chests...) get it within
+//    0.1 s and are joined onto the stacks you already have
+//  * with a FULL inventory, items on the ground still go onto your stacks
+//    until they are full (a dirt on the ground joins your dirt stack)
+//  * tools / armor show their price too; the tool in your hand is never
+//    touched while you use it
+//  * selling, auto sell, the AH and every other check ignore this line
 // ======================================================================
 let cache = new Map();
 let cacheAt = 0;
@@ -36,9 +37,9 @@ function sellEach(id) {
 export function infoLines(id, amount) {
   const each = sellEach(id);
   if (!each) return [];
-  const out = [`${INFO_MARK}§a§lSell §r${fmt(each)} §7each`];
-  if (amount > 1) out.push(`${INFO_MARK}§a§lSell §r${fmt(each * amount)} §7total`);
-  return out;
+  void amount;
+  // ONE line, the same for every stack of this item → stacks join like normal
+  return [`${INFO_MARK}§a§lSell §r${fmt(each)} §7each`];
 }
 
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -47,7 +48,7 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
  * put our lines on every item of a container.
  * compact = join every two part-stacks of the same item (players' inventories)
  */
-function tag(c, size = c.size, compact = false) {
+function tag(c, size = c.size, compact = false, skipSlot = -1) {
   const items = [];
   for (let i = 0; i < size; i++) {
     try {
@@ -55,35 +56,22 @@ function tag(c, size = c.size, compact = false) {
     } catch {}
   }
   const changed = new Set();
-  // 1) join part-stacks of the same item (the lines differ by amount, so the game won't)
-  const open = new Map(); // typeId -> slot of the first part-stack
+  // 1) items that came without our line (pick up, crafting, chests...) join the
+  //    stacks you already have — wherever they are — like Minecraft would
+  const fresh = (it) => !it.getLore().some(isInfoLine);
   for (let i = 0; i < size; i++) {
     const it = items[i];
-    if (!it || it.maxAmount <= 1 || it.amount >= it.maxAmount || !isPlainItem(it) || !sellEach(it.typeId)) continue;
-    const fresh = !it.getLore().some(isInfoLine); // came without our lines (crafting, pick up...)
-    const j = open.get(it.typeId);
-    if (!compact && !fresh) {
-      // chests: only items that just came in are joined onto the stacks already there
-      if (j === undefined) open.set(it.typeId, i);
-      continue;
-    }
-    if (j === undefined || !sameKind(items[j], it)) {
-      open.set(it.typeId, i);
-      continue;
-    }
-    const to = items[j];
-    const move = Math.min(it.amount, to.maxAmount - to.amount);
-    to.amount += move;
-    it.amount -= move;
-    changed.add(j);
-    if (it.amount <= 0) {
-      items[i] = undefined;
+    if (!it || it.maxAmount <= 1 || !fresh(it) || !isPlainItem(it) || !sellEach(it.typeId)) continue;
+    for (let j = 0; j < size && it.amount > 0; j++) {
+      const to = items[j];
+      if (j === i || !to || to.typeId !== it.typeId || to.amount >= to.maxAmount || fresh(to) || !sameKind(to, it)) continue;
+      const move = Math.min(it.amount, to.maxAmount - to.amount);
+      to.amount += move;
+      it.amount -= move;
+      changed.add(j);
       changed.add(i);
-    } else {
-      changed.add(i);
-      open.set(it.typeId, i);
     }
-    if (to.amount >= to.maxAmount && open.get(it.typeId) === j) open.delete(it.typeId);
+    if (it.amount <= 0) items[i] = undefined;
   }
   // 2) the right lines for each stack
   for (let i = 0; i < size; i++) {
@@ -96,6 +84,7 @@ function tag(c, size = c.size, compact = false) {
       continue;
     }
     const own = lore.filter(isInfoLine), other = lore.filter((l) => !isInfoLine(l));
+    if (i === skipSlot && it.maxAmount === 1) continue; // never swap the tool in your hand while you use it
     let want = [];
     if (!other.length) {
       if (isPlainItem(it)) want = infoLines(it.typeId, it.amount);
@@ -121,10 +110,10 @@ system.runInterval(() => {
   for (const p of world.getAllPlayers()) {
     try {
       const c = getContainer(p);
-      if (c) tag(c, Math.min(36, c.size), true);
+      if (c) tag(c, Math.min(36, c.size), false, p.selectedSlotIndex);
     } catch {}
   }
-}, 6);
+}, 2);
 
 // chests / barrels / shulkers... a player opened recently
 const opened = new Map(); // key -> { block, until }
