@@ -13,18 +13,19 @@ import { inEvent } from "./events.js";
 //   * TIMBER     sneak + axe on a log      → the whole tree falls
 //   * VEIN MINER sneak + pickaxe on an ore → every touching ore of that kind
 //                (Fortune and Silk Touch work, normal XP)
+//   * HAMMER     your pickaxe mines 3x3 in the direction you mine
 //   * MAGNET     FREE — items around you come to you
 //  The tool never breaks from these: they stop when it is almost broken.
 //  Admin: /opr → Edit → Mining Tools (prices, on / off)
 // ======================================================================
-export const toolDefaults = { tTimberOn: true, tTimberPrice: 750, tVeinOn: true, tVeinPrice: 1000, tMagnetOn: true, tMax: 128 };
+export const toolDefaults = { tTimberOn: true, tTimberPrice: 750, tVeinOn: true, tVeinPrice: 1000, tHammerOn: true, tHammerPrice: 1000, tMagnetOn: true, tMax: 128 };
 export const tcfg = () => ({ ...toolDefaults, ...getSettings() });
 
 function tstate(p) {
   try {
-    return { timber: 0, vein: 0, magnet: 0, ...JSON.parse(p.getDynamicProperty("smp:tools") ?? "{}") };
+    return { timber: 0, vein: 0, hammer: 0, magnet: 0, ...JSON.parse(p.getDynamicProperty("smp:tools") ?? "{}") };
   } catch {
-    return { timber: 0, vein: 0, magnet: 0 };
+    return { timber: 0, vein: 0, hammer: 0, magnet: 0 };
   }
 }
 const tsave = (p, s) => p.setDynamicProperty("smp:tools", JSON.stringify(s));
@@ -37,6 +38,8 @@ const TOOLS = [
     how: ["Sneak + break a log with an", "axe → the whole tree falls."] },
   { key: "vein", name: "§b§lVein Miner", icon: "minecraft:diamond_pickaxe", price: () => tcfg().tVeinPrice, on: () => tcfg().tVeinOn,
     how: ["Sneak + break an ore with a", "pickaxe → the whole vein is", "mined. Fortune & Silk Touch work."] },
+  { key: "hammer", name: "§c§lHammer 3x3", icon: "minecraft:netherite_pickaxe", price: () => tcfg().tHammerPrice, on: () => tcfg().tHammerOn,
+    how: ["Your pickaxe mines 3x3:", "• forward → 3 wide x 3 high", "• down / up → 3x3 going down / up", "Sneak on an ore = Vein Miner."] },
   { key: "magnet", name: "§d§lMagnet", icon: "minecraft:iron_ingot", price: () => 0, on: () => tcfg().tMagnetOn,
     how: ["Items on the ground near you", "come to you. Items you throw", "away stay where they are."] },
 ];
@@ -275,15 +278,146 @@ function vein(player, block, family, firstId) {
   } catch {}
 }
 
+
+// ---------------------------------------------------------------- hammer (3x3 pickaxe)
+// The 3x3 square is always flat against the side of the block you hit:
+//   hit the TOP or BOTTOM of a block (mining down / up)  → 3 wide x 3 deep, going down / up
+//   hit a SIDE (mining forward)                          → 3 wide x 3 high, in front of you
+// Only blocks a pickaxe can mine (and your pickaxe is good enough for) break;
+// chests, spawners, bedrock and other special blocks are never touched.
+// Drops are the normal ones (Fortune / Silk Touch on ores work).
+const lastFace = new Map(); // playerId -> { face, x, y, z }
+const TIER = { wooden: 1, golden: 1, stone: 2, copper: 2, iron: 3, diamond: 4, netherite: 5 };
+const NEED = { // the pickaxe a block needs (1 = any)
+  iron: 2, copper: 2, lapis: 2, gold: 3, diamond: 3, emerald: 3, redstone: 3, debris: 4,
+};
+const NEVER = /bedrock|barrier|command_block|structure|jigsaw|portal|end_portal_frame|reinforced_deepslate|spawner|vault|^smp:|chest|barrel|shulker|furnace|smoker|hopper|dispenser|dropper|crafter|brewing_stand|beacon|bed$|sign|lectern|jukebox|ender_chest|respawn_anchor|light_block|budding_amethyst/;
+const PICK = /stone|cobble|deepslate|_ore$|netherrack|blackstone|basalt|tuff|andesite|diorite|granite|calcite|sandstone|terracotta|concrete$|brick|end_stone|purpur|prismarine|quartz|obsidian|amethyst|dripstone|magma|ancient_debris|_block$|nylium|smooth_|polished_|cut_|chiseled_|bricks/;
+const NOT_PICK = /^minecraft:(dirt|grass_block|sand|gravel|clay|mud|snow|soul_sand|soul_soil|mycelium|podzol|.*_wool|.*_log|.*_planks|.*_leaves|hay_block|honey_block|slime|sponge|melon_block|pumpkin|.*_mushroom_block|moss_block|dried_kelp_block|target|.*_wood|bone_block)$/;
+
+function pickMineable(id, tags) {
+  if (NEVER.test(id) || NOT_PICK.test(id)) return false;
+  if (tags.includes("minecraft:is_pickaxe_item_destructible") || tags.includes("stone") || tags.includes("metal")) return true;
+  return PICK.test(id);
+}
+function needTier(id) {
+  if (/obsidian|crying_obsidian|respawn_anchor/.test(id)) return 4;
+  const fam = oreFamily(id);
+  if (fam) return NEED[fam] ?? 1;
+  if (/^minecraft:(iron|copper|lapis)_block|raw_iron_block|raw_copper_block/.test(id)) return 2;
+  if (/^minecraft:(gold|diamond|emerald|raw_gold)_block/.test(id)) return 3;
+  return 1;
+}
+
+world.beforeEvents.playerBreakBlock.subscribe((e) => {
+  try {
+    const hit = e.player.getBlockFromViewDirection({ maxDistance: 8 });
+    const l = e.block.location;
+    if (hit && hit.block.location.x === l.x && hit.block.location.y === l.y && hit.block.location.z === l.z)
+      lastFace.set(e.player.id, { face: hit.face, x: l.x, y: l.y, z: l.z });
+    else lastFace.delete(e.player.id);
+  } catch {}
+});
+
+function faceOf(player, at) {
+  const f = lastFace.get(player.id);
+  if (f && f.x === at.x && f.y === at.y && f.z === at.z) return String(f.face);
+  // no hit info: use where the player looks
+  const v = player.getViewDirection();
+  if (v.y < -0.7) return "Up";
+  if (v.y > 0.7) return "Down";
+  return Math.abs(v.x) > Math.abs(v.z) ? "East" : "North";
+}
+
+function hammer(player, block, tool) {
+  const dim = block.dimension, at = block.location;
+  const face = faceOf(player, at);
+  const tier = TIER[tool.replace("minecraft:", "").split("_")[0]] ?? 1;
+  const offs = [];
+  for (let a = -1; a <= 1; a++)
+    for (let b = -1; b <= 1; b++) {
+      if (!a && !b) continue;
+      if (face === "Up" || face === "Down") offs.push([a, 0, b]); // floor / ceiling: 3 wide x 3 deep
+      else if (face === "North" || face === "South") offs.push([a, b, 0]); // wall along x: 3 wide x 3 high
+      else offs.push([0, b, a]); // wall along z
+    }
+  const { it } = handTool(player);
+  const silk = enchLevel(it, "silk_touch") > 0;
+  const fortune = enchLevel(it, "fortune");
+  const targets = [];
+  for (const [dx, dy, dz] of offs) {
+    let b;
+    try {
+      b = dim.getBlock({ x: at.x + dx, y: at.y + dy, z: at.z + dz });
+    } catch {}
+    if (!b || b.isAir || b.isLiquid) continue;
+    const id = b.typeId;
+    let tags = [];
+    try {
+      tags = b.getTags();
+    } catch {}
+    if (!pickMineable(id, tags) || needTier(id) > tier) continue;
+    try {
+      if (b.getComponent("minecraft:inventory")) continue; // never break containers
+    } catch {}
+    targets.push(b);
+  }
+  if (!targets.length) return;
+  const n = useTool(player, targets.length);
+  const counts = new Map();
+  let xp = 0;
+  for (const b of targets.slice(0, n)) {
+    const id = b.typeId, l = b.location;
+    const fam = oreFamily(id);
+    try {
+      if (fam) {
+        // ores: our drops so Fortune and Silk Touch work
+        b.setType("minecraft:air");
+        if (silk && fam !== "debris") add(counts, id.replace("lit_", ""), 1);
+        else {
+          const d = ORES[fam];
+          let c = rnd(d[1], d[2]);
+          if (fortune > 0 && d[3] === "ore") c *= Math.max(1, Math.floor(Math.random() * (fortune + 2)));
+          if (fortune > 0 && d[3] === "add") c += rnd(0, fortune);
+          add(counts, d[0], c);
+          xp += rnd(d[4], d[5]);
+        }
+      } else if (silk) {
+        b.setType("minecraft:air");
+        add(counts, id, 1);
+      } else {
+        // the game's own drop (stone → cobblestone, glowstone → dust...)
+        dim.runCommand(`setblock ${l.x} ${l.y} ${l.z} air destroy`);
+      }
+    } catch {}
+  }
+  dropAll(dim, { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 }, counts);
+  for (let i = 0; i < Math.min(xp, 30); i++) {
+    try {
+      dim.spawnEntity("minecraft:xp_orb", { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 });
+    } catch {}
+  }
+}
+
 world.afterEvents.playerBreakBlock.subscribe(({ player, block, brokenBlockPermutation, itemStackBeforeBreak }) => {
   try {
-    if (!player.isSneaking || inEvent(player)) return;
+    if (inEvent(player)) return;
     const id = brokenBlockPermutation.type.id;
     const tool = itemStackBeforeBreak?.typeId ?? "";
-    if (tool.endsWith("_axe") && isLog(id) && tcfg().tTimberOn && isOn(player, "timber")) return timber(player, block, id);
-    if (tool.endsWith("_pickaxe") && tcfg().tVeinOn && isOn(player, "vein")) {
-      const fam = oreFamily(id);
-      if (fam) vein(player, block, fam, id);
+    if (player.isSneaking) {
+      if (tool.endsWith("_axe") && isLog(id) && tcfg().tTimberOn && isOn(player, "timber")) return timber(player, block, id);
+      if (tool.endsWith("_pickaxe") && tcfg().tVeinOn && isOn(player, "vein")) {
+        const fam = oreFamily(id);
+        if (fam) return vein(player, block, fam, id);
+      }
+    }
+    // hammer: every normal pickaxe break (sneak + ore = vein miner instead)
+    if (tool.endsWith("_pickaxe") && tcfg().tHammerOn && isOn(player, "hammer")) {
+      let tags = [];
+      try {
+        tags = brokenBlockPermutation.getTags();
+      } catch {}
+      if (pickMineable(id, tags)) hammer(player, block, tool);
     }
   } catch {}
 });
@@ -356,9 +490,10 @@ export function openToolsAdmin(admin, goBack) {
         },
       });
   };
-  row(20, TOOLS[0], "tTimberOn", "tTimberPrice");
-  row(22, TOOLS[1], "tVeinOn", "tVeinPrice");
-  row(24, TOOLS[2], "tMagnetOn");
+  row(19, TOOLS[0], "tTimberOn", "tTimberPrice");
+  row(21, TOOLS[1], "tVeinOn", "tVeinPrice");
+  row(23, TOOLS[2], "tHammerOn", "tHammerPrice");
+  row(25, TOOLS[3], "tMagnetOn");
   f.set(4, {
     icon: getIcon("minecraft:oak_log"),
     name: `§e§lMax blocks: ${c.tMax}`,

@@ -54,7 +54,8 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   reg.registerEnum("smp:onoff", ["on", "off"]);
   reg.registerEnum("smp:ahaction", ["sell", "open"]);
   reg.registerEnum("smp:eventaction", ["join", "leave", "info"]);
-  reg.registerEnum("smp:tool", ["timber", "vein", "magnet"]);
+  reg.registerEnum("smp:tool", ["timber", "vein", "hammer", "magnet"]);
+  reg.registerEnum("smp:autoword", ["sell", "on", "off"]);
   reg.registerEnum("smp:rtpmode", ["surface", "cave"]);
 
   const cmd = (name, description, handler, { perm = CommandPermissionLevel.Any, mandatory, optional } = {}) => {
@@ -123,6 +124,18 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("tools", "Timber, Vein Miner, Magnet (or /tools <name> to switch)", forPlayer((p, t) => (t ? toolCommand(p, t) : openTools(p)), true), {
     optional: [{ type: CustomCommandParamType.Enum, name: "smp:tool" }],
   });
+  // shortcuts
+  cmd("mining", "Mining tools: Timber, Vein Miner, Hammer 3x3, Magnet", forPlayer(openTools, true));
+  cmd("timber", "Switch Timber on / off", forPlayer((p) => toolCommand(p, "timber"), true));
+  cmd("vein", "Switch Vein Miner on / off", forPlayer((p) => toolCommand(p, "vein"), true));
+  cmd("veinminer", "Switch Vein Miner on / off", forPlayer((p) => toolCommand(p, "vein"), true));
+  cmd("hammer", "Switch the 3x3 Hammer on / off", forPlayer((p) => toolCommand(p, "hammer"), true));
+  cmd("magnet", "Switch the Magnet on / off", forPlayer((p) => toolCommand(p, "magnet"), true));
+  // "/auto sell" (some keyboards put a space in /autosell) and /as
+  cmd("auto", "Auto sell (/auto sell, /auto on, /auto off)", forPlayer((p, w) => autoSellCommand(p, w === "on" || w === "off" ? w : undefined), true), {
+    optional: [{ type: CustomCommandParamType.Enum, name: "smp:autoword" }],
+  });
+  cmd("as", "Auto sell menu", forPlayer((p) => autoSellCommand(p), true));
   cmd("rtp", "Random teleport (surface / cave)", forPlayer((p, m) => (m ? startRtp(p, m === "cave") : openRtp(p)), true), {
     optional: [{ type: CustomCommandParamType.Enum, name: "smp:rtpmode" }],
   });
