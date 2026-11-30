@@ -21,6 +21,7 @@ import "./bundles.js";
 import "./border.js";
 import "./generators.js";
 import "./ranks.js";
+import "./worldrules.js";
 import "./hoppers.js";
 import "./holograms.js";
 import { openDashboard } from "./dashboard.js";

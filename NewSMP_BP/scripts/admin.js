@@ -18,6 +18,8 @@ import { ahListings, adminRemoveListing, clearBotListings, slotFor } from "./auc
 import { restockNow } from "./holograms.js";
 import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRule } from "./dashboard.js";
 import { xcfg, nvName } from "./extras.js";
+import { wcfg, clearLagNow, resetClearLagTimer } from "./worldrules.js";
+import { openEnchantAdmin } from "./enchants.js";
 import { isOp, isOwner, ownerInfo, transferOwner, rankDefaults, refreshTags } from "./ranks.js";
 import { dcfg, dfDefaults, eventState, openLobby, closeLobby, adminAdd, adminRemove, startEvent, endEvent, saveKitFromView } from "./events.js";
 import { EFFECTS, TITLE_TEXT, crownCfg, crownKeys, saveCrown, holders, crownLore, giveAdminCrown, resetHolder, setHolder, adminTag } from "./crowns.js";
@@ -840,6 +842,18 @@ function openEdit(admin) {
     lore: ["Effects, sell bonus, buy", "discount, holders, give", "", "§eClick to edit"],
     onClick: (p) => editCrowns(p),
   });
+  f.set(11, {
+    icon: icon("minecraft:hopper"),
+    name: "§c§lWorld Rules & Clear Lag",
+    lore: ["Gold farms, powder snow in", "dispensers, Clear Lag", "", "§eClick to edit"],
+    onClick: (p) => editWorldRules(p),
+  });
+  f.set(15, {
+    icon: icon("minecraft:enchanted_book"),
+    name: "§d§lEnchantments",
+    lore: ["Prices of every enchantment", "in the shop, on / off", "", "§eClick to edit"],
+    onClick: (p) => guard(p) && openEnchantAdmin(p, openEdit),
+  });
   f.set(13, {
     icon: "textures/smp/crowns/owner_icon",
     name: "§6§l♛ Ranks & Owner",
@@ -889,8 +903,8 @@ function editCategories(admin) {
     f.set(i, {
       icon: c.icon,
       name: c.name,
-      lore: [`${c.all.length} items`, edited ? `§e${edited} edited` : "", hidden ? `§c${hidden} hidden` : "", "§eClick to open"].filter(Boolean),
-      onClick: (p) => editItems(p, c, 0),
+      lore: [c.special ? "Enchantment prices" : `${c.all.length} items`, edited ? `§e${edited} edited` : "", hidden ? `§c${hidden} hidden` : "", "§eClick to open"].filter(Boolean),
+      onClick: (p) => (c.special ? openEnchantAdmin(p, editCategories) : editItems(p, c, 0)),
     });
   });
   f.set(49, {
@@ -983,6 +997,62 @@ async function editItem(admin, id, goBack) {
   ok(admin, `§e${it.name}§r: buy ${fmt(now.buy)}§r, sell ${fmt(now.sell)}${hide ? " §c(hidden)" : ""}§r${limTxt}`);
   log("ADMIN", admin.name, `edited ${it.name}: buy $${now.buy}, sell $${now.sell}${hide ? ", hidden" : ""}${limTxt}`);
   goBack();
+}
+
+// ---------------------------------------------------------------- world rules & clear lag
+function editWorldRules(admin) {
+  if (!guard(admin)) return;
+  const c = wcfg();
+  const f = new ChestForm("§8§lEdit » World Rules");
+  const toggle = (slot, key, iconId, name, lore) =>
+    f.set(slot, {
+      icon: iconId,
+      name: `${c[key] ? "§a" : "§c"}§l${name}: ${c[key] ? "ON" : "OFF"}`,
+      lore: [...lore, "", "§eClick to switch"],
+      onClick: (p) => {
+        saveSettings({ ...getSettings(), [key]: !c[key] });
+        if (key === "clOn") resetClearLagTimer();
+        ok(p, `${name}: ${!c[key] ? "§aON" : "§cOFF"}`);
+        log("ADMIN", p.name, `${name} ${!c[key] ? "on" : "off"}`);
+        editWorldRules(p);
+      },
+    });
+  f.set(4, { icon: icon("minecraft:hopper"), name: "§c§lWorld Rules", lore: ["Turn rules on (green) or", "off (red)"] });
+  toggle(11, "noGoldFarms", icon("minecraft:gold_ingot"), "No Gold Farms", ["Zombified piglins can't come", "out of nether portals in the", "Overworld (stops portal gold farms).", "§7Piglins in the Nether stay normal."]);
+  toggle(15, "noPowderSnow", icon("minecraft:powder_snow_bucket"), "No Powder Snow in Dispensers", ["Powder snow buckets are taken", "out of dispensers (given back", "as an empty bucket)."]);
+  toggle(29, "clOn", icon("minecraft:lava_bucket"), "Clear Lag", ["Removes items lying on the", "ground every few minutes.", "§aItems from a player's death", "§aare never removed §7(they", "§7despawn normally after 5 min)."]);
+  f.set(30, {
+    icon: icon("minecraft:clock"),
+    amount: Math.min(64, c.clMinutes),
+    name: `§e§lEvery ${c.clMinutes} minutes`,
+    lore: ["How often Clear Lag runs", "", "§eClick to change"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("Clear Lag")
+        .slider("Clear items every (minutes)", 1, 60, { valueStep: 1, defaultValue: Math.min(60, Math.max(1, c.clMinutes)) }));
+      if (res && !res.canceled) {
+        saveSettings({ ...getSettings(), clMinutes: Number(res.formValues[0]) });
+        resetClearLagTimer();
+        log("ADMIN", p.name, `clear lag every ${res.formValues[0]} min`);
+      }
+      editWorldRules(p);
+    },
+  });
+  toggle(31, "clWarn", icon("minecraft:bell"), "Warnings", ["Chat warning 60, 30, 10", "and 5..1 seconds before"]);
+  toggle(32, "clArrows", icon("minecraft:arrow"), "Also Arrows", ["Remove arrows stuck in", "the ground too"]);
+  toggle(33, "clXp", icon("minecraft:experience_bottle"), "Also XP Orbs", ["Remove XP orbs too"]);
+  f.set(40, {
+    icon: icon("minecraft:tnt"),
+    name: "§c§lClear Now",
+    lore: ["Remove items on the ground", "right now (death loot stays)", "", "§eClick to clear"],
+    onClick: (p) => {
+      const n = clearLagNow();
+      ok(p, `Removed §e${n}§r items.`);
+      editWorldRules(p);
+    },
+  });
+  f.set(45, back(openEdit));
+  f.set(49, close());
+  f.border().show(admin);
 }
 
 // ---------------------------------------------------------------- ranks & owner

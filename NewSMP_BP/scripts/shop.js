@@ -10,6 +10,7 @@ import { log } from "./logs.js";
 import { isBundle } from "./bundles.js";
 import { generatorDefs } from "./generators.js";
 import { crownPerks } from "./crowns.js";
+import { openEnchantShop, openShopEnchant, isEnchantableId, enchList, ecfg } from "./enchants.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer, isPlainItem } from "./utils.js";
 
@@ -65,6 +66,8 @@ function data() {
   });
   cats.push({ id: "spawners", group: "items", name: "§5Spawners", icon: "textures/smp/spawners/zombie", all: gen.spawner });
   cats.push({ id: "farms", group: "items", name: "§2Farms", icon: "textures/smp/farms/cobblestone", all: gen.farm });
+  // Enchantments: their own page (see enchants.js)
+  cats.push({ id: "enchants", group: "items", name: "§dEnchantments", icon: getIcon("minecraft:enchanted_book"), all: [], special: "enchants" });
 
   // admin layout: category names / positions / hidden, item positions
   cats.forEach((c, i) => {
@@ -180,10 +183,10 @@ export function openShop(player) {
     f.set(slot, {
       icon: cat.icon,
       name: cat.name,
-      lore: [`${cat.items.length} items`, "", "§eClick to browse"],
-      onClick: (p) => openCategory(p, cat, 0),
+      lore: [cat.special ? `${enchList().size} enchantments` : `${cat.items.length} items`, "", "§eClick to browse"],
+      onClick: (p) => (cat.special ? openEnchantShop(p, "armor", openShop) : openCategory(p, cat, 0)),
     });
-  const visible = (g) => cats.filter((c) => c.group === g && c.items.length && !c.hidden);
+  const visible = (g) => cats.filter((c) => c.group === g && (c.special ? ecfg().enchOn : c.items.length) && !c.hidden);
   visible("resources").slice(0, 12).forEach((c, i) => put(c, left[i]));
   visible("items").slice(0, 12).forEach((c, i) => put(c, right[i]));
   for (const s of [13, 22, 31, 40]) f.set(s, { icon: GLASS_DARK, name: "" });
@@ -365,6 +368,21 @@ function openTrade(player, item, goBack) {
     });
   }
 
+  if (!item.gen && ecfg().enchOn && isEnchantableId(item.id)) {
+    f.set(40, {
+      icon: getIcon("minecraft:enchanted_book"),
+      name: "§d§lBuy Enchanted",
+      lore: ["Buy it with the enchantments", "you choose (only ones that fit", "this item are shown)", "", "§eClick to choose"],
+      onClick: (p) => {
+        const lim = limitState(p, item);
+        if (lim && lim.left < 1) {
+          fail(p, `You reached the limit for §e${item.name}§r (${lim.n} per ${PERIOD_NAME[lim.p] ?? lim.p}).`);
+          return reopen(p);
+        }
+        openShopEnchant(p, item, buyPriceFor(p, item), {}, reopen, (q) => addLimitUse(q, item, 1));
+      },
+    });
+  }
   f.set(45, backTo(goBack));
   f.set(49, balanceItem(player));
   f.set(53, closeBtn());
