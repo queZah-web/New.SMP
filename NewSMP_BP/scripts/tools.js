@@ -39,7 +39,7 @@ const TOOLS = [
   { key: "vein", name: "§b§lVein Miner", icon: "minecraft:diamond_pickaxe", price: () => tcfg().tVeinPrice, on: () => tcfg().tVeinOn,
     how: ["Sneak + break an ore with a", "pickaxe → the whole vein is", "mined. Fortune & Silk Touch work."] },
   { key: "hammer", name: "§c§lHammer 3x3", icon: "minecraft:netherite_pickaxe", price: () => tcfg().tHammerPrice, on: () => tcfg().tHammerOn,
-    how: ["Your pickaxe mines 3x3:", "• forward → 3 wide x 3 high", "• down / up → 3x3 going down / up", "Sneak on an ore = Vein Miner."] },
+    how: ["Your pickaxe mines 3x3:", "• forward → 3 wide x 3 high", "• down / up → 3x3 going down / up", "Hold Sneak (Shift) = normal 1 block.", "Sneak on an ore = Vein Miner."] },
   { key: "magnet", name: "§d§lMagnet", icon: "minecraft:iron_ingot", price: () => 0, on: () => tcfg().tMagnetOn,
     how: ["Items on the ground near you", "come to you. Items you throw", "away stay where they are."] },
 ];
@@ -461,8 +461,8 @@ world.afterEvents.playerBreakBlock.subscribe(({ player, block, brokenBlockPermut
         if (fam) return vein(player, block, fam, id);
       }
     }
-    // hammer: every normal pickaxe break (sneak + ore = vein miner instead)
-    if (tool.endsWith("_pickaxe") && tcfg().tHammerOn && isOn(player, "hammer")) {
+    // hammer: every pickaxe break while NOT sneaking (sneak = one block, or vein miner on ores)
+    if (!player.isSneaking && tool.endsWith("_pickaxe") && tcfg().tHammerOn && isOn(player, "hammer")) {
       let tags = [];
       try {
         tags = brokenBlockPermutation.getTags();
@@ -643,7 +643,7 @@ function previewFor(p) {
       return logs.length ? [b, ...logs] : [];
     } };
   }
-  if (pick && c.tHammerOn && isOn(p, "hammer")) {
+  if (pick && !p.isSneaking && c.tHammerOn && isOn(p, "hammer")) {
     let tags = [];
     try {
       tags = b.getTags();

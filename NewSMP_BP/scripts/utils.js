@@ -17,13 +17,35 @@ export function fmtSell(n) {
 // every check can ignore them: an item with only these lines is a normal item.
 export const INFO_MARK = "§k§r";
 export const isInfoLine = (l) => typeof l === "string" && l.startsWith(INFO_MARK);
-/** a copy of the item without our price lines (or the item itself when it has none) */
+// To compare items we never clear their lore to "nothing" (that can fail in the game
+// and made items flip between "info" and "no info"): both sides get the SAME marker
+// line instead, so only their real differences count.
+const CMP = "§0§r";
+function forCompare(item) {
+  const c = item.clone();
+  let other = [];
+  try {
+    other = item.getLore().filter((l) => !isInfoLine(l));
+  } catch {}
+  c.setLore([...other, CMP]);
+  return c;
+}
+/** the item's own lore (without our price lines) */
+export function ownLore(item) {
+  try {
+    return item.getLore().filter((l) => !isInfoLine(l));
+  } catch {
+    return [];
+  }
+}
+/** a copy of the item without our price lines (for saving / showing) */
 export function stripInfo(item) {
   try {
     const lore = item.getLore();
     if (!lore.some(isInfoLine)) return item;
     const c = item.clone();
-    c.setLore(lore.filter((l) => !isInfoLine(l)));
+    const rest = lore.filter((l) => !isInfoLine(l));
+    c.setLore(rest.length ? rest : undefined);
     return c;
   } catch {
     return item;
@@ -32,7 +54,8 @@ export function stripInfo(item) {
 /** same kind of item (ignoring our price lines) → they would stack */
 export function sameKind(a, b) {
   try {
-    return stripInfo(a).isStackableWith(stripInfo(b));
+    if (a.typeId !== b.typeId) return false;
+    return forCompare(a).isStackableWith(forCompare(b));
   } catch {
     return false;
   }
@@ -89,11 +112,16 @@ export function getContainer(player) {
  */
 export function isPlainItem(item) {
   if (!item) return false;
-  item = stripInfo(item);
-  if (item.maxAmount > 1) return item.isStackableWith(new ItemStack(item.typeId, 1));
+  if (ownLore(item).length) return false;
+  if (item.maxAmount > 1) {
+    try {
+      return forCompare(item).isStackableWith(forCompare(new ItemStack(item.typeId, 1)));
+    } catch {
+      return false;
+    }
+  }
   try {
     if (item.nameTag) return false;
-    if (item.getLore().length) return false;
     if ((item.getComponent("minecraft:enchantable")?.getEnchantments() ?? []).length) return false;
     if ((item.getComponent("minecraft:durability")?.damage ?? 0) > 0) return false;
     if (item.getComponent("minecraft:inventory")?.container) {

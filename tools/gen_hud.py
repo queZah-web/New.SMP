@@ -23,7 +23,14 @@ for i in range(16):
 bg.save(os.path.join(T, "board_bg.png"))
 json.dump({"nineslice_size": 2, "base_size": [16, 16]}, open(os.path.join(T, "board_bg.json"), "w"))
 # dashboard box: plain black, drawn at 50% (same look as the owner's other SMP add-on)
-Image.new("RGBA", (4, 4), (0, 0, 0, 255)).save(os.path.join(T, "board_black.png"))
+# rounded corners (9-slice so the corners keep their shape at any size)
+blk = Image.new("RGBA", (12, 12), (0, 0, 0, 255))
+for (x, y) in [(0, 0), (1, 0), (0, 1), (11, 0), (10, 0), (11, 1), (0, 11), (1, 11), (0, 10), (11, 11), (10, 11), (11, 10)]:
+    blk.putpixel((x, y), (0, 0, 0, 0))
+for (x, y) in [(2, 0), (0, 2), (1, 1), (9, 0), (11, 2), (10, 1), (2, 11), (0, 9), (1, 10), (9, 11), (11, 9), (10, 10)]:
+    blk.putpixel((x, y), (0, 0, 0, 140))
+blk.save(os.path.join(T, "board_black.png"))
+json.dump({"nineslice_size": 4, "base_size": [12, 12]}, open(os.path.join(T, "board_black.json"), "w"))
 line = Image.new("RGBA", (64, 1))
 a, b = (170, 80, 255), (60, 220, 255)
 for x in range(64):
@@ -33,8 +40,8 @@ line.save(os.path.join(T, "board_line.png"))
 
 MARK = "§s§b"
 POS = {  # marker digit: (anchor, offset)
-    "1": ("right_middle", [-8, 0]),
-    "2": ("left_middle", [3, -10]),
+    "1": ("right_middle", [-8, 18]),
+    "2": ("left_middle", [8, 18]),
     "3": ("top_right", [-8, 3]),
     "4": ("top_left", [3, 30]),
 }

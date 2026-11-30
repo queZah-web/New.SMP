@@ -96,10 +96,15 @@ function tag(c, size = c.size, compact = false) {
       continue;
     }
     const own = lore.filter(isInfoLine), other = lore.filter((l) => !isInfoLine(l));
-    const want = other.length || !isPlainItem(it) ? [] : infoLines(it.typeId, it.amount);
+    let want = [];
+    if (!other.length) {
+      if (isPlainItem(it)) want = infoLines(it.typeId, it.amount);
+      else if (it.maxAmount === 1 && sellEach(it.typeId)) want = [`${INFO_MARK}§8Can't be sold §7(enchanted / damaged / renamed)`];
+    }
     if (!same(own, want)) {
       try {
-        it.setLore([...other, ...want]);
+        const next = [...other, ...want];
+        it.setLore(next.length ? next : undefined);
         changed.add(i);
       } catch {}
     }
@@ -179,7 +184,7 @@ system.runInterval(() => {
           if (!it || it.typeId !== stack.typeId || it.amount >= it.maxAmount || !sameKind(it, stack)) continue;
           const add = Math.min(left, it.maxAmount - it.amount);
           it.amount += add;
-          it.setLore(it.getLore().filter((l) => !isInfoLine(l))); // the lines are redone next tick
+          // (the total line is updated by the next check)
           c.setItem(i, it);
           left -= add;
         }
