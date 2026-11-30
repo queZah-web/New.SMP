@@ -5,6 +5,7 @@ import { getIcon } from "./icons.js";
 import { ICON, fail, fmt, ok } from "./utils.js";
 import { log } from "./logs.js";
 import { getSettings } from "./settings.js";
+import { isJoined } from "./events.js";
 
 // ======================================================================
 //  /back  — return to where you died (and, if the admin allows it, to
@@ -37,7 +38,8 @@ export function rememberBack(player, why) {
 }
 
 world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
-  if (deadEntity instanceof Player) rememberBack(deadEntity, "death");
+  // no /back into an event arena
+  if (deadEntity instanceof Player && !isJoined(deadEntity)) rememberBack(deadEntity, "death");
 });
 
 const lastBack = new Map();

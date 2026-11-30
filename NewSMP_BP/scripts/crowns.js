@@ -7,6 +7,7 @@ import { ICON, fail, ok, getContainer } from "./utils.js";
 import { log } from "./logs.js";
 import { getSettings, saveSettings } from "./settings.js";
 import { isOwner, isStaff, ownerInfo, ownerCrownGiven } from "./ranks.js";
+import { isJoined } from "./events.js";
 
 // ======================================================================
 //  CROWNS — worn in the OFF-HAND (shown on top of the head, above the
@@ -147,6 +148,7 @@ system.runInterval(() => {
   tick++;
   const h = tick % 30 === 1 ? updateHolders() : holders(); // leaders every 60 s
   for (const p of world.getAllPlayers()) {
+    if (isJoined(p)) { worn.delete(p.id); continue; } // crowns are not part of events
     let wearing;
     const owned = {};
     for (const s of crownSlots(p)) {

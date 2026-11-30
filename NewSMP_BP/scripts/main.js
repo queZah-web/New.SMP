@@ -26,6 +26,7 @@ import "./holograms.js";
 import { openDashboard } from "./dashboard.js";
 import { goBack, nvCommand } from "./extras.js";
 import { openCrowns } from "./crowns.js";
+import { BLOCKED_IN_EVENT, inEvent, joinEvent, leaveEvent, eventState, dcfg } from "./events.js";
 import { openAdminCommand } from "./admin.js";
 
 const UI_HINT = "§7Close the chat to open the menu.";
@@ -45,9 +46,18 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   reg.registerEnum("smp:ecoaction", ["give", "take", "set"]);
   reg.registerEnum("smp:onoff", ["on", "off"]);
   reg.registerEnum("smp:ahaction", ["sell", "open"]);
+  reg.registerEnum("smp:eventaction", ["join", "leave", "info"]);
 
   const cmd = (name, description, handler, { perm = CommandPermissionLevel.Any, mandatory, optional } = {}) => {
     const def = { name: `smp:${name}`, description, permissionLevel: perm, cheatsRequired: false };
+    if (BLOCKED_IN_EVENT.has(def.name)) {
+      const inner = handler;
+      handler = (origin, ...args) => {
+        const p = origin.sourceEntity;
+        if (p instanceof Player && inEvent(p)) return { status: CustomCommandStatus.Failure, message: "§cYou can't use this during Death Fight." };
+        return inner(origin, ...args);
+      };
+    }
     if (mandatory) def.mandatoryParameters = mandatory;
     if (optional) def.optionalParameters = optional;
     reg.registerCommand(def, handler);
@@ -81,6 +91,19 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("dashboard", "Dashboard: show/hide, move it, leaderboards", forPlayer(openDashboard, true));
   cmd("back", "Go back to where you died / last teleported", forPlayer(goBack));
   cmd("crowns", "Crowns: holders, perks, get yours back", forPlayer(openCrowns, true));
+  cmd(
+    "event",
+    "Events: /event join | leave | info",
+    forPlayer((p, action) => {
+      if (action === "join") return joinEvent(p);
+      if (action === "leave") return leaveEvent(p);
+      const s = eventState(), c = dcfg();
+      const names = [...s.players.values()].map((r) => (r.alive ? "§a" : "§8") + r.name).join("§7, ");
+      p.sendMessage(`§c§l⚔ Death Fight §r§7— ${s.phase === "idle" ? "no event right now" : s.phase === "lobby" ? "§aopen! §e/event join" : "§crunning"}\n` +
+        `§7Players (${s.players.size}): ${names || "§8none"}\n§7Winner: §6${fmt(c.dfWinPrize)} §7· everyone else: §6${fmt(c.dfJoinPrize)}`);
+    }),
+    { optional: [{ type: CustomCommandParamType.Enum, name: "smp:eventaction" }] }
+  );
   cmd("nv", "Night vision (or: /nv on, /nv off)", forPlayer((p, mode) => nvCommand(p, mode), true), {
     optional: [{ type: CustomCommandParamType.Enum, name: "smp:onoff" }],
   });

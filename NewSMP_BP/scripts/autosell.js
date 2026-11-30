@@ -6,6 +6,7 @@ import { getIcon } from "./icons.js";
 import { ICON, fail, fmt, getContainer, ok, isPlainItem } from "./utils.js";
 import { log } from "./logs.js";
 import { setting } from "./settings.js";
+import { inEvent } from "./events.js";
 
 // ======================================================================
 //  AUTO SELL
@@ -69,6 +70,7 @@ function toggleItem(player, id) {
 system.runInterval(() => {
   if (!setting("autoSell")) return; // turned off by an admin
   for (const player of world.getAllPlayers()) {
+    if (inEvent(player)) continue; // no selling during events
     const s = settings(player);
     if (!s.on || s.set.size === 0) continue;
     const c = getContainer(player);

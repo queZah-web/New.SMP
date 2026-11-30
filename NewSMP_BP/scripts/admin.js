@@ -19,6 +19,7 @@ import { restockNow } from "./holograms.js";
 import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRule } from "./dashboard.js";
 import { xcfg, nvName } from "./extras.js";
 import { isOp, isOwner, ownerInfo, transferOwner, rankDefaults, refreshTags } from "./ranks.js";
+import { dcfg, dfDefaults, eventState, openLobby, closeLobby, adminAdd, adminRemove, startEvent, endEvent, saveKitFromView } from "./events.js";
 import { EFFECTS, TITLE_TEXT, crownCfg, crownKeys, saveCrown, holders, crownLore, giveAdminCrown, resetHolder, setHolder, adminTag } from "./crowns.js";
 
 // ======================================================================
@@ -77,8 +78,181 @@ export function openAdmin(player) {
     lore: [b.on ? `§aON§7: ${fmt(b.radius).replace("$", "")}§7 blocks each side` : "§cOFF", "", "§eClick to set up"],
     onClick: (p) => openBorder(p),
   });
+  f.set(40, {
+    icon: "textures/items/diamond_sword",
+    name: "§c§l⚔ Events",
+    lore: [`Death Fight: §f${eventState().phase}`, "", "§eClick to open"],
+    onClick: (p) => openEvents(p),
+  });
   f.set(49, close());
   f.border().show(player);
+}
+
+// ---------------------------------------------------------------- events
+function openEvents(admin) {
+  if (!guard(admin)) return;
+  const f = new ChestForm("§8§l⚔ Events");
+  const s = eventState();
+  f.set(22, {
+    icon: "textures/items/diamond_sword",
+    name: "§c§l⚔ Death Fight",
+    lore: ["Last one standing wins", `Now: §f${s.phase}${s.players.size ? ` (${s.players.size} players)` : ""}`, "", "§eClick to manage"],
+    onClick: (p) => openDeathFight(p),
+  });
+  f.set(45, back(openAdmin));
+  f.set(49, close());
+  f.border().show(admin);
+}
+
+function openDeathFight(admin) {
+  if (!guard(admin)) return;
+  const c = dcfg(), s = eventState();
+  const a = c.dfArena;
+  const running = s.phase === "countdown" || s.phase === "running";
+  const f = new ChestForm(`§8§l⚔ Death Fight §r§8(${s.phase})`);
+  const reopen = (p) => openDeathFight(p);
+  f.set(4, {
+    icon: "textures/items/diamond_sword",
+    name: "§c§l⚔ Death Fight",
+    lore: [
+      `Arena: §f${a ? `${a.size}x${a.size} at ${Math.floor(a.x)} ${a.y} ${Math.floor(a.z)}` : "§cnot set"}`,
+      `Kit: ${c.dfKit ? `§a${c.dfKitInfo?.items ?? "?"} stacks` : "§cnot set"}`,
+      `Countdown: §f${c.dfCountdown}s §7· Time: §f${c.dfMinutes} min`,
+      `Winner: ${fmt(c.dfWinPrize)} §7· Others: ${fmt(c.dfJoinPrize)}`,
+      `Players: §f${s.players.size}/${c.dfMaxPlayers}`,
+    ],
+  });
+  // ---- setup row
+  f.set(10, {
+    icon: icon("minecraft:grass_block"),
+    name: "§a§lSet Arena Here",
+    lore: ["Center = where you stand", "Floor = your feet (players can't", `go more than ${c.dfDepth} blocks below it)`, "", running ? "§cNot while running" : "§eClick to set"],
+    onClick: (p) => {
+      if (running) return reopen(p);
+      const l = p.location;
+      saveSettings({ ...getSettings(), dfArena: { x: Math.floor(l.x) + 0.5, y: Math.floor(l.y), z: Math.floor(l.z) + 0.5, dim: p.dimension.id, size: c.dfSize } });
+      ok(p, `Arena set: §e${c.dfSize}x${c.dfSize}§r around you.`);
+      log("ADMIN", p.name, `Death Fight arena set at ${Math.floor(l.x)} ${Math.floor(l.y)} ${Math.floor(l.z)}`);
+      reopen(p);
+    },
+  });
+  f.set(11, {
+    icon: icon("minecraft:shulker_box") ?? "textures/blocks/shulker_top_undyed",
+    name: "§d§lSave Kit",
+    lore: ["Put the kit items in a shulker", "box, place it, LOOK at it", "and click. Every player gets", "an exact copy under them.", "", "§eClick to save"],
+    onClick: (p) => {
+      const err = saveKitFromView(p);
+      if (err) fail(p, err);
+      else {
+        ok(p, "Kit saved! §7(every player gets this shulker box)");
+        log("ADMIN", p.name, "saved Death Fight kit");
+      }
+      reopen(p);
+    },
+  });
+  f.set(12, {
+    icon: icon("minecraft:comparator"),
+    name: "§b§lSettings",
+    lore: ["Arena size, countdown, time,", "prizes, spacing, max players", "", "§eClick to edit"],
+    onClick: async (p) => {
+      const SIZES = [25, 50, 75, 100, 150, 200];
+      const res = await showForced(p, new ModalFormData().title("Death Fight")
+        .dropdown("Arena size", SIZES.map((n) => `${n} x ${n}`), { defaultValueIndex: Math.max(0, SIZES.indexOf(c.dfSize)) })
+        .slider("Countdown before the fight (seconds)", 5, 120, { valueStep: 5, defaultValue: c.dfCountdown })
+        .slider("Time limit (minutes)", 1, 60, { valueStep: 1, defaultValue: c.dfMinutes })
+        .textField("Prize for everyone except the winner", "40000", { defaultValue: String(c.dfJoinPrize) })
+        .textField("Prize for the winner", "150000", { defaultValue: String(c.dfWinPrize) })
+        .slider("Blocks between players at start", 7, 20, { valueStep: 1, defaultValue: c.dfSpacing })
+        .slider("Max players", 2, 50, { valueStep: 1, defaultValue: c.dfMaxPlayers }));
+      if (res && !res.canceled) {
+        const [si, cd, mins, jp, wp, sp, mx] = res.formValues;
+        const j = Math.floor(Number(jp)), w = Math.floor(Number(wp));
+        if (!(j >= 0) || !(w >= 0)) fail(p, "Enter valid prizes.");
+        else {
+          const size = SIZES[si];
+          const arena = c.dfArena ? { ...c.dfArena, size } : null;
+          saveSettings({ ...getSettings(), dfSize: size, dfArena: arena, dfCountdown: Number(cd), dfMinutes: Number(mins),
+            dfJoinPrize: j, dfWinPrize: w, dfSpacing: Number(sp), dfMaxPlayers: Number(mx) });
+          ok(p, "Death Fight settings saved.");
+          log("ADMIN", p.name, `Death Fight: ${size}x${size}, ${cd}s, ${mins}min, prizes ${j}/${w}`);
+        }
+      }
+      reopen(p);
+    },
+  });
+  f.set(14, {
+    icon: c.dfBorderVisible ? "textures/smp/pane_lime" : "textures/smp/pane_red",
+    name: c.dfBorderVisible ? "§a§lBorder visible: ON" : "§c§lBorder visible: OFF",
+    lore: ["Show the arena wall to everyone", "(works while the fight is running;", "the wall always blocks players)", "", "§eClick to switch"],
+    onClick: (p) => {
+      saveSettings({ ...getSettings(), dfBorderVisible: !c.dfBorderVisible });
+      reopen(p);
+    },
+  });
+  // ---- players row
+  f.set(28, s.phase === "lobby" ? {
+    icon: "textures/smp/pane_red",
+    name: "§c§lClose Joining",
+    lore: ["Cancel the lobby"],
+    onClick: (p) => { closeLobby(); reopen(p); },
+  } : {
+    icon: "textures/smp/pane_lime",
+    name: "§a§lOpen Joining",
+    lore: ["Announces the event — players", "type §e/event join", "", running ? "§cA fight is running" : "§eClick to open"],
+    onClick: (p) => { const e = openLobby(p); if (e) fail(p, e); reopen(p); },
+  });
+  f.set(29, {
+    icon: "textures/items/name_tag",
+    name: "§b§lAdd Players",
+    lore: ["Add online players yourself", "(their inventory must be empty)"],
+    onClick: (p) => pickOnline(p, "§8§lAdd to Death Fight", (q, t) => {
+      const e = adminAdd(t);
+      if (e) fail(q, e);
+      else ok(q, `Added §e${t.name}`);
+      openDeathFight(q);
+    }, reopen),
+  });
+  f.set(30, {
+    icon: icon("minecraft:player_head") ?? "textures/items/name_tag",
+    name: `§e§lPlayers (${s.players.size})`,
+    lore: [...[...s.players.values()].slice(0, 12).map((r) => `${r.alive ? "§a" : "§8"}${r.name}${s.phase === "running" ? ` §7(${r.kills} kills)` : ""}`), "", "§eClick to remove someone"],
+    onClick: (p) => {
+      const ff = new ChestForm("§8§lRemove a player");
+      [...s.players.entries()].slice(0, 45).forEach(([id, r], i) => ff.set(i, {
+        icon: "textures/items/name_tag", name: `${r.alive ? "§a" : "§8"}${r.name}`, lore: ["§cClick to remove"],
+        onClick: (q) => { adminRemove(id); openDeathFight(q); },
+      }));
+      ff.set(45, back(reopen));
+      ff.bottomBar().show(p);
+    },
+  });
+  f.set(32, {
+    icon: "textures/smp/pane_lime",
+    name: "§a§l▶ START",
+    lore: [`${s.players.size} players`, "Spreads everyone out with a", "kit shulker under their feet", "", "§eClick to start"],
+    onClick: (p) => {
+      const e = startEvent();
+      if (e) fail(p, e);
+      else ok(p, "Death Fight started!");
+      reopen(p);
+    },
+  });
+  f.set(34, {
+    icon: "textures/smp/pane_red",
+    name: "§c§l■ STOP",
+    lore: [running ? "End the fight now" : "§7Nothing running"],
+    onClick: (p) => {
+      if (!running) return reopen(p);
+      const ff = new ChestForm("§8§lStop Death Fight?");
+      ff.set(20, { icon: "textures/smp/pane_lime", name: "§a§lStop & give prizes", lore: ["Alive player with most kills wins"], onClick: (q) => { endEvent("stopped by an admin", true); openDeathFight(q); } });
+      ff.set(24, { icon: "textures/smp/pane_red", name: "§c§lCancel (no prizes)", onClick: (q) => { endEvent("cancelled by an admin", false); openDeathFight(q); } });
+      ff.set(40, back(reopen));
+      ff.border().show(p);
+    },
+  });
+  f.set(45, back(openEvents));
+  f.set(53, close());
+  f.bottomBar().show(admin);
 }
 
 // ---------------------------------------------------------------- world border
