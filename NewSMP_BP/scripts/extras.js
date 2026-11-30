@@ -6,6 +6,7 @@ import { ICON, fail, fmt, ok } from "./utils.js";
 import { log } from "./logs.js";
 import { getSettings } from "./settings.js";
 import { isJoined } from "./events.js";
+import { blockedByCombat } from "./combat.js";
 
 // ======================================================================
 //  /back  — return to where you died (and, if the admin allows it, to
@@ -46,6 +47,7 @@ const lastBack = new Map();
 export function goBack(player) {
   const c = xcfg();
   if (!c.backOn) return fail(player, "/back is turned off on this server.");
+  if (blockedByCombat(player)) return;
   let b;
   try {
     b = JSON.parse(player.getDynamicProperty("smp:back") ?? "null");

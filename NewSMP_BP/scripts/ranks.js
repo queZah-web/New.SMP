@@ -2,6 +2,7 @@ import { system, world } from "@minecraft/server";
 import { getSettings } from "./settings.js";
 import { log } from "./logs.js";
 import { getMoney } from "./economy.js";
+import { clanTagFor } from "./clans.js";
 
 // ======================================================================
 //  RANKS
@@ -97,7 +98,8 @@ const lastTag = new Map();
 function updateTag(p) {
   const c = rcfg();
   const r = rankOf(p);
-  let tag = !c.ranksOn || r === "member" ? p.name : `${r === "owner" ? c.rankOwner : c.rankAdmin}§r\n§f${p.name}`;
+  const name = clanTagFor(p) + "§f" + p.name; // [TAG] of the clan before the name
+  let tag = !c.ranksOn || r === "member" ? name : `${r === "owner" ? c.rankOwner : c.rankAdmin}§r\n${name}`;
   if (c.moneyTag) tag += "\n" + moneyLine(getMoney(p)); // the player's money under the name
   if (lastTag.get(p.id) === tag && p.nameTag === tag) return;
   try {

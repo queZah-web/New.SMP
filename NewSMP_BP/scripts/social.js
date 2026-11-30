@@ -11,11 +11,17 @@ import { rememberBack, goBack, openNv } from "./extras.js";
 import { openCrowns } from "./crowns.js";
 import { log } from "./logs.js";
 import { setting } from "./settings.js";
+import { blockedByCombat } from "./combat.js";
+import { openDaily, openKits } from "./rewards.js";
+import { openTools } from "./tools.js";
+import { openRtp } from "./rtp.js";
+import { openClan } from "./clans.js";
 
 const maxHomes = () => setting("maxHomes");
 
 // ---------- teleport helper ----------
 function teleport(player, pos) {
+  if (blockedByCombat(player)) return false;
   try {
     rememberBack(player, "teleport");
     player.teleport({ x: pos.x, y: pos.y, z: pos.z }, { dimension: world.getDimension(pos.dim) });
@@ -138,6 +144,7 @@ function takeRequest(player) {
 export function tpAccept(player) {
   const from = takeRequest(player);
   if (!from) return fail(player, "You have no pending teleport requests.");
+  if (blockedByCombat(from)) return fail(player, `§e${from.name}§r is in combat and can't teleport now.`);
   rememberBack(from, "teleport");
   from.teleport(player.location, { dimension: player.dimension });
   ok(from, `Teleported to §e${player.name}`);
@@ -206,23 +213,37 @@ async function payForm(player, target) {
 
 // ---------- main menu ----------
 export function openMenu(player) {
-  const f = new ChestForm("§lSMP Menu");
+  const f = new ChestForm("§8§l✦ SMP Menu ✦");
+  // frame: purple top / bottom, dark sides
+  for (let i = 0; i < 9; i++) f.set(i, { icon: "textures/smp/pane_purple", name: "" });
+  for (let i = 45; i < 54; i++) f.set(i, { icon: "textures/smp/pane_purple", name: "" });
   f.set(4, balanceItem(player));
-  f.set(20, { icon: "textures/blocks/chest_front", name: "§aShop", lore: ["Buy items", "", "§e/shop"], onClick: openShop });
-  f.set(21, { icon: "textures/items/gold_ingot", name: "§6Sell", lore: ["Sell your items", "", "§e/sell"], onClick: (p) => openSell(p) });
-  f.set(22, { icon: "textures/items/bed_red", name: "§bHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: openHomes });
-  f.set(23, { icon: "textures/items/compass_item", name: "§dSpawn", lore: ["Teleport to spawn", "", "§e/spawn"], onClick: goSpawn });
-  f.set(24, { icon: "textures/items/ender_pearl", name: "§5Teleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) });
-  f.set(30, { icon: "textures/items/emerald", name: "§aPay a Player", lore: ["Send money", "", "§e/pay <player> <amount>"], onClick: (p) => pickPlayer(p, "§lPay...", (pp, t) => payForm(pp, t)) });
-  f.set(29, { icon: "textures/items/compass_item", name: "§e§lBack", lore: ["Go back to where you", "died or last teleported", "", "§e/back"], onClick: (p) => goBack(p) });
-  f.set(33, { icon: "textures/items/potion_bottle_nightVision", name: "§9§lNight Vision", lore: ["See in the dark", "", "§e/nv"], onClick: (p) => openNv(p) });
-  f.set(42, { icon: "textures/smp/crowns/wealth_icon", name: "§6§lCrowns", lore: ["Who holds each crown", "and what it gives", "", "§e/crowns"], onClick: (p) => openCrowns(p) });
-  f.set(38, { icon: "textures/items/map_filled", name: "§d§lDashboard", lore: ["Show / hide / move the", "side panel, leaderboards", "", "§e/dashboard"], onClick: (p) => openDashboard(p) });
-  f.set(40, { icon: "textures/items/gold_nugget", name: "§6§lAuction House", lore: ["Buy and sell with players", "", "§e/ah"], onClick: (p) => openAH(p) });
-  f.set(31, { icon: "textures/items/hopper", name: "§d§lAuto Sell", lore: ["Sell items automatically", "when you pick them up", "", "§e/autosell"], onClick: (p) => openAutoSell(p) });
-  f.set(32, { icon: "textures/items/diamond", name: "§bTop Balances", lore: ["Richest players", "", "§e/baltop"], onClick: openBaltop });
+  // row 1 — money
+  f.set(10, { icon: "textures/smp/pane_lime", name: "§a§lMONEY", lore: ["Shop, sell, auction"] });
+  f.set(11, { icon: "textures/blocks/chest_front", name: "§a§lShop", lore: ["Buy items", "", "§e/shop"], onClick: openShop });
+  f.set(12, { icon: "textures/items/gold_ingot", name: "§6§lSell", lore: ["Sell your items", "", "§e/sell"], onClick: (p) => openSell(p) });
+  f.set(13, { icon: "textures/items/gold_nugget", name: "§6§lAuction House", lore: ["Buy and sell with players", "", "§e/ah"], onClick: (p) => openAH(p) });
+  f.set(14, { icon: "textures/items/hopper", name: "§d§lAuto Sell", lore: ["Sell items automatically", "when you pick them up", "", "§e/autosell"], onClick: (p) => openAutoSell(p) });
+  f.set(15, { icon: "textures/items/emerald", name: "§a§lPay a Player", lore: ["Send money", "", "§e/pay <player> <amount>"], onClick: (p) => pickPlayer(p, "§lPay...", (pp, t) => payForm(pp, t)) });
+  f.set(16, { icon: "textures/items/diamond", name: "§b§lTop Balances", lore: ["Richest players", "", "§e/baltop"], onClick: openBaltop });
+  // row 2 — travel
+  f.set(19, { icon: "textures/smp/pane_cyan", name: "§b§lTRAVEL", lore: ["Homes, spawn, random teleport"] });
+  f.set(20, { icon: "textures/items/bed_red", name: "§b§lHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: openHomes });
+  f.set(21, { icon: "textures/items/compass_item", name: "§d§lSpawn", lore: ["Teleport to spawn", "", "§e/spawn"], onClick: goSpawn });
+  f.set(22, { icon: "textures/items/map_empty", name: "§a§lRandom Teleport", lore: ["A random safe place", "(surface or cave)", "", "§e/rtp"], onClick: (p) => openRtp(p) });
+  f.set(23, { icon: "textures/items/ender_pearl", name: "§5§lTeleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) });
+  f.set(24, { icon: "textures/items/arrow", name: "§e§lBack", lore: ["Go back to where you", "died or last teleported", "", "§e/back"], onClick: (p) => goBack(p) });
+  f.set(25, { icon: "textures/items/banner_pattern", name: "§9§lClan", lore: ["Your clan: members, home,", "bank, chat", "", "§e/clan"], onClick: (p) => openClan(p) });
+  // row 3 — rewards & tools
+  f.set(28, { icon: "textures/smp/pane_yellow", name: "§e§lREWARDS", lore: ["Daily reward, kits, tools"] });
+  f.set(29, { icon: "textures/items/nether_star", name: "§6§lDaily Reward", lore: ["Claim every day and keep", "your streak!", "", "§e/daily"], onClick: (p) => openDaily(p) });
+  f.set(30, { icon: "textures/items/iron_sword", name: "§b§lKits", lore: ["Free item kits", "", "§e/kit"], onClick: (p) => openKits(p) });
+  f.set(31, { icon: "textures/items/diamond_pickaxe", name: "§d§lMining Tools", lore: ["Timber, Vein Miner, Magnet", "", "§e/tools"], onClick: (p) => openTools(p) });
+  f.set(32, { icon: "textures/items/potion_bottle_nightVision", name: "§9§lNight Vision", lore: ["See in the dark", "", "§e/nv"], onClick: (p) => openNv(p) });
+  f.set(33, { icon: "textures/smp/crowns/wealth_icon", name: "§6§lCrowns", lore: ["Who holds each crown", "and what it gives", "", "§e/crowns"], onClick: (p) => openCrowns(p) });
+  f.set(34, { icon: "textures/items/map_filled", name: "§d§lDashboard", lore: ["Show / hide / move the", "side panel, leaderboards", "", "§e/dashboard"], onClick: (p) => openDashboard(p) });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
-  f.border().show(player);
+  f.border("textures/smp/pane_black").show(player);
 }
 
 // clean up expired tpa requests

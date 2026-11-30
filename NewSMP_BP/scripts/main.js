@@ -29,6 +29,11 @@ import { goBack, nvCommand } from "./extras.js";
 import { openCrowns } from "./crowns.js";
 import { BLOCKED_IN_EVENT, inEvent, joinEvent, leaveEvent, eventState, dcfg } from "./events.js";
 import { openAdminCommand } from "./admin.js";
+import "./combat.js";
+import { openDaily, openKits } from "./rewards.js";
+import { openTools, toolCommand } from "./tools.js";
+import { openRtp, startRtp } from "./rtp.js";
+import { openClan, clanChat } from "./clans.js";
 
 const UI_HINT = "§7Close the chat to open the menu.";
 
@@ -48,6 +53,8 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   reg.registerEnum("smp:onoff", ["on", "off"]);
   reg.registerEnum("smp:ahaction", ["sell", "open"]);
   reg.registerEnum("smp:eventaction", ["join", "leave", "info"]);
+  reg.registerEnum("smp:tool", ["timber", "vein", "magnet"]);
+  reg.registerEnum("smp:rtpmode", ["surface", "cave"]);
 
   const cmd = (name, description, handler, { perm = CommandPermissionLevel.Any, mandatory, optional } = {}) => {
     const def = { name: `smp:${name}`, description, permissionLevel: perm, cheatsRequired: false };
@@ -109,6 +116,21 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
     optional: [{ type: CustomCommandParamType.Enum, name: "smp:onoff" }],
   });
   cmd("board", "Dashboard (same as /dashboard)", forPlayer(openDashboard, true));
+  cmd("daily", "Daily reward (keep your streak!)", forPlayer(openDaily, true));
+  cmd("kit", "Free kits", forPlayer(openKits, true));
+  cmd("kits", "Free kits", forPlayer(openKits, true));
+  cmd("tools", "Timber, Vein Miner, Magnet (or /tools <name> to switch)", forPlayer((p, t) => (t ? toolCommand(p, t) : openTools(p)), true), {
+    optional: [{ type: CustomCommandParamType.Enum, name: "smp:tool" }],
+  });
+  cmd("rtp", "Random teleport (surface / cave)", forPlayer((p, m) => (m ? startRtp(p, m === "cave") : openRtp(p)), true), {
+    optional: [{ type: CustomCommandParamType.Enum, name: "smp:rtpmode" }],
+  });
+  cmd("clan", "Your clan", forPlayer(openClan, true));
+  // clan chat: every word is its own parameter, so a message works without "quotes"
+  cmd("cc", "Clan chat: /cc <message>", forPlayer((p, ...w) => clanChat(p, w.filter((x) => x !== undefined).join(" "))), {
+    mandatory: [S("message")],
+    optional: Array.from({ length: 15 }, (_, i) => S("w" + (i + 2))),
+  });
   cmd("money", "Show your balance", forPlayer(showMoney));
   cmd("baltop", "Richest players", forPlayer(openBaltop, true));
   cmd(

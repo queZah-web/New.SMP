@@ -157,7 +157,8 @@ def pane(name, rgb):
     im.save(os.path.join(ROOT, "textures", "smp", f"pane_{name}.png"))
 
 for name, rgb in {"gray": (90, 90, 90), "black": (35, 35, 35), "lime": (110, 190, 40), "orange": (220, 120, 30),
-                  "red": (190, 40, 40)}.items():
+                  "red": (190, 40, 40), "yellow": (230, 190, 40), "purple": (130, 50, 190), "cyan": (40, 160, 170),
+                  "blue": (50, 80, 200), "magenta": (190, 60, 170)}.items():
     pane(name, rgb)
 # white hover highlight like Java
 Image.new("RGBA", (16, 16), (255, 255, 255, 120)).save(os.path.join(ROOT, "textures", "smp", "highlight.png"))

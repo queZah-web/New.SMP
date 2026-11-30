@@ -20,6 +20,11 @@ import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRu
 import { xcfg, nvName } from "./extras.js";
 import { wcfg, clearLagNow, resetClearLagTimer } from "./worldrules.js";
 import { openEnchantAdmin } from "./enchants.js";
+import { openRewardsAdmin } from "./rewards.js";
+import { openToolsAdmin } from "./tools.js";
+import { openRtpAdmin } from "./rtp.js";
+import { openClanAdmin } from "./clans.js";
+import { ccfg } from "./combat.js";
 import { isOp, isOwner, ownerInfo, transferOwner, rankDefaults, refreshTags } from "./ranks.js";
 import { dcfg, dfDefaults, eventState, openLobby, closeLobby, adminAdd, adminRemove, startEvent, endEvent, saveKitFromView } from "./events.js";
 import { EFFECTS, TITLE_TEXT, crownCfg, crownKeys, saveCrown, holders, crownLore, giveAdminCrown, resetHolder, setHolder, adminTag } from "./crowns.js";
@@ -842,6 +847,30 @@ function openEdit(admin) {
     lore: ["Effects, sell bonus, buy", "discount, holders, give", "", "§eClick to edit"],
     onClick: (p) => editCrowns(p),
   });
+  f.set(10, {
+    icon: icon("minecraft:nether_star"),
+    name: "§6§lDaily Reward & Kits",
+    lore: ["Money for each day, kits", "on / off", "", "§eClick to edit"],
+    onClick: (p) => guard(p) && openRewardsAdmin(p, openEdit),
+  });
+  f.set(16, {
+    icon: icon("minecraft:diamond_pickaxe"),
+    name: "§d§lMining Tools",
+    lore: ["Timber, Vein Miner, Magnet:", "prices, on / off", "", "§eClick to edit"],
+    onClick: (p) => guard(p) && openToolsAdmin(p, openEdit),
+  });
+  f.set(28, {
+    icon: icon("minecraft:compass"),
+    name: "§a§lRandom Teleport",
+    lore: ["/rtp prices, wait time,", "water chance", "", "§eClick to edit"],
+    onClick: (p) => guard(p) && openRtpAdmin(p, openEdit),
+  });
+  f.set(34, {
+    icon: icon("minecraft:shield"),
+    name: "§9§lClans",
+    lore: ["Price, max members,", "see / delete clans", "", "§eClick to edit"],
+    onClick: (p) => guard(p) && openClanAdmin(p, openEdit),
+  });
   f.set(11, {
     icon: icon("minecraft:hopper"),
     name: "§c§lWorld Rules & Clear Lag",
@@ -1040,6 +1069,24 @@ function editWorldRules(admin) {
   toggle(31, "clWarn", icon("minecraft:bell"), "Warnings", ["Chat warning 60, 30, 10", "and 5..1 seconds before"]);
   toggle(32, "clArrows", icon("minecraft:arrow"), "Also Arrows", ["Remove arrows stuck in", "the ground too"]);
   toggle(33, "clXp", icon("minecraft:experience_bottle"), "Also XP Orbs", ["Remove XP orbs too"]);
+  {
+    const cc = ccfg();
+    f.set(24, {
+      icon: icon("minecraft:iron_sword"),
+      name: `§c§lCombat Tag: ${cc.ctOn ? "§aON" : "§cOFF"}`,
+      lore: [`Hit a player → no teleports`, `for §f${cc.ctSeconds}s§7 (home, spawn, tpa,`, "back, rtp, pearls...)", "", "§eClick to change"],
+      onClick: async (p) => {
+        const res = await showForced(p, new ModalFormData().title("Combat Tag")
+          .toggle("Combat tag on", { defaultValue: cc.ctOn })
+          .slider("Seconds", 5, 60, { valueStep: 5, defaultValue: cc.ctSeconds }));
+        if (res && !res.canceled) {
+          saveSettings({ ...getSettings(), ctOn: !!res.formValues[0], ctSeconds: Number(res.formValues[1]) });
+          log("ADMIN", p.name, `combat tag ${res.formValues[0] ? "on" : "off"} ${res.formValues[1]}s`);
+        }
+        editWorldRules(p);
+      },
+    });
+  }
   toggle(20, "mlOn", icon("minecraft:wheat"), "Animal Limit", ["When animals breed and there", "are too many around, the baby", "dies and drops its meat."]);
   f.set(21, {
     icon: icon("minecraft:lead"),

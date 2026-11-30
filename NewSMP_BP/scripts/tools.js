@@ -1,0 +1,375 @@
+import { system, world, ItemStack, GameMode } from "@minecraft/server";
+import { ModalFormData } from "@minecraft/server-ui";
+import { ChestForm, showForced, GLASS_DARK } from "./chestui.js";
+import { balanceItem, getMoney, takeMoney } from "./economy.js";
+import { getIcon } from "./icons.js";
+import { ICON, fail, fmt, ok } from "./utils.js";
+import { getSettings, saveSettings } from "./settings.js";
+import { log } from "./logs.js";
+import { inEvent } from "./events.js";
+
+// ======================================================================
+//  MINING TOOLS (/tools) — bought once, then switched on / off any time
+//   * TIMBER     sneak + axe on a log      → the whole tree falls
+//   * VEIN MINER sneak + pickaxe on an ore → every touching ore of that kind
+//                (Fortune and Silk Touch work, normal XP)
+//   * MAGNET     FREE — items around you come to you
+//  The tool never breaks from these: they stop when it is almost broken.
+//  Admin: /opr → Edit → Mining Tools (prices, on / off)
+// ======================================================================
+export const toolDefaults = { tTimberOn: true, tTimberPrice: 750, tVeinOn: true, tVeinPrice: 1000, tMagnetOn: true, tMax: 128 };
+export const tcfg = () => ({ ...toolDefaults, ...getSettings() });
+
+function tstate(p) {
+  try {
+    return { timber: 0, vein: 0, magnet: 0, ...JSON.parse(p.getDynamicProperty("smp:tools") ?? "{}") };
+  } catch {
+    return { timber: 0, vein: 0, magnet: 0 };
+  }
+}
+const tsave = (p, s) => p.setDynamicProperty("smp:tools", JSON.stringify(s));
+// 0 = not owned, 1 = owned + off, 2 = owned + on
+const isOn = (p, k) => tstate(p)[k] === 2;
+
+// ---------------------------------------------------------------- menu
+const TOOLS = [
+  { key: "timber", name: "§6§lTimber", icon: "minecraft:diamond_axe", price: () => tcfg().tTimberPrice, on: () => tcfg().tTimberOn,
+    how: ["Sneak + break a log with an", "axe → the whole tree falls."] },
+  { key: "vein", name: "§b§lVein Miner", icon: "minecraft:diamond_pickaxe", price: () => tcfg().tVeinPrice, on: () => tcfg().tVeinOn,
+    how: ["Sneak + break an ore with a", "pickaxe → the whole vein is", "mined. Fortune & Silk Touch work."] },
+  { key: "magnet", name: "§d§lMagnet", icon: "minecraft:iron_ingot", price: () => 0, on: () => tcfg().tMagnetOn,
+    how: ["Items on the ground near you", "come to you. Items you throw", "away stay where they are."] },
+];
+
+export function openTools(player) {
+  const f = new ChestForm("§8§l⛏ Mining Tools");
+  for (let i = 0; i < 9; i++) f.set(i, { icon: "textures/smp/pane_purple", name: "" });
+  for (let i = 45; i < 54; i++) f.set(i, { icon: "textures/smp/pane_purple", name: "" });
+  f.set(4, { icon: getIcon("minecraft:enchanting_table"), name: "§d§lMining Tools", lore: ["Buy once, keep forever.", "Switch them on / off any time.", "", "§8They never break your tool"] });
+  const s = tstate(player);
+  const shown = TOOLS.filter((t) => t.on());
+  const start = 22 - (shown.length - 1);
+  shown.forEach((t, i) => {
+    const slot = start + i * 2;
+    const st = s[t.key];
+    const price = t.price();
+    const owned = st > 0 || price <= 0;
+    const on = st === 2;
+    f.set(slot, {
+      icon: getIcon(t.icon),
+      name: t.name,
+      lore: [...t.how.map((l) => "§7" + l), "", owned ? (on ? "§a§lON" : "§c§lOFF") : `§fPrice: ${fmt(price)} §7(forever)`,
+        owned ? "§eClick to switch" : getMoney(player) >= price ? "§eClick to buy" : "§cNot enough money"],
+      onClick: (p) => {
+        clickTool(p, t);
+        openTools(p);
+      },
+    });
+    f.set(slot + 9, {
+      icon: !owned ? "textures/smp/pane_yellow" : on ? "textures/smp/pane_lime" : "textures/smp/pane_red",
+      name: !owned ? `§e§lBUY ${fmt(price)}` : on ? "§a§lON" : "§c§lOFF",
+      lore: [owned ? "§eClick to switch" : "§eClick to buy"],
+      onClick: (p) => {
+        clickTool(p, t);
+        openTools(p);
+      },
+    });
+  });
+  f.set(45, balanceItem(player));
+  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
+  f.show(player);
+}
+
+function clickTool(player, t) {
+  const s = tstate(player);
+  const price = t.price();
+  if (!s[t.key] && price > 0) {
+    if (!takeMoney(player, price)) return fail(player, `You need ${fmt(price)}`);
+    s[t.key] = 2;
+    tsave(player, s);
+    player.playSound("random.levelup");
+    ok(player, `You bought ${t.name}§r for ${fmt(price)} — it's §aON§r. Sneak to use it.`);
+    log("BUY", player.name, `bought ${t.key} for $${price}`);
+    return;
+  }
+  s[t.key] = s[t.key] === 2 ? 1 : 2;
+  tsave(player, s);
+  ok(player, `${t.name}§r is now ${s[t.key] === 2 ? "§aON" : "§cOFF"}`);
+}
+
+/** /tools timber|vein|magnet quick toggle */
+export function toolCommand(player, key) {
+  const t = TOOLS.find((x) => x.key === key);
+  if (!t) return openTools(player);
+  const s = tstate(player);
+  if (!s[t.key] && t.price() > 0) return openTools(player);
+  clickTool(player, t);
+}
+
+// ---------------------------------------------------------------- tool durability
+function handTool(player) {
+  const eq = player.getComponent("minecraft:equippable");
+  return { eq, it: eq?.getEquipment("Mainhand") };
+}
+function enchLevel(it, id) {
+  try {
+    return it.getComponent("minecraft:enchantable")?.getEnchantment(id)?.level ?? 0;
+  } catch {
+    return 0;
+  }
+}
+/** uses durability for n extra blocks; returns how many blocks may be broken (stops 1 before breaking) */
+function useTool(player, n) {
+  if (player.getGameMode() === GameMode.Creative) return n;
+  const { eq, it } = handTool(player);
+  const d = it?.getComponent("minecraft:durability");
+  if (!d) return n;
+  const ub = enchLevel(it, "unbreaking");
+  let done = 0;
+  for (; done < n; done++) {
+    if (d.damage >= d.maxDurability - 1) break;
+    if (Math.random() < 1 / (ub + 1)) d.damage++;
+  }
+  try {
+    eq.setEquipment("Mainhand", it);
+  } catch {}
+  if (done < n) player.onScreenDisplay.setActionBar("§cYour tool is almost broken — repair it!");
+  return done;
+}
+
+const N26 = [];
+for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) if (x || y || z) N26.push([x, y, z]);
+const N6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+
+function flood(dim, start, match, max, dirs) {
+  const seen = new Set([`${start.x},${start.y},${start.z}`]);
+  const queue = [start], out = [];
+  while (queue.length && out.length < max) {
+    const c = queue.shift();
+    for (const [dx, dy, dz] of dirs) {
+      const p = { x: c.x + dx, y: c.y + dy, z: c.z + dz };
+      const k = `${p.x},${p.y},${p.z}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      let b;
+      try {
+        b = dim.getBlock(p);
+      } catch {}
+      if (!b || !match(b)) continue;
+      out.push(b);
+      queue.push(p);
+      if (out.length >= max) break;
+    }
+  }
+  return out;
+}
+
+function dropAll(dim, loc, counts) {
+  for (const [id, n0] of counts) {
+    let n = n0;
+    while (n > 0) {
+      const k = Math.min(64, n);
+      n -= k;
+      try {
+        dim.spawnItem(new ItemStack(id, k), loc);
+      } catch {}
+    }
+  }
+}
+const add = (m, id, n) => n > 0 && m.set(id, (m.get(id) ?? 0) + n);
+
+// ---------------------------------------------------------------- timber
+const isLog = (id) => /_(log|stem)$/.test(id) && !id.includes("stripped") && !id.includes("mushroom");
+const isLeaf = (id) => /_leaves$|^minecraft:(azalea_leaves|azalea_leaves_flowered|nether_wart_block|warped_wart_block|shroomlight)$/.test(id);
+
+function timber(player, block, logId) {
+  const dim = block.dimension, at = block.location;
+  const logs = flood(dim, at, (b) => b.typeId === logId, tcfg().tMax, N26);
+  if (!logs.length) return;
+  // only real trees: there must be leaves touching the logs (player builds are left alone)
+  let leafy = false;
+  for (const b of logs) {
+    for (const [dx, dy, dz] of N6) {
+      try {
+        if (isLeaf(dim.getBlock({ x: b.location.x + dx, y: b.location.y + dy, z: b.location.z + dz })?.typeId ?? "")) { leafy = true; break; }
+      } catch {}
+    }
+    if (leafy) break;
+  }
+  if (!leafy) return;
+  const n = useTool(player, logs.length);
+  const counts = new Map();
+  for (const b of logs.slice(0, n)) {
+    try {
+      b.setType("minecraft:air");
+      add(counts, logId, 1);
+    } catch {}
+  }
+  dropAll(dim, { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 }, counts);
+  try {
+    player.playSound("dig.wood");
+  } catch {}
+}
+
+// ---------------------------------------------------------------- vein miner
+// family → [drop, min, max, fortune kind ("ore" multiplies, "add" adds), xp min, xp max]
+const ORES = {
+  coal: ["minecraft:coal", 1, 1, "ore", 0, 2],
+  iron: ["minecraft:raw_iron", 1, 1, "ore", 0, 0],
+  copper: ["minecraft:raw_copper", 2, 5, "ore", 0, 0],
+  gold: ["minecraft:raw_gold", 1, 1, "ore", 0, 0],
+  diamond: ["minecraft:diamond", 1, 1, "ore", 3, 7],
+  emerald: ["minecraft:emerald", 1, 1, "ore", 3, 7],
+  lapis: ["minecraft:lapis_lazuli", 4, 9, "ore", 2, 5],
+  redstone: ["minecraft:redstone", 4, 5, "add", 1, 5],
+  quartz: ["minecraft:quartz", 1, 1, "ore", 2, 5],
+  nether_gold: ["minecraft:gold_nugget", 2, 6, "ore", 0, 1],
+  debris: ["minecraft:ancient_debris", 1, 1, "none", 0, 0],
+};
+function oreFamily(id) {
+  const n = id.replace("minecraft:", "").replace(/^deepslate_/, "").replace(/^lit_/, "");
+  if (n === "ancient_debris") return "debris";
+  if (n === "nether_gold_ore") return "nether_gold";
+  if (n === "quartz_ore" || n === "nether_quartz_ore") return "quartz";
+  const m = n.match(/^(coal|iron|copper|gold|diamond|emerald|lapis|redstone)_ore$/);
+  return m?.[1];
+}
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+function vein(player, block, family, firstId) {
+  const dim = block.dimension, at = block.location;
+  const ores = flood(dim, at, (b) => oreFamily(b.typeId) === family, Math.min(64, tcfg().tMax), N26);
+  if (!ores.length) return;
+  const { it } = handTool(player);
+  const silk = enchLevel(it, "silk_touch") > 0;
+  const fortune = enchLevel(it, "fortune");
+  const n = useTool(player, ores.length);
+  const def = ORES[family];
+  const counts = new Map();
+  let xp = 0;
+  for (const b of ores.slice(0, n)) {
+    const id = b.typeId.replace("lit_", "");
+    try {
+      b.setType("minecraft:air");
+    } catch {
+      continue;
+    }
+    if (silk && family !== "debris") {
+      add(counts, id, 1);
+      continue;
+    }
+    let c = rnd(def[1], def[2]);
+    if (fortune > 0 && def[3] === "ore") c *= Math.max(1, Math.floor(Math.random() * (fortune + 2)));
+    if (fortune > 0 && def[3] === "add") c += rnd(0, fortune);
+    add(counts, def[0], c);
+    xp += rnd(def[4], def[5]);
+  }
+  dropAll(dim, { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 }, counts);
+  for (let i = 0; i < Math.min(xp, 40); i++) {
+    try {
+      dim.spawnEntity("minecraft:xp_orb", { x: at.x + 0.5, y: at.y + 0.5, z: at.z + 0.5 });
+    } catch {}
+  }
+  try {
+    player.playSound("random.orb");
+  } catch {}
+}
+
+world.afterEvents.playerBreakBlock.subscribe(({ player, block, brokenBlockPermutation, itemStackBeforeBreak }) => {
+  try {
+    if (!player.isSneaking || inEvent(player)) return;
+    const id = brokenBlockPermutation.type.id;
+    const tool = itemStackBeforeBreak?.typeId ?? "";
+    if (tool.endsWith("_axe") && isLog(id) && tcfg().tTimberOn && isOn(player, "timber")) return timber(player, block, id);
+    if (tool.endsWith("_pickaxe") && tcfg().tVeinOn && isOn(player, "vein")) {
+      const fam = oreFamily(id);
+      if (fam) vein(player, block, fam, id);
+    }
+  } catch {}
+});
+
+// ---------------------------------------------------------------- magnet
+const thrown = new Map(); // item entity id -> time (items a player threw away are not pulled back)
+world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+  try {
+    if (entity.typeId !== "minecraft:item") return;
+    const l = entity.location;
+    for (const p of entity.dimension.getPlayers({ location: l, maxDistance: 2.5 })) {
+      const h = p.getHeadLocation();
+      if (Math.abs(h.x - l.x) < 1.2 && Math.abs(h.y - 0.3 - l.y) < 0.9 && Math.abs(h.z - l.z) < 1.2) {
+        thrown.set(entity.id, Date.now());
+        break;
+      }
+    }
+    if (thrown.size > 2000) thrown.clear();
+  } catch {}
+});
+
+system.runInterval(() => {
+  if (!tcfg().tMagnetOn) return;
+  for (const p of world.getAllPlayers()) {
+    try {
+      if (!isOn(p, "magnet") || inEvent(p) || p.getGameMode() === GameMode.Spectator) continue;
+      const loc = p.location;
+      for (const e of p.dimension.getEntities({ type: "minecraft:item", location: loc, maxDistance: 6 })) {
+        if (thrown.has(e.id)) continue;
+        const l = e.location;
+        const dx = loc.x - l.x, dy = loc.y + 0.3 - l.y, dz = loc.z - l.z;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d < 1) continue;
+        // slide towards the player (fast but smooth)
+        const step = Math.min(d, 1.4);
+        e.teleport({ x: l.x + (dx / d) * step, y: l.y + (dy / d) * step, z: l.z + (dz / d) * step });
+      }
+    } catch {}
+  }
+}, 3);
+
+// ---------------------------------------------------------------- admin
+export function openToolsAdmin(admin, goBack) {
+  const c = tcfg();
+  const f = new ChestForm("§8§lEdit » Mining Tools");
+  const row = (slot, t, onKey, priceKey) => {
+    f.set(slot, {
+      icon: getIcon(t.icon),
+      name: `${t.name} ${c[onKey] ? "§aON" : "§cOFF"}`,
+      lore: [priceKey ? `Price: ${fmt(c[priceKey])}` : "§aFree", "", "§eClick to switch on / off"],
+      onClick: (p) => {
+        saveSettings({ ...getSettings(), [onKey]: !c[onKey] });
+        log("ADMIN", p.name, `${t.key} ${!c[onKey] ? "on" : "off"}`);
+        openToolsAdmin(p, goBack);
+      },
+    });
+    if (priceKey)
+      f.set(slot + 9, {
+        icon: getIcon("minecraft:gold_ingot"),
+        name: "§6§lChange Price",
+        lore: [`Now: ${fmt(c[priceKey])}`],
+        onClick: async (p) => {
+          const res = await showForced(p, new ModalFormData().title(t.name.replace(/§./g, "")).textField("Price ($)", String(c[priceKey]), { defaultValue: String(c[priceKey]) }));
+          const v = Math.floor(Number(res?.formValues?.[0]));
+          if (res && !res.canceled && v >= 0) {
+            saveSettings({ ...getSettings(), [priceKey]: v });
+            log("ADMIN", p.name, `${t.key} price $${v}`);
+          }
+          openToolsAdmin(p, goBack);
+        },
+      });
+  };
+  row(20, TOOLS[0], "tTimberOn", "tTimberPrice");
+  row(22, TOOLS[1], "tVeinOn", "tVeinPrice");
+  row(24, TOOLS[2], "tMagnetOn");
+  f.set(4, {
+    icon: getIcon("minecraft:oak_log"),
+    name: `§e§lMax blocks: ${c.tMax}`,
+    lore: ["Most logs / ores broken at", "once (vein miner max 64)", "", "§eClick to change"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("Max blocks").slider("Blocks", 16, 256, { valueStep: 16, defaultValue: c.tMax }));
+      if (res && !res.canceled) saveSettings({ ...getSettings(), tMax: Number(res.formValues[0]) });
+      openToolsAdmin(p, goBack);
+    },
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => goBack(p) });
+  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
+  f.border(GLASS_DARK).show(admin);
+}
