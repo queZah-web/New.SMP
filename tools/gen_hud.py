@@ -33,9 +33,9 @@ line.save(os.path.join(T, "board_line.png"))
 
 MARK = "§s§b"
 POS = {  # marker digit: (anchor, offset)
-    "1": ("right_middle", [-2, 0]),
+    "1": ("right_middle", [-8, 0]),
     "2": ("left_middle", [3, -10]),
-    "3": ("top_right", [-3, 3]),
+    "3": ("top_right", [-8, 3]),
     "4": ("top_left", [3, 30]),
 }
 
@@ -54,7 +54,7 @@ def board(marker, anchor, offset, w):
     return {
         "type": "image", "texture": "textures/smp/board_black", "alpha": 0.5, "keep_ratio": False,
         "anchor_from": anchor, "anchor_to": anchor,
-        "offset": offset, "size": [w + 8, "100%c + 8px"], "layer": 40,
+        "offset": offset, "size": [w + 8, "100%c + 6px"], "layer": 40,
         "bindings": [glob("#hud_title_text_string"),
                      view(f"(not ((#hud_title_text_string - '{marker}') = #hud_title_text_string))", "#visible")],
         # (alpha only fades the black box, not the text inside)
@@ -73,7 +73,7 @@ def board(marker, anchor, offset, w):
                 {"gap2": {"type": "panel", "size": [w, 3]}},
                 {"body": {
                     "type": "label", "size": [w, "default"], "text": "#text", "shadow": True,
-                    "layer": 2, "localize": False, "font_scale_factor": BODY_SCALE, "line_padding": 2.5,
+                    "layer": 2, "localize": False, "font_scale_factor": BODY_SCALE, "line_padding": 0.5,
                     "bindings": [{"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#text",
                                   "binding_type": "global"}]}},
             ]}}],

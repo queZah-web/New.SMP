@@ -166,7 +166,7 @@ function body(player, c) {
   const out = [];
   if (L.player) out.push(`§8» §f${player.name}`);
   if (L.rank) out.push(`${lab}Rank: ${rankLabel(player)}`);
-  if (L.player || L.rank) out.push("");
+  // (no empty lines: the panel stays compact)
   if (L.money) out.push(`${lab}Money: ${val("§a")}$${compact(getMoney(player))}`);
   if (L.kills) out.push(`${lab}Kills: ${val("§c")}${r.k}`);
   if (L.deaths) out.push(`${lab}Deaths: ${val("§c")}${r.d}`);
@@ -179,7 +179,7 @@ function body(player, c) {
     const l = player.location;
     out.push(`${lab}XYZ: ${val("§f")}${Math.floor(l.x)} ${Math.floor(l.y)} ${Math.floor(l.z)}`);
   }
-  if (c.dbFooter) out.push("", c.dbFooter);
+  if (c.dbFooter) out.push(c.dbFooter);
   return out.join("\n");
 }
 
