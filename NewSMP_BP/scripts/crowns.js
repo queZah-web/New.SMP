@@ -95,7 +95,7 @@ export function updateHolders() {
     if (cur?.locked) continue; // an admin gave it to someone on purpose
     if (!lead) continue;
     if (cur && cur.name !== lead.name) {
-      const curVal = c.title === "money" ? null : allStatsByName(cur.name, c.title);
+      const curVal = c.title === "money" ? (topBalances(200).find((t) => t.name === cur.name)?.money ?? null) : allStatsByName(cur.name, c.title);
       if (curVal !== null && curVal >= lead.value) continue; // tie: holder keeps it
     }
     if (!cur || cur.name !== lead.name) {
@@ -121,12 +121,12 @@ function crownSlots(player) {
   const c = getContainer(player);
   for (let i = 0; c && i < c.size; i++) {
     const it = c.getItem(i);
-    if (it && keyOfItem(it.typeId)) out.push({ item: it, clear: () => c.setItem(i, undefined) });
+    if (it && keyOfItem(it.typeId)) out.push({ item: it, clear: () => c.setItem(i, undefined), put: (x) => c.setItem(i, x) });
   }
   const eq = player.getComponent("minecraft:equippable");
   for (const slot of ["Offhand", "Head"]) {
     const it = eq?.getEquipment(slot);
-    if (it && keyOfItem(it.typeId)) out.push({ item: it, clear: () => eq.setEquipment(slot, undefined), worn: true });
+    if (it && keyOfItem(it.typeId)) out.push({ item: it, clear: () => eq.setEquipment(slot, undefined), put: (x) => eq.setEquipment(slot, x), worn: true });
   }
   return out;
 }
@@ -138,6 +138,9 @@ function mayHold(player, key, h) {
 }
 function giveCrown(player, key) {
   const it = new ItemStack(CROWN_ITEMS[key].id, 1);
+  try {
+    it.keepOnDeath = true; // a crown never drops when you die
+  } catch {}
   const rest = getContainer(player)?.addItem(it);
   if (rest) player.dimension.spawnItem(rest, player.location);
 }
@@ -172,6 +175,12 @@ system.runInterval(() => {
       }
       owned[key] = (owned[key] ?? 0) + 1;
       if (owned[key] > 1) { s.clear(); continue; } // only one copy each
+      if (!s.item.keepOnDeath) {
+        try {
+          s.item.keepOnDeath = true; // a crown never drops when you die
+          s.put(s.item);
+        } catch {}
+      }
       if (s.worn && !wearing) wearing = key;
     }
     // the title holder gets the crown once (and again with /crowns if lost)
@@ -289,3 +298,41 @@ system.runInterval(() => {
     } catch {}
   }
 }, 40);
+
+// ---------------------------------------------------------------- crowns never drop
+// A crown stays with its holder when they die (keepOnDeath). If one ever lands on
+// the ground anyway it is removed, and the holder gets it back when they respawn.
+// A crown only moves to another player when that player does BETTER than the
+// holder (more kills / more money / more deaths) — a tie keeps it with the holder.
+world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+  try {
+    if (entity.typeId !== "minecraft:item") return;
+    const it = entity.getComponent("minecraft:item")?.itemStack;
+    if (it && keyOfItem(it.typeId)) entity.remove();
+  } catch {}
+});
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (initialSpawn) return;
+  system.runTimeout(() => {
+    try {
+      if (isJoined(player)) return;
+      const h = holders();
+      const have = new Set(crownSlots(player).map((s) => keyOfItem(s.item.typeId)));
+      for (const key of crownKeys()) {
+        const c = crownCfg(key);
+        if (!c.on || have.has(key)) continue;
+        const mine = c.title === "owner" ? isOwner(player) : c.title === "admin" ? false : h[key]?.name === player.name && h[key]?.given;
+        if (!mine) continue;
+        // put it back in the off-hand if that's free, else in the inventory
+        const it = new ItemStack(CROWN_ITEMS[key].id, 1);
+        try {
+          it.keepOnDeath = true;
+        } catch {}
+        const eq = player.getComponent("minecraft:equippable");
+        if (eq && !eq.getEquipment("Offhand")) eq.setEquipment("Offhand", it);
+        else giveCrown(player, key);
+        player.sendMessage(`§6👑 Your ${CROWN_ITEMS[key].name}§r§6 stayed with you.`);
+      }
+    } catch {}
+  }, 10);
+});

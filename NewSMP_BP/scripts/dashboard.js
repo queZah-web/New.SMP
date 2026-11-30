@@ -122,11 +122,11 @@ function textWidth(line) {
   }
   return w;
 }
-const W_CODES = "ghijklmnopqrstuv"; // 40, 50, ... 190 px (see tools/gen_hud.py)
+const W_CODES = "ghijklmnopqrstuv"; // 40, 52, ... 220 px (see tools/gen_hud.py)
 function widthCode(title, bodyText) {
-  // header text is drawn at 80% size, body at 70%
-  const need = Math.max(textWidth(title) * 0.8, ...bodyText.split("\n").map((l) => textWidth(l) * 0.7)) + 2;
-  const i = Math.min(W_CODES.length - 1, Math.max(0, Math.ceil((need - 40) / 10)));
+  // header text is drawn at 96% size, body at 84% (see tools/gen_hud.py)
+  const need = Math.max(textWidth(title) * 0.96, ...bodyText.split("\n").map((l) => textWidth(l) * 0.84)) + 2;
+  const i = Math.min(W_CODES.length - 1, Math.max(0, Math.ceil((need - 40) / 12)));
   return W_CODES[i];
 }
 export function gradient(text, palette, bold) {

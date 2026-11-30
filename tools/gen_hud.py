@@ -47,8 +47,8 @@ def view(src, target):
 
 # panel widths: the script measures the text and picks the smallest width
 # that fits, and adds its letter to the marker (§s§b§<pos>§<w>)
-WIDTHS = {ch: 40 + 10 * i for i, ch in enumerate("ghijklmnopqrstuv")}  # 40 .. 190 px
-HEAD_SCALE, BODY_SCALE = 0.8, 0.7  # smaller text so the panel takes little space
+WIDTHS = {ch: 40 + 12 * i for i, ch in enumerate("ghijklmnopqrstuv")}  # 40 .. 220 px
+HEAD_SCALE, BODY_SCALE = 0.96, 0.84  # smaller text so the panel takes little space
 
 def board(marker, anchor, offset, w):
     return {
