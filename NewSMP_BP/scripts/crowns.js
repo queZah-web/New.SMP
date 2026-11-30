@@ -26,15 +26,26 @@ export const EFFECTS = [
   ["conduit_power", "Conduit Power"], ["village_hero", "Hero of the Village"], ["invisibility", "Invisibility"],
 ];
 export const CROWN_DEFAULTS = {
-  war: { title: "kills", on: true, effects: [["strength", 1], ["resistance", 0], ["speed", 0]], sell: 0, buy: 0 },
-  wealth: { title: "money", on: true, effects: [["haste", 1], ["village_hero", 0]], sell: 0, buy: 0 },
-  death: { title: "deaths", on: true, effects: [["regeneration", 0], ["fire_resistance", 0], ["absorption", 0]], sell: 0, buy: 0 },
-  owner: { title: "owner", on: true, effects: [["speed", 1], ["haste", 1], ["night_vision", 0], ["fire_resistance", 0], ["resistance", 1], ["strength", 1]], sell: 0, buy: 0 },
-  admin: { title: "admin", on: true, effects: [["speed", 0], ["haste", 1], ["night_vision", 0], ["fire_resistance", 0]], sell: 0, buy: 0 },
-  mod: { title: "admin", on: true, effects: [["speed", 0], ["night_vision", 0]], sell: 0, buy: 0 },
+  war: { title: "kills", on: true, effects: [], sell: 0, buy: 0 },
+  wealth: { title: "money", on: true, effects: [], sell: 0, buy: 0 },
+  death: { title: "deaths", on: true, effects: [], sell: 0, buy: 0 },
+  owner: { title: "owner", on: true, effects: [], sell: 0, buy: 0 },
+  admin: { title: "admin", on: true, effects: [], sell: 0, buy: 0 },
+  mod: { title: "admin", on: true, effects: [], sell: 0, buy: 0 },
 };
 export const TITLE_TEXT = { kills: "Most kills", money: "Richest player", deaths: "Most deaths", admin: "Admins only", owner: "Server owner only" };
 const ADMIN_TAG = "smp_admin";
+
+// one time: crowns have no effects unless the admin adds them in /opr
+system.runTimeout(() => {
+  try {
+    const st = getSettings();
+    if (st.crownFxCleared) return;
+    const crowns = { ...(st.crowns ?? {}) };
+    for (const k of Object.keys(crowns)) crowns[k] = { ...crowns[k], effects: [] };
+    saveSettings({ ...st, crowns, crownFxCleared: true });
+  } catch {}
+}, 40);
 
 export function crownCfg(key) {
   const e = (getSettings().crowns ?? {})[key] ?? {};
