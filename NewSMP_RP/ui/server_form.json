@@ -228,7 +228,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(not (('%.3s' * #form_button_text) = '  g'))",
+              "source_property_name": "(not (('%.4s' * #form_button_text) = 'c  g'))",
               "target_property_name": "#visible"
             }
           ]
@@ -292,7 +292,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "('§z' + ('%.2s' * #form_button_text))",
+              "source_property_name": "('§z' + (('%.3s' * #form_button_text) - 'c'))",
               "target_property_name": "#stack_size"
             }
           ]
@@ -427,7 +427,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(#form_button_text - ('%.3s' * #form_button_text))",
+              "source_property_name": "(#form_button_text - ('%.4s' * #form_button_text))",
               "target_property_name": "#info"
             }
           ]

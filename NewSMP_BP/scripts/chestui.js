@@ -12,7 +12,7 @@ const CHEST_FLAG = "§c§h§e§s§t";
 //   buttons 63-89  → player inventory (container slots 9-35)
 //   buttons 90-98  → player hotbar   (container slots 0-8)
 export const SIZE = 54;
-const GAP = "  g"; // gap row between chest and inventory (the pack draws nothing there)
+const GAP = "c  g"; // gap row between chest and inventory (the pack draws nothing there)
 const INV_START = 63;
 const INV_ORDER = [];
 for (let i = 9; i < 36; i++) INV_ORDER.push(i);
@@ -153,13 +153,15 @@ export class ChestForm {
   }
 }
 
-// Button text read by the resource pack: 2 chars stack count + "~" + info text.
+// Button text read by the resource pack: "c" + 2 chars stack count + "~" + info text.
 // Slots without info use "#" instead of "~" (the pack hides the info panel then).
+// The text must NOT start with a digit: Minecraft's UI would read it as a number
+// and the info box came out empty for stacked items.
 function encode(s) {
-  if (!s) return "  #";
+  if (!s) return "c  #";
   const amount = s.amount && s.amount > 1 ? String(Math.min(s.amount, 99)).padStart(2, " ") : "  ";
-  if (!s.name && !(s.lore && s.lore.length)) return amount + "#";
+  if (!s.name && !(s.lore && s.lore.length)) return "c" + amount + "#";
   let text = (s.name ?? "").replace(/~/g, "-");
   if (s.lore && s.lore.length) text += "\n" + s.lore.map((l) => "§r§7" + String(l).replace(/~/g, "-")).join("\n");
-  return amount + "~" + text;
+  return "c" + amount + "~" + text;
 }

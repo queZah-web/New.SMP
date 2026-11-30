@@ -8,6 +8,9 @@ import { log } from "./logs.js";
 import { setting } from "./settings.js";
 import { inEvent } from "./events.js";
 
+const shown = new Map(); // playerId -> { n, m, t } total shown in the action bar
+const SHOW_MS = 3000; // the action bar text stays about 3 s
+
 // ======================================================================
 //  AUTO SELL
 //  Players choose items; while it is ON, those items are sold the moment
@@ -94,12 +97,20 @@ system.runInterval(() => {
       d.earned = (d.earned ?? 0) + earned;
       player.setDynamicProperty(KEY, JSON.stringify(d));
       log("AUTOSELL", player.name, `auto-sold ${count} items for $${earned}`);
-      player.onScreenDisplay.setActionBar(`§6Auto Sell §7» §e${count} items §7→ ${fmt(earned)}`);
+      // keep adding up while the message is still on screen; it starts again after it disappears
+      const now = Date.now();
+      const r = shown.get(player.id);
+      const sum = r && now - r.t < SHOW_MS ? { n: r.n + count, m: r.m + earned, t: now } : { n: count, m: earned, t: now };
+      shown.set(player.id, sum);
+      player.onScreenDisplay.setActionBar(`§6Auto Sell §7» §e${sum.n.toLocaleString()} items §7→ ${fmt(sum.m)}`);
     }
   }
 }, CHECK_TICKS);
 
-world.afterEvents.playerLeave.subscribe(({ playerId }) => cache.delete(playerId));
+world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+  cache.delete(playerId);
+  shown.delete(playerId);
+});
 
 // ---------------------------------------------------------------- menus
 const ON_ICON = "textures/smp/pane_lime";

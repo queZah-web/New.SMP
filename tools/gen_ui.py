@@ -100,7 +100,7 @@ ui = {
             # cell is hidden for the gap row (text starts with "g")
             {"cell": {"type": "image", "texture": "textures/ui/cell_image", "size": [S, S], "layer": 1, "bindings": [
                 coll("#form_button_text"),
-                view("(not (('%.3s' * #form_button_text) = '  g'))", "#visible")]}},
+                view("(not (('%.4s' * #form_button_text) = 'c  g'))", "#visible")]}},
             {"icon": {"type": "image", "size": [16, 16], "layer": 2, "bindings": [
                 coll("#form_button_texture", "#texture"),
                 coll("#form_button_texture_file_system", "#texture_file_system"),
@@ -109,7 +109,7 @@ ui = {
                        "size": ["default", "default"], "color": [1, 1, 1], "shadow": True, "layer": 6, "text": "#stack_size",
                        # '§z' keeps the value a string: a label shows nothing when the binding is a plain number
                        "bindings": [coll("#form_button_text"),
-                                    view("('§z' + ('%.2s' * #form_button_text))", "#stack_size")]}},
+                                    view("('§z' + (('%.3s' * #form_button_text) - 'c'))", "#stack_size")]}},
             {"click": {
                 "type": "button", "size": [S, S], "layer": 5,
                 "$pressed_button_name": "button.form_button_click",
@@ -137,7 +137,7 @@ ui = {
             "type": "label", "anchor_from": "center", "anchor_to": "center",
             "text": "#info", "shadow": True, "layer": 1, "localize": False, "color": [1, 1, 1],
             "bindings": [coll("#form_button_text"),
-                         view("(#form_button_text - ('%.3s' * #form_button_text))", "#info")]}}],
+                         view("(#form_button_text - ('%.4s' * #form_button_text))", "#info")]}}],
     },
 }
 

@@ -48,7 +48,7 @@ export const dashDefaults = {
   dbBold: true,
   dbLabel: "§7",
   dbValue: "auto",
-  dbFooter: "§8/menu §7• §8/shop §7• §8/ah",
+  dbFooter: "§8/menu §7• §8/shop",
   dbLines: { player: true, rank: true, money: true, kills: true, deaths: true, kd: true, streak: false, mobs: false, playtime: true, online: true, coords: false },
   dbDeathMsgs: true,
 };
@@ -124,8 +124,8 @@ function textWidth(line) {
 }
 const W_CODES = "ghijklmnopqrstuv"; // 40, 50, ... 190 px (see tools/gen_hud.py)
 function widthCode(title, bodyText) {
-  // header text is drawn at 75% size, body at 60%
-  const need = Math.max(textWidth(title) * 0.75, ...bodyText.split("\n").map((l) => textWidth(l) * 0.6)) + 3;
+  // header text is drawn at 80% size, body at 70%
+  const need = Math.max(textWidth(title) * 0.8, ...bodyText.split("\n").map((l) => textWidth(l) * 0.7)) + 2;
   const i = Math.min(W_CODES.length - 1, Math.max(0, Math.ceil((need - 40) / 10)));
   return W_CODES[i];
 }
