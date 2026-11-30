@@ -4,7 +4,7 @@ import { SPAWNERS } from "./spawnerdata.js";
 import { FARMS } from "./farmdata.js";
 import { addMoney, getMoney, takeMoney } from "./economy.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
-import { ICON, fail, fmt, ok, prettyName, getContainer, CUSTOM_NAMES } from "./utils.js";
+import { ICON, fail, fmt, fmtSell, ok, prettyName, getContainer, CUSTOM_NAMES } from "./utils.js";
 import { log } from "./logs.js";
 import { shopItem } from "./shop.js";
 import { getSettings } from "./settings.js";
@@ -336,7 +336,7 @@ export function openGenerator(player, key) {
       icon: getIcon(id) ?? UNKNOWN_ICON,
       amount: n,
       name: prettyName(id),
-      lore: [price > 0 ? `Sell: ${fmt(price)} §7each` : "§8Cannot be sold", "", "§eClick to take"],
+      lore: [price > 0 ? `§c§lSell §r${fmtSell(price)} §7each` : "§8Cannot be sold", "", "§eClick to take"],
       onClick: (p) => {
         takeItems(p, key, id, n);
         reopen(p);

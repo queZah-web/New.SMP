@@ -13,7 +13,7 @@ import { generatorDefs } from "./generators.js";
 import { crownPerks } from "./crowns.js";
 import { openEnchantShop, openShopEnchant, isEnchantableId, enchList, ecfg } from "./enchants.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
-import { ICON, countItem, fail, fmt, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer, isPlainItem } from "./utils.js";
+import { ICON, countItem, fail, fmt, fmtSell, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer, isPlainItem } from "./utils.js";
 
 // ======================= data (validated once) =======================
 // CATALOG is generated from vanilla recipes (tools/gen_catalog.py); OVERRIDES lets admins change prices.
@@ -173,7 +173,7 @@ setPriceInfo((player, it) => {
   if (!def || def.sell <= 0) return ["§8Can't be sold in the shop"];
   if (!isPlainStack(it)) return ["§8Renamed, enchanted or damaged:", "§8can't be sold"];
   const each = sellPriceFor(player, def);
-  return it.amount > 1 ? [`§7Sell: ${fmt(each)} §7each`, `§7These ${it.amount}: ${fmt(each * it.amount)}`] : [`§7Sell: ${fmt(each)}`];
+  return it.amount > 1 ? [`§c§lSell §r${fmtSell(each)} §7each`, `§7These ${it.amount}: ${fmtSell(each * it.amount)}`] : [`§c§lSell §r${fmtSell(each)}`];
 });
 
 function shopInventory(form) {
@@ -181,7 +181,7 @@ function shopInventory(form) {
     (it) => {
       const def = shopItem(it.typeId);
       if (!def) return {};
-      return { lore: [`§7Buy: ${fmt(def.buy)} §7each`, "§eClick to trade"] };
+      return { lore: [`§a§lBuy §r${fmt(def.buy)} §7each`, "§eClick to trade"] };
     },
     (p, _slot, it) => {
       const def = shopItem(it.typeId);
@@ -237,7 +237,7 @@ export function openShop(player) {
   f.set(51, {
     icon: getIcon("minecraft:emerald"),
     name: "§a§lSell Everything",
-    lore: [`Sell all for ${fmt(sellTotal(player))}`, "", "§eClick to sell"],
+    lore: [`Sell all for ${fmtSell(sellTotal(player))}`, "", "§eClick to sell"],
     onClick: (p) => {
       sellAll(p);
       openShop(p);
@@ -283,8 +283,8 @@ function openCategory(player, cat, page) {
         "",
         "§eClick to buy",
       ] : [
-        `Buy: ${fmt(item.buy)} §7each`,
-        item.sell > 0 ? `Sell: ${fmt(item.sell)} §7each` : "§8Cannot be sold",
+        `§a§lBuy §r${fmt(item.buy)} §7each`,
+        item.sell > 0 ? `§c§lSell §r${fmtSell(item.sell)} §7each` : "§8Cannot be sold",
         ...limitLore(player, item),
         "",
         "§eClick to buy / sell",
@@ -320,7 +320,7 @@ function openTrade(player, item, goBack) {
   f.set(13, {
     icon: item.icon,
     name: `§f§l${item.name}`,
-    lore: [`Buy: ${fmt(buyPriceFor(player, item))} §7each`, item.sell > 0 ? `Sell: ${fmt(sellPriceFor(player, item))} §7each` : "§8Cannot be sold", `You have: §f${have}`, ...limitLore(player, item), ...perkLore(player)],
+    lore: [`§a§lBuy §r${fmt(buyPriceFor(player, item))} §7each`, item.sell > 0 ? `§c§lSell §r${fmtSell(sellPriceFor(player, item))} §7each` : "§8Cannot be sold", `You have: §f${have}`, ...limitLore(player, item), ...perkLore(player)],
   });
 
   f.set(19, { icon: "textures/smp/pane_lime", name: "§a§lBUY", lore: ["Pick an amount →"] });
@@ -361,7 +361,7 @@ function openTrade(player, item, goBack) {
         icon: item.icon,
         amount: n,
         name: `§6Sell x${n}`,
-        lore: [`Earn: ${fmt(sellPriceFor(player, item) * n)}`, have >= n ? "§eClick to sell" : "§cYou don't have enough"],
+        lore: [`Earn: ${fmtSell(sellPriceFor(player, item) * n)}`, have >= n ? "§eClick to sell" : "§cYou don't have enough"],
         onClick: (p) => {
           sell(p, item, n);
           reopen(p);
@@ -482,7 +482,7 @@ export function openSell(player, page = 0) {
       icon: def.icon,
       amount: count,
       name: def.name,
-      lore: [`You have: §f${count}`, `Price: ${fmt(sellPriceFor(player, def))} §7each`, `Total: ${fmt(sellPriceFor(player, def) * count)}`, "", "§eClick to choose amount"],
+      lore: [`You have: §f${count}`, `§c§lSell §r${fmtSell(sellPriceFor(player, def))} §7each`, `Total: ${fmtSell(sellPriceFor(player, def) * count)}`, "", "§eClick to choose amount"],
       onClick: (p) => openTrade(p, def, () => openSell(p, page)),
     });
   });

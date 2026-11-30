@@ -3,7 +3,7 @@ import { ChestForm, PAGE_SLOTS } from "./chestui.js";
 import { addMoney, balanceItem } from "./economy.js";
 import { shopItem, shopCategories, openSell, sellPriceFor } from "./shop.js";
 import { getIcon } from "./icons.js";
-import { ICON, fail, fmt, getContainer, ok, isPlainItem } from "./utils.js";
+import { ICON, fail, fmt, fmtSell, getContainer, ok, isPlainItem } from "./utils.js";
 import { log } from "./logs.js";
 import { setting } from "./settings.js";
 import { inEvent } from "./events.js";
@@ -129,7 +129,7 @@ export function openAutoSell(player, page = 0) {
     f.set(PAGE_SLOTS[i], {
       icon: def.icon,
       name: `§a✔ §f${def.name}`,
-      lore: [`Price: ${fmt(def.sell)} §7each`, "", "§cClick to remove"],
+      lore: [`§c§lSell §r${fmtSell(def.sell)} §7each`, "", "§cClick to remove"],
       onClick: (p) => {
         toggleItem(p, def.id);
         openAutoSell(p, page);
@@ -234,7 +234,7 @@ function pickItems(player, cat, page) {
     f.set(PAGE_SLOTS[i], {
       icon: def.icon,
       name: on ? `§a✔ §f${def.name}` : `§f${def.name}`,
-      lore: [`Price: ${fmt(def.sell)} §7each`, on ? "§aAuto sell: ON" : "§7Auto sell: OFF", "", on ? "§cClick to remove" : "§eClick to add"],
+      lore: [`§c§lSell §r${fmtSell(def.sell)} §7each`, on ? "§aAuto sell: ON" : "§7Auto sell: OFF", "", on ? "§cClick to remove" : "§eClick to add"],
       onClick: (p) => {
         toggleItem(p, def.id);
         pickItems(p, cat, page);

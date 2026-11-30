@@ -3,7 +3,7 @@ import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, PAGE_SLOTS, showForced, itemName } from "./chestui.js";
 import { addMoney, getMoney, takeMoney, balanceItem } from "./economy.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
-import { ICON, fail, fmt, ok, prettyName, getContainer } from "./utils.js";
+import { ICON, fail, fmt, ok, prettyName, getContainer, isInfoLine } from "./utils.js";
 import { log } from "./logs.js";
 import { shopItem, shopCategories } from "./shop.js";
 import { getSettings, saveSettings } from "./settings.js";
@@ -88,7 +88,7 @@ function serialize(item) {
   const d = { id: item.typeId, n: item.amount };
   if (item.nameTag) d.name = item.nameTag;
   try {
-    const lore = item.getLore();
+    const lore = item.getLore().filter((l) => !isInfoLine(l)); // not our price lines
     if (lore.length) d.lore = lore;
   } catch {}
   try {

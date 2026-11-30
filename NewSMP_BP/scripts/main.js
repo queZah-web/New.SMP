@@ -30,6 +30,7 @@ import { openCrowns } from "./crowns.js";
 import { BLOCKED_IN_EVENT, inEvent, joinEvent, leaveEvent, eventState, dcfg } from "./events.js";
 import { openAdminCommand } from "./admin.js";
 import "./combat.js";
+import "./iteminfo.js";
 import { openDaily, openKits } from "./rewards.js";
 import { openTools, toolCommand } from "./tools.js";
 import { openRtp, startRtp } from "./rtp.js";

@@ -8,6 +8,36 @@ export const ICON = {
   next: "textures/items/arrow",
 };
 
+/** money you RECEIVE when selling — red (buy prices use fmt, green) */
+export function fmtSell(n) {
+  return fmt(n).replace("§a", "§c");
+}
+
+// ---- our price lines in item lore (iteminfo.js). They start with INFO_MARK so
+// every check can ignore them: an item with only these lines is a normal item.
+export const INFO_MARK = "§k§r";
+export const isInfoLine = (l) => typeof l === "string" && l.startsWith(INFO_MARK);
+/** a copy of the item without our price lines (or the item itself when it has none) */
+export function stripInfo(item) {
+  try {
+    const lore = item.getLore();
+    if (!lore.some(isInfoLine)) return item;
+    const c = item.clone();
+    c.setLore(lore.filter((l) => !isInfoLine(l)));
+    return c;
+  } catch {
+    return item;
+  }
+}
+/** same kind of item (ignoring our price lines) → they would stack */
+export function sameKind(a, b) {
+  try {
+    return stripInfo(a).isStackableWith(stripInfo(b));
+  } catch {
+    return false;
+  }
+}
+
 export function fmt(n) {
   return "§a$" + String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
@@ -59,6 +89,7 @@ export function getContainer(player) {
  */
 export function isPlainItem(item) {
   if (!item) return false;
+  item = stripInfo(item);
   if (item.maxAmount > 1) return item.isStackableWith(new ItemStack(item.typeId, 1));
   try {
     if (item.nameTag) return false;
@@ -114,15 +145,25 @@ export function spaceFor(player, id) {
   for (let i = 0; i < c.size; i++) {
     const it = c.getItem(i);
     if (!it) space += max;
-    else if (it.isStackableWith(proto)) space += Math.max(0, max - it.amount);
+    else if (sameKind(it, proto)) space += Math.max(0, max - it.amount);
   }
   return space;
 }
 
 export function giveItem(player, id, amount) {
   const c = getContainer(player);
-  const max = new ItemStack(id, 1).maxAmount;
+  const proto = new ItemStack(id, 1);
+  const max = proto.maxAmount;
   let left = amount;
+  // first top up the stacks you already have (they may carry our price lines)
+  for (let i = 0; c && i < c.size && left > 0 && max > 1; i++) {
+    const it = c.getItem(i);
+    if (!it || it.amount >= max || !sameKind(it, proto)) continue;
+    const add = Math.min(left, max - it.amount);
+    it.amount += add;
+    c.setItem(i, it);
+    left -= add;
+  }
   while (left > 0) {
     const n = Math.min(left, max);
     left -= n;
