@@ -256,11 +256,11 @@
 - الأدمن: `/opr` ← Edit ← Clans (السعر، أقصى عدد أعضاء، حذف أي كلان).
 
 ## 🛒 ترتيب الشوب
-- الصفحة الرئيسية 4 صفوف بالنص بدون زجاج:
-  - **Blocks**: Stone & Bricks، Dirt Sand & Gravel، Wood، **Glass**، **Wool & Carpets**، **Concrete & Terracotta**، Dyes & Candles، Nether & End، Ocean & Ice
-  - **Nature**: Ores، Farming، Flowers & Plants، Food، Mob Drops
-  - **Gear**: **PVP**، **Weapons**، Tools، Armor، Enchantments، Brewing، Redstone
-  - **More**: Decoration، Rare Items، Discs & Collectibles، Spawn Eggs، Spawners، Farms
+- الصفحة الرئيسية 4 صفوف بالنص بدون زجاج (9 / 7 / 9 / 7):
+  - **Blocks**: Stone & Bricks، Dirt Sand & Gravel، Wood، Glass، Wool & Carpets، Concrete & Terracotta، Dyes & Candles، Nether & End، **Lighting**
+  - **Nature**: Ores، Farming، **Saplings & Leaves**، Flowers & Plants، Ocean & Ice، Food، Mob Drops
+  - **Gear**: PVP، Weapons، Tools، Armor، Enchantments، Brewing & Enchanting، Redstone، **Transport**، **Workstations**
+  - **More**: Decoration، **Shulker Boxes**، Rare Items، Discs & Collectibles، Spawn Eggs، Spawners، Farms
 - **PVP**: التوتم، XP، التفاح الذهبي، End Crystal، Respawn Anchor، Glowstone، الأوبسيديان، البيرل، Wind Charge، الـ Mace، السيوف والفؤوس، القوس، الدروع… كلها بمكان واحد.
 - تحت: Auto Sell، Sell Items، Sell Everything، الرصيد، Search، Close.
 
