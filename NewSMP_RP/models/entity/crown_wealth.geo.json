@@ -1,5 +1,5 @@
 {
- "format_version": "1.12.0",
+ "format_version": "1.16.0",
  "minecraft:geometry": [
   {
    "description": {
@@ -17,7 +17,7 @@
    "bones": [
     {
      "name": "smp_crown",
-     "parent": "head",
+     "binding": "q.item_slot_to_bone_name('head')",
      "pivot": [
       0,
       24,

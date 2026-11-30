@@ -132,47 +132,83 @@
                       "controls": [
                         {
                           "s0@server_form.smp_slot": {
-                            "collection_index": 0
+                            "collection_index": 0,
+                            "$tip_offset": [
+                              173,
+                              -14
+                            ]
                           }
                         },
                         {
                           "s1@server_form.smp_slot": {
-                            "collection_index": 1
+                            "collection_index": 1,
+                            "$tip_offset": [
+                              155,
+                              -14
+                            ]
                           }
                         },
                         {
                           "s2@server_form.smp_slot": {
-                            "collection_index": 2
+                            "collection_index": 2,
+                            "$tip_offset": [
+                              137,
+                              -14
+                            ]
                           }
                         },
                         {
                           "s3@server_form.smp_slot": {
-                            "collection_index": 3
+                            "collection_index": 3,
+                            "$tip_offset": [
+                              119,
+                              -14
+                            ]
                           }
                         },
                         {
                           "s4@server_form.smp_slot": {
-                            "collection_index": 4
+                            "collection_index": 4,
+                            "$tip_offset": [
+                              101,
+                              -14
+                            ]
                           }
                         },
                         {
                           "s5@server_form.smp_slot": {
-                            "collection_index": 5
+                            "collection_index": 5,
+                            "$tip_offset": [
+                              83,
+                              -14
+                            ]
                           }
                         },
                         {
                           "s6@server_form.smp_slot": {
-                            "collection_index": 6
+                            "collection_index": 6,
+                            "$tip_offset": [
+                              65,
+                              -14
+                            ]
                           }
                         },
                         {
                           "s7@server_form.smp_slot": {
-                            "collection_index": 7
+                            "collection_index": 7,
+                            "$tip_offset": [
+                              47,
+                              -14
+                            ]
                           }
                         },
                         {
                           "s8@server_form.smp_slot": {
-                            "collection_index": 8
+                            "collection_index": 8,
+                            "$tip_offset": [
+                              29,
+                              -14
+                            ]
                           }
                         }
                       ]
@@ -190,47 +226,83 @@
                       "controls": [
                         {
                           "s0@server_form.smp_slot": {
-                            "collection_index": 9
+                            "collection_index": 9,
+                            "$tip_offset": [
+                              173,
+                              -32
+                            ]
                           }
                         },
                         {
                           "s1@server_form.smp_slot": {
-                            "collection_index": 10
+                            "collection_index": 10,
+                            "$tip_offset": [
+                              155,
+                              -32
+                            ]
                           }
                         },
                         {
                           "s2@server_form.smp_slot": {
-                            "collection_index": 11
+                            "collection_index": 11,
+                            "$tip_offset": [
+                              137,
+                              -32
+                            ]
                           }
                         },
                         {
                           "s3@server_form.smp_slot": {
-                            "collection_index": 12
+                            "collection_index": 12,
+                            "$tip_offset": [
+                              119,
+                              -32
+                            ]
                           }
                         },
                         {
                           "s4@server_form.smp_slot": {
-                            "collection_index": 13
+                            "collection_index": 13,
+                            "$tip_offset": [
+                              101,
+                              -32
+                            ]
                           }
                         },
                         {
                           "s5@server_form.smp_slot": {
-                            "collection_index": 14
+                            "collection_index": 14,
+                            "$tip_offset": [
+                              83,
+                              -32
+                            ]
                           }
                         },
                         {
                           "s6@server_form.smp_slot": {
-                            "collection_index": 15
+                            "collection_index": 15,
+                            "$tip_offset": [
+                              65,
+                              -32
+                            ]
                           }
                         },
                         {
                           "s7@server_form.smp_slot": {
-                            "collection_index": 16
+                            "collection_index": 16,
+                            "$tip_offset": [
+                              47,
+                              -32
+                            ]
                           }
                         },
                         {
                           "s8@server_form.smp_slot": {
-                            "collection_index": 17
+                            "collection_index": 17,
+                            "$tip_offset": [
+                              29,
+                              -32
+                            ]
                           }
                         }
                       ]
@@ -248,47 +320,83 @@
                       "controls": [
                         {
                           "s0@server_form.smp_slot": {
-                            "collection_index": 18
+                            "collection_index": 18,
+                            "$tip_offset": [
+                              173,
+                              -50
+                            ]
                           }
                         },
                         {
                           "s1@server_form.smp_slot": {
-                            "collection_index": 19
+                            "collection_index": 19,
+                            "$tip_offset": [
+                              155,
+                              -50
+                            ]
                           }
                         },
                         {
                           "s2@server_form.smp_slot": {
-                            "collection_index": 20
+                            "collection_index": 20,
+                            "$tip_offset": [
+                              137,
+                              -50
+                            ]
                           }
                         },
                         {
                           "s3@server_form.smp_slot": {
-                            "collection_index": 21
+                            "collection_index": 21,
+                            "$tip_offset": [
+                              119,
+                              -50
+                            ]
                           }
                         },
                         {
                           "s4@server_form.smp_slot": {
-                            "collection_index": 22
+                            "collection_index": 22,
+                            "$tip_offset": [
+                              101,
+                              -50
+                            ]
                           }
                         },
                         {
                           "s5@server_form.smp_slot": {
-                            "collection_index": 23
+                            "collection_index": 23,
+                            "$tip_offset": [
+                              83,
+                              -50
+                            ]
                           }
                         },
                         {
                           "s6@server_form.smp_slot": {
-                            "collection_index": 24
+                            "collection_index": 24,
+                            "$tip_offset": [
+                              65,
+                              -50
+                            ]
                           }
                         },
                         {
                           "s7@server_form.smp_slot": {
-                            "collection_index": 25
+                            "collection_index": 25,
+                            "$tip_offset": [
+                              47,
+                              -50
+                            ]
                           }
                         },
                         {
                           "s8@server_form.smp_slot": {
-                            "collection_index": 26
+                            "collection_index": 26,
+                            "$tip_offset": [
+                              29,
+                              -50
+                            ]
                           }
                         }
                       ]
@@ -306,47 +414,83 @@
                       "controls": [
                         {
                           "s0@server_form.smp_slot": {
-                            "collection_index": 27
+                            "collection_index": 27,
+                            "$tip_offset": [
+                              173,
+                              -68
+                            ]
                           }
                         },
                         {
                           "s1@server_form.smp_slot": {
-                            "collection_index": 28
+                            "collection_index": 28,
+                            "$tip_offset": [
+                              155,
+                              -68
+                            ]
                           }
                         },
                         {
                           "s2@server_form.smp_slot": {
-                            "collection_index": 29
+                            "collection_index": 29,
+                            "$tip_offset": [
+                              137,
+                              -68
+                            ]
                           }
                         },
                         {
                           "s3@server_form.smp_slot": {
-                            "collection_index": 30
+                            "collection_index": 30,
+                            "$tip_offset": [
+                              119,
+                              -68
+                            ]
                           }
                         },
                         {
                           "s4@server_form.smp_slot": {
-                            "collection_index": 31
+                            "collection_index": 31,
+                            "$tip_offset": [
+                              101,
+                              -68
+                            ]
                           }
                         },
                         {
                           "s5@server_form.smp_slot": {
-                            "collection_index": 32
+                            "collection_index": 32,
+                            "$tip_offset": [
+                              83,
+                              -68
+                            ]
                           }
                         },
                         {
                           "s6@server_form.smp_slot": {
-                            "collection_index": 33
+                            "collection_index": 33,
+                            "$tip_offset": [
+                              65,
+                              -68
+                            ]
                           }
                         },
                         {
                           "s7@server_form.smp_slot": {
-                            "collection_index": 34
+                            "collection_index": 34,
+                            "$tip_offset": [
+                              47,
+                              -68
+                            ]
                           }
                         },
                         {
                           "s8@server_form.smp_slot": {
-                            "collection_index": 35
+                            "collection_index": 35,
+                            "$tip_offset": [
+                              29,
+                              -68
+                            ]
                           }
                         }
                       ]
@@ -364,47 +508,83 @@
                       "controls": [
                         {
                           "s0@server_form.smp_slot": {
-                            "collection_index": 36
+                            "collection_index": 36,
+                            "$tip_offset": [
+                              173,
+                              -86
+                            ]
                           }
                         },
                         {
                           "s1@server_form.smp_slot": {
-                            "collection_index": 37
+                            "collection_index": 37,
+                            "$tip_offset": [
+                              155,
+                              -86
+                            ]
                           }
                         },
                         {
                           "s2@server_form.smp_slot": {
-                            "collection_index": 38
+                            "collection_index": 38,
+                            "$tip_offset": [
+                              137,
+                              -86
+                            ]
                           }
                         },
                         {
                           "s3@server_form.smp_slot": {
-                            "collection_index": 39
+                            "collection_index": 39,
+                            "$tip_offset": [
+                              119,
+                              -86
+                            ]
                           }
                         },
                         {
                           "s4@server_form.smp_slot": {
-                            "collection_index": 40
+                            "collection_index": 40,
+                            "$tip_offset": [
+                              101,
+                              -86
+                            ]
                           }
                         },
                         {
                           "s5@server_form.smp_slot": {
-                            "collection_index": 41
+                            "collection_index": 41,
+                            "$tip_offset": [
+                              83,
+                              -86
+                            ]
                           }
                         },
                         {
                           "s6@server_form.smp_slot": {
-                            "collection_index": 42
+                            "collection_index": 42,
+                            "$tip_offset": [
+                              65,
+                              -86
+                            ]
                           }
                         },
                         {
                           "s7@server_form.smp_slot": {
-                            "collection_index": 43
+                            "collection_index": 43,
+                            "$tip_offset": [
+                              47,
+                              -86
+                            ]
                           }
                         },
                         {
                           "s8@server_form.smp_slot": {
-                            "collection_index": 44
+                            "collection_index": 44,
+                            "$tip_offset": [
+                              29,
+                              -86
+                            ]
                           }
                         }
                       ]
@@ -422,47 +602,83 @@
                       "controls": [
                         {
                           "s0@server_form.smp_slot": {
-                            "collection_index": 45
+                            "collection_index": 45,
+                            "$tip_offset": [
+                              173,
+                              -104
+                            ]
                           }
                         },
                         {
                           "s1@server_form.smp_slot": {
-                            "collection_index": 46
+                            "collection_index": 46,
+                            "$tip_offset": [
+                              155,
+                              -104
+                            ]
                           }
                         },
                         {
                           "s2@server_form.smp_slot": {
-                            "collection_index": 47
+                            "collection_index": 47,
+                            "$tip_offset": [
+                              137,
+                              -104
+                            ]
                           }
                         },
                         {
                           "s3@server_form.smp_slot": {
-                            "collection_index": 48
+                            "collection_index": 48,
+                            "$tip_offset": [
+                              119,
+                              -104
+                            ]
                           }
                         },
                         {
                           "s4@server_form.smp_slot": {
-                            "collection_index": 49
+                            "collection_index": 49,
+                            "$tip_offset": [
+                              101,
+                              -104
+                            ]
                           }
                         },
                         {
                           "s5@server_form.smp_slot": {
-                            "collection_index": 50
+                            "collection_index": 50,
+                            "$tip_offset": [
+                              83,
+                              -104
+                            ]
                           }
                         },
                         {
                           "s6@server_form.smp_slot": {
-                            "collection_index": 51
+                            "collection_index": 51,
+                            "$tip_offset": [
+                              65,
+                              -104
+                            ]
                           }
                         },
                         {
                           "s7@server_form.smp_slot": {
-                            "collection_index": 52
+                            "collection_index": 52,
+                            "$tip_offset": [
+                              47,
+                              -104
+                            ]
                           }
                         },
                         {
                           "s8@server_form.smp_slot": {
-                            "collection_index": 53
+                            "collection_index": 53,
+                            "$tip_offset": [
+                              29,
+                              -104
+                            ]
                           }
                         }
                       ]
@@ -515,47 +731,83 @@
                       "controls": [
                         {
                           "s0@server_form.smp_slot": {
-                            "collection_index": 63
+                            "collection_index": 63,
+                            "$tip_offset": [
+                              173,
+                              -134
+                            ]
                           }
                         },
                         {
                           "s1@server_form.smp_slot": {
-                            "collection_index": 64
+                            "collection_index": 64,
+                            "$tip_offset": [
+                              155,
+                              -134
+                            ]
                           }
                         },
                         {
                           "s2@server_form.smp_slot": {
-                            "collection_index": 65
+                            "collection_index": 65,
+                            "$tip_offset": [
+                              137,
+                              -134
+                            ]
                           }
                         },
                         {
                           "s3@server_form.smp_slot": {
-                            "collection_index": 66
+                            "collection_index": 66,
+                            "$tip_offset": [
+                              119,
+                              -134
+                            ]
                           }
                         },
                         {
                           "s4@server_form.smp_slot": {
-                            "collection_index": 67
+                            "collection_index": 67,
+                            "$tip_offset": [
+                              101,
+                              -134
+                            ]
                           }
                         },
                         {
                           "s5@server_form.smp_slot": {
-                            "collection_index": 68
+                            "collection_index": 68,
+                            "$tip_offset": [
+                              83,
+                              -134
+                            ]
                           }
                         },
                         {
                           "s6@server_form.smp_slot": {
-                            "collection_index": 69
+                            "collection_index": 69,
+                            "$tip_offset": [
+                              65,
+                              -134
+                            ]
                           }
                         },
                         {
                           "s7@server_form.smp_slot": {
-                            "collection_index": 70
+                            "collection_index": 70,
+                            "$tip_offset": [
+                              47,
+                              -134
+                            ]
                           }
                         },
                         {
                           "s8@server_form.smp_slot": {
-                            "collection_index": 71
+                            "collection_index": 71,
+                            "$tip_offset": [
+                              29,
+                              -134
+                            ]
                           }
                         }
                       ]
@@ -573,47 +825,83 @@
                       "controls": [
                         {
                           "s0@server_form.smp_slot": {
-                            "collection_index": 72
+                            "collection_index": 72,
+                            "$tip_offset": [
+                              173,
+                              -152
+                            ]
                           }
                         },
                         {
                           "s1@server_form.smp_slot": {
-                            "collection_index": 73
+                            "collection_index": 73,
+                            "$tip_offset": [
+                              155,
+                              -152
+                            ]
                           }
                         },
                         {
                           "s2@server_form.smp_slot": {
-                            "collection_index": 74
+                            "collection_index": 74,
+                            "$tip_offset": [
+                              137,
+                              -152
+                            ]
                           }
                         },
                         {
                           "s3@server_form.smp_slot": {
-                            "collection_index": 75
+                            "collection_index": 75,
+                            "$tip_offset": [
+                              119,
+                              -152
+                            ]
                           }
                         },
                         {
                           "s4@server_form.smp_slot": {
-                            "collection_index": 76
+                            "collection_index": 76,
+                            "$tip_offset": [
+                              101,
+                              -152
+                            ]
                           }
                         },
                         {
                           "s5@server_form.smp_slot": {
-                            "collection_index": 77
+                            "collection_index": 77,
+                            "$tip_offset": [
+                              83,
+                              -152
+                            ]
                           }
                         },
                         {
                           "s6@server_form.smp_slot": {
-                            "collection_index": 78
+                            "collection_index": 78,
+                            "$tip_offset": [
+                              65,
+                              -152
+                            ]
                           }
                         },
                         {
                           "s7@server_form.smp_slot": {
-                            "collection_index": 79
+                            "collection_index": 79,
+                            "$tip_offset": [
+                              47,
+                              -152
+                            ]
                           }
                         },
                         {
                           "s8@server_form.smp_slot": {
-                            "collection_index": 80
+                            "collection_index": 80,
+                            "$tip_offset": [
+                              29,
+                              -152
+                            ]
                           }
                         }
                       ]
@@ -631,47 +919,83 @@
                       "controls": [
                         {
                           "s0@server_form.smp_slot": {
-                            "collection_index": 81
+                            "collection_index": 81,
+                            "$tip_offset": [
+                              173,
+                              -170
+                            ]
                           }
                         },
                         {
                           "s1@server_form.smp_slot": {
-                            "collection_index": 82
+                            "collection_index": 82,
+                            "$tip_offset": [
+                              155,
+                              -170
+                            ]
                           }
                         },
                         {
                           "s2@server_form.smp_slot": {
-                            "collection_index": 83
+                            "collection_index": 83,
+                            "$tip_offset": [
+                              137,
+                              -170
+                            ]
                           }
                         },
                         {
                           "s3@server_form.smp_slot": {
-                            "collection_index": 84
+                            "collection_index": 84,
+                            "$tip_offset": [
+                              119,
+                              -170
+                            ]
                           }
                         },
                         {
                           "s4@server_form.smp_slot": {
-                            "collection_index": 85
+                            "collection_index": 85,
+                            "$tip_offset": [
+                              101,
+                              -170
+                            ]
                           }
                         },
                         {
                           "s5@server_form.smp_slot": {
-                            "collection_index": 86
+                            "collection_index": 86,
+                            "$tip_offset": [
+                              83,
+                              -170
+                            ]
                           }
                         },
                         {
                           "s6@server_form.smp_slot": {
-                            "collection_index": 87
+                            "collection_index": 87,
+                            "$tip_offset": [
+                              65,
+                              -170
+                            ]
                           }
                         },
                         {
                           "s7@server_form.smp_slot": {
-                            "collection_index": 88
+                            "collection_index": 88,
+                            "$tip_offset": [
+                              47,
+                              -170
+                            ]
                           }
                         },
                         {
                           "s8@server_form.smp_slot": {
-                            "collection_index": 89
+                            "collection_index": 89,
+                            "$tip_offset": [
+                              29,
+                              -170
+                            ]
                           }
                         }
                       ]
@@ -698,47 +1022,83 @@
                       "controls": [
                         {
                           "s0@server_form.smp_slot": {
-                            "collection_index": 90
+                            "collection_index": 90,
+                            "$tip_offset": [
+                              173,
+                              -190
+                            ]
                           }
                         },
                         {
                           "s1@server_form.smp_slot": {
-                            "collection_index": 91
+                            "collection_index": 91,
+                            "$tip_offset": [
+                              155,
+                              -190
+                            ]
                           }
                         },
                         {
                           "s2@server_form.smp_slot": {
-                            "collection_index": 92
+                            "collection_index": 92,
+                            "$tip_offset": [
+                              137,
+                              -190
+                            ]
                           }
                         },
                         {
                           "s3@server_form.smp_slot": {
-                            "collection_index": 93
+                            "collection_index": 93,
+                            "$tip_offset": [
+                              119,
+                              -190
+                            ]
                           }
                         },
                         {
                           "s4@server_form.smp_slot": {
-                            "collection_index": 94
+                            "collection_index": 94,
+                            "$tip_offset": [
+                              101,
+                              -190
+                            ]
                           }
                         },
                         {
                           "s5@server_form.smp_slot": {
-                            "collection_index": 95
+                            "collection_index": 95,
+                            "$tip_offset": [
+                              83,
+                              -190
+                            ]
                           }
                         },
                         {
                           "s6@server_form.smp_slot": {
-                            "collection_index": 96
+                            "collection_index": 96,
+                            "$tip_offset": [
+                              65,
+                              -190
+                            ]
                           }
                         },
                         {
                           "s7@server_form.smp_slot": {
-                            "collection_index": 97
+                            "collection_index": 97,
+                            "$tip_offset": [
+                              47,
+                              -190
+                            ]
                           }
                         },
                         {
                           "s8@server_form.smp_slot": {
-                            "collection_index": 98
+                            "collection_index": 98,
+                            "$tip_offset": [
+                              29,
+                              -190
+                            ]
                           }
                         }
                       ]
@@ -936,10 +1296,16 @@
     "layer": 3
   },
   "smp_hover_text": {
-    "type": "custom",
-    "renderer": "hover_text_renderer",
-    "allow_clipping": false,
-    "layer": 30,
+    "type": "image",
+    "texture": "textures/smp/board_bg",
+    "layer": 60,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": "$tip_offset",
+    "size": [
+      124,
+      "100%c + 8px"
+    ],
     "bindings": [
       {
         "binding_name": "#form_button_text",
@@ -952,8 +1318,45 @@
       },
       {
         "binding_type": "view",
-        "source_property_name": "(#form_button_text - ('%.3s' * #form_button_text))",
-        "target_property_name": "#hover_text"
+        "source_property_name": "(not ((#form_button_text - ('%.3s' * #form_button_text)) = ''))",
+        "target_property_name": "#visible"
+      }
+    ],
+    "controls": [
+      {
+        "info": {
+          "type": "label",
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+            4,
+            4
+          ],
+          "size": [
+            116,
+            "default"
+          ],
+          "text": "#info",
+          "shadow": true,
+          "layer": 1,
+          "localize": false,
+          "bindings": [
+            {
+              "binding_name": "#form_button_text",
+              "binding_type": "collection",
+              "binding_collection_name": "form_buttons"
+            },
+            {
+              "binding_type": "collection_details",
+              "binding_collection_name": "form_buttons"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(#form_button_text - ('%.3s' * #form_button_text))",
+              "target_property_name": "#info"
+            }
+          ]
+        }
       }
     ]
   }

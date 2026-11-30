@@ -132,10 +132,10 @@ for c in CROWNS:
     tex, cols = make_texture(c)
     tex.save(os.path.join(RP, "textures", "smp", "crowns", f"{k}.png"))
     cubes = crown_cubes(c["style"])
-    geo = {"format_version": "1.12.0", "minecraft:geometry": [{
+    geo = {"format_version": "1.16.0", "minecraft:geometry": [{
         "description": {"identifier": f"geometry.smp_crown_{k}", "texture_width": 32, "texture_height": 32,
                         "visible_bounds_width": 3, "visible_bounds_height": 4, "visible_bounds_offset": [0, 2, 0]},
-        "bones": [{"name": "smp_crown", "parent": "head", "pivot": [0, 24, 0], "cubes": cubes}]}]}
+        "bones": [{"name": "smp_crown", "binding": "q.item_slot_to_bone_name('head')", "pivot": [0, 24, 0], "cubes": cubes}]}]}
     json.dump(geo, open(os.path.join(RP, "models", "entity", f"crown_{k}.geo.json"), "w"), indent=1)
     att = {"format_version": "1.10.0", "minecraft:attachable": {"description": {
         "identifier": f"smp:crown_{k}",

@@ -27,11 +27,18 @@ def coll(name, override=None):
 def view(src, target):
     return {"binding_type": "view", "source_property_name": src, "target_property_name": target}
 
-def row(first_index):
+# Item info panel: always shown at the same place, right next to the chest
+# (works the same with mouse, touch and controller: hover or hold a slot).
+INFO_W = 124
+def row(first_index, y):
+    # y = top of the row inside the slot area; each slot gets the offset that
+    # moves its info panel to the right side of the chest window
     return {
         "type": "stack_panel", "orientation": "horizontal", "size": [S * 9, S],
         "collection_name": "form_buttons",
-        "controls": [{f"s{i}@server_form.smp_slot": {"collection_index": first_index + i}} for i in range(9)],
+        "controls": [{f"s{i}@server_form.smp_slot": {
+            "collection_index": first_index + i,
+            "$tip_offset": [9 * S - i * S + PAD_X + 4, -(PAD_TOP + y)]}} for i in range(9)],
     }
 
 def gap(h):
@@ -51,11 +58,12 @@ stack = [
     {"title_gap": gap(1)},
 ]
 for r in range(6):
-    stack.append({f"chest_row_{r}": row(r * 9)})
+    stack.append({f"chest_row_{r}": row(r * 9, LABEL_H + 1 + r * S)})
 stack += [{"inv_gap": gap(2)}, {"inv_title": label("container.inventory")}, {"inv_gap2": gap(1)}]
+INV_Y = LABEL_H + 1 + 6 * S + 2 + LABEL_H + 1
 for r in range(3):
-    stack.append({f"inv_row_{r}": row(63 + r * 9)})
-stack += [{"hotbar_gap": gap(2)}, {"hotbar_row": row(90)}]
+    stack.append({f"inv_row_{r}": row(63 + r * 9, INV_Y + r * S)})
+stack += [{"hotbar_gap": gap(2)}, {"hotbar_row": row(90, INV_Y + 3 * S + 2)}]
 
 # exact content height -> background fits the slots tightly (no big white border)
 CONTENT_H = (LABEL_H + 1) + 6 * S + (2 + LABEL_H + 1) + 3 * S + 2 + S
@@ -126,11 +134,18 @@ ui = {
         ],
     },
     "smp_highlight": {"type": "image", "texture": "textures/smp/highlight", "size": [16, 16], "layer": 3},
-    # Minecraft's own item tooltip (follows the cursor like Java)
+    # item info panel (name + lore), fixed at the right side of the chest
     "smp_hover_text": {
-        "type": "custom", "renderer": "hover_text_renderer", "allow_clipping": False, "layer": 30,
+        "type": "image", "texture": "textures/smp/board_bg", "layer": 60,
+        "anchor_from": "top_left", "anchor_to": "top_left", "offset": "$tip_offset",
+        "size": [INFO_W, "100%c + 8px"],
         "bindings": [coll("#form_button_text"), DETAILS,
-                     view("(#form_button_text - ('%.3s' * #form_button_text))", "#hover_text")],
+                     view("(not ((#form_button_text - ('%.3s' * #form_button_text)) = ''))", "#visible")],
+        "controls": [{"info": {
+            "type": "label", "anchor_from": "top_left", "anchor_to": "top_left", "offset": [4, 4],
+            "size": [INFO_W - 8, "default"], "text": "#info", "shadow": True, "layer": 1, "localize": False,
+            "bindings": [coll("#form_button_text"), DETAILS,
+                         view("(#form_button_text - ('%.3s' * #form_button_text))", "#info")]}}],
     },
 }
 

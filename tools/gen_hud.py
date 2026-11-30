@@ -43,27 +43,31 @@ def glob(name):
 def view(src, target):
     return {"binding_type": "view", "source_property_name": src, "target_property_name": target}
 
-def board(marker, anchor, offset):
+# panel widths: the script measures the text and picks the smallest width
+# that fits, and adds its letter to the marker (§s§b§<pos>§<w>)
+WIDTHS = {ch: 70 + 20 * i for i, ch in enumerate("ghijklmnopqr")}  # 70 .. 290 px
+
+def board(marker, anchor, offset, w):
     return {
         "type": "image", "texture": "textures/smp/board_bg", "anchor_from": anchor, "anchor_to": anchor,
-        "offset": offset, "size": ["100%c + 12px", "100%c + 10px"], "layer": 40,
+        "offset": offset, "size": [w + 12, "100%c + 10px"], "layer": 40,
         "bindings": [glob("#hud_title_text_string"),
                      view(f"(not ((#hud_title_text_string - '{marker}') = #hud_title_text_string))", "#visible")],
         "controls": [{"content": {
-            "type": "stack_panel", "orientation": "vertical", "size": ["100%c", "100%c"],
+            "type": "stack_panel", "orientation": "vertical", "size": [w, "100%c"],
             "anchor_from": "center", "anchor_to": "center", "layer": 1,
             "controls": [
-                {"header_panel": {"type": "panel", "size": ["100%sm", "100%c"], "controls": [{"header": {
-                    "type": "label", "anchor_from": "center", "anchor_to": "center", "size": ["default", "default"],
+                {"header_panel": {"type": "panel", "size": [w, "100%c"], "controls": [{"header": {
+                    "type": "label", "anchor_from": "center", "anchor_to": "center", "size": [w, "default"],
                     "text": "#text", "shadow": True, "text_alignment": "center", "layer": 2, "localize": False,
                     "bindings": [glob("#hud_title_text_string"),
                                  view(f"(#hud_title_text_string - '{marker}')", "#text")]}}]}},
-                {"gap1": {"type": "panel", "size": ["100%sm", 3]}},
-                {"line": {"type": "image", "texture": "textures/smp/board_line", "size": ["100%sm", 1], "layer": 2}},
-                {"gap2": {"type": "panel", "size": ["100%sm", 3]}},
+                {"gap1": {"type": "panel", "size": [w, 3]}},
+                {"line": {"type": "image", "texture": "textures/smp/board_line", "size": [w, 1], "layer": 2}},
+                {"gap2": {"type": "panel", "size": [w, 3]}},
                 {"body": {
-                    "type": "label", "size": ["default", "default"], "text": "#text", "shadow": True,
-                    "layer": 2, "localize": False, "font_type": "smooth" if False else "default",
+                    "type": "label", "size": [w, "default"], "text": "#text", "shadow": True,
+                    "layer": 2, "localize": False,
                     "bindings": [{"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#text",
                                   "binding_type": "global"}]}},
             ]}}],
@@ -78,7 +82,8 @@ ui = {
     },
     "root_panel": {"modifications": [{
         "array_name": "controls", "operation": "insert_back",
-        "value": [{f"smp_board_{d}": board(MARK + "§" + d, a, o)} for d, (a, o) in POS.items()],
+        "value": [{f"smp_board_{d}{ch}": board(MARK + "§" + d + "§" + ch, a, o, w)}
+                  for d, (a, o) in POS.items() for ch, w in WIDTHS.items()],
     }]},
 }
 json.dump(ui, open(os.path.join(RP, "ui", "hud_screen.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)

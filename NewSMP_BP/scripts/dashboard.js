@@ -97,11 +97,36 @@ function compact(n) {
   return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 export function playtime(ms) {
-  const m = Math.floor(ms / 60000);
-  const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${mm}m`;
-  return `${mm}m`;
+  const sec = Math.floor(ms / 1000);
+  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m ${s}s`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+// ---- text width (Minecraft font, in UI pixels) so the panel fits the text
+const NARROW = { "i": 2, "!": 2, ".": 2, ",": 2, ":": 2, ";": 2, "|": 2, "'": 2, "l": 3, "`": 3, "I": 4, "t": 4, "[": 4, "]": 4, " ": 4, "(": 4, ")": 4, "{": 4, "}": 4, "f": 5, "k": 5, "<": 5, ">": 5, "*": 4, "\"": 4, "@": 7, "~": 7 };
+function textWidth(line) {
+  let w = 0, bold = false;
+  const ch = [...line];
+  for (let i = 0; i < ch.length; i++) {
+    if (ch[i] === "§") {
+      const code = (ch[++i] ?? "").toLowerCase();
+      if (code === "l") bold = true;
+      else if (code === "r") bold = false;
+      continue;
+    }
+    const c = ch[i];
+    w += (c.charCodeAt(0) > 127 ? 9 : NARROW[c] ?? 6) + (bold ? 1 : 0);
+  }
+  return w;
+}
+const W_CODES = "ghijklmnopqr"; // 70, 90, ... 290 px (see tools/gen_hud.py)
+function widthCode(title, bodyText) {
+  const need = Math.max(textWidth(title), ...bodyText.split("\n").map(textWidth)) + 4;
+  const i = Math.min(W_CODES.length - 1, Math.max(0, Math.ceil((need - 70) / 20)));
+  return W_CODES[i];
 }
 export function gradient(text, palette, bold) {
   const p = PALETTES[palette] ?? PALETTES.zyther;
@@ -164,8 +189,10 @@ function draw(player, c = cfg()) {
       player.onScreenDisplay.setTitle(MARK + "§0", { fadeInDuration: 0, stayDuration: 2, fadeOutDuration: 0, subtitle: " " });
       return;
     }
-    const title = MARK + "§" + p.pos + gradient(c.dbName, c.dbPalette, c.dbBold);
-    player.onScreenDisplay.setTitle(title, { fadeInDuration: 0, stayDuration: 60, fadeOutDuration: 0, subtitle: body(player, c) });
+    const name = gradient(c.dbName, c.dbPalette, c.dbBold);
+    const text = body(player, c);
+    const title = MARK + "§" + p.pos + "§" + widthCode(name, text) + name;
+    player.onScreenDisplay.setTitle(title, { fadeInDuration: 0, stayDuration: 60, fadeOutDuration: 0, subtitle: text });
   } catch {}
 }
 
