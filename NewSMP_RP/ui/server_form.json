@@ -228,7 +228,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(('%.1s' * #form_button_text) = 'c')",
+              "source_property_name": "((('%.1s' * #form_button_text) = 'c') or (('%.1s' * #form_button_text) = 'd'))",
               "target_property_name": "#visible"
             }
           ]
@@ -251,7 +251,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "(('%.1s' * #form_button_text) = 'g')",
+              "source_property_name": "((('%.1s' * #form_button_text) = 'g') or (('%.1s' * #form_button_text) = 'h'))",
               "target_property_name": "#visible"
             }
           ]
@@ -315,7 +315,7 @@
             },
             {
               "binding_type": "view",
-              "source_property_name": "('§z' + (((('%.4s' * #form_button_text) - 'c') - 'g') - 'x'))",
+              "source_property_name": "('§z' + (((((('%.4s' * #form_button_text) - 'c') - 'g') - 'x') - 'd') - 'h'))",
               "target_property_name": "#stack_size"
             }
           ]
@@ -376,7 +376,48 @@
         "hl@server_form.smp_highlight": {}
       },
       {
-        "tip@server_form.smp_hover_text": {}
+        "tip_down@server_form.smp_hover_text": {
+          "anchor_from": "top_right",
+          "anchor_to": "top_left",
+          "offset": [
+            4,
+            -2
+          ],
+          "bindings": [
+            {
+              "binding_name": "#form_button_text",
+              "binding_type": "collection",
+              "binding_collection_name": "form_buttons"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((not ((#form_button_text - '~') = #form_button_text)) and ((('%.1s' * #form_button_text) = 'c') or (('%.1s' * #form_button_text) = 'g')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "tip_up@server_form.smp_hover_text": {
+          "anchor_from": "bottom_right",
+          "anchor_to": "bottom_left",
+          "offset": [
+            4,
+            2
+          ],
+          "bindings": [
+            {
+              "binding_name": "#form_button_text",
+              "binding_type": "collection",
+              "binding_collection_name": "form_buttons"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "((not ((#form_button_text - '~') = #form_button_text)) and ((('%.1s' * #form_button_text) = 'd') or (('%.1s' * #form_button_text) = 'h')))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
       }
     ]
   },

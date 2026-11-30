@@ -26,6 +26,10 @@ def coll(name, override=None):
     return b
 def view(src, target):
     return {"binding_type": "view", "source_property_name": src, "target_property_name": target}
+# the first letter of a button's text: c / g = top rows (normal / green slot),
+# d / h = lower rows (normal / green slot), x = nothing drawn
+def Z(*zones):
+    return "(" + " or ".join(f"(('%.1s' * #form_button_text) = '{z}')" for z in zones) + ")"
 
 def gap(h):
     return {"type": "panel", "size": [S * 9, h]}
@@ -100,11 +104,11 @@ ui = {
             # cell is hidden for the gap row (text starts with "g")
             {"cell": {"type": "image", "texture": "textures/ui/cell_image", "size": [S, S], "layer": 1, "bindings": [
                 coll("#form_button_text"),
-                view("(('%.1s' * #form_button_text) = 'c')", "#visible")]}},
+                view("((('%.1s' * #form_button_text) = 'c') or (('%.1s' * #form_button_text) = 'd'))", "#visible")]}},
             # green slot = something you picked (e.g. an enchantment you added)
             {"cell_g": {"type": "image", "texture": "textures/smp/cell_green", "size": [S, S], "layer": 1, "bindings": [
                 coll("#form_button_text"),
-                view("(('%.1s' * #form_button_text) = 'g')", "#visible")]}},
+                view("((('%.1s' * #form_button_text) = 'g') or (('%.1s' * #form_button_text) = 'h'))", "#visible")]}},
             {"icon": {"type": "image", "size": [16, 16], "layer": 2, "bindings": [
                 coll("#form_button_texture", "#texture"),
                 coll("#form_button_texture_file_system", "#texture_file_system"),
@@ -113,7 +117,7 @@ ui = {
                        "size": ["default", "default"], "color": [1, 1, 1], "shadow": True, "layer": 6, "text": "#stack_size",
                        # '§z' keeps the value a string: a label shows nothing when the binding is a plain number
                        "bindings": [coll("#form_button_text"),
-                                    view("('§z' + (((('%.4s' * #form_button_text) - 'c') - 'g') - 'x'))", "#stack_size")]}},
+                                    view("('§z' + (((((('%.4s' * #form_button_text) - 'c') - 'g') - 'x') - 'd') - 'h'))", "#stack_size")]}},
             {"click": {
                 "type": "button", "size": [S, S], "layer": 5,
                 "$pressed_button_name": "button.form_button_click",
@@ -126,7 +130,14 @@ ui = {
         ],
     },
     "smp_hover": {"type": "panel", "size": [S, S], "controls": [
-        {"hl@server_form.smp_highlight": {}}, {"tip@server_form.smp_hover_text": {}}]},
+        {"hl@server_form.smp_highlight": {}},
+        # top rows: the box opens downwards, lower rows: upwards → it never leaves the screen
+        {"tip_down@server_form.smp_hover_text": {"anchor_from": "top_right", "anchor_to": "top_left", "offset": [4, -2],
+            "bindings": [coll("#form_button_text"),
+                         view(f"((not ((#form_button_text - '~') = #form_button_text)) and {Z('c', 'g')})", "#visible")]}},
+        {"tip_up@server_form.smp_hover_text": {"anchor_from": "bottom_right", "anchor_to": "bottom_left", "offset": [4, 2],
+            "bindings": [coll("#form_button_text"),
+                         view(f"((not ((#form_button_text - '~') = #form_button_text)) and {Z('d', 'h')})", "#visible")]}}]},
     "smp_highlight": {"type": "image", "texture": "textures/smp/highlight", "size": [16, 16], "layer": 3,
                       "bindings": [coll("#form_button_text"),
                                    view("(not ((#form_button_text - '~') = #form_button_text))", "#visible")]},

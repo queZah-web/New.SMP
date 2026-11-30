@@ -8,7 +8,7 @@ import { openAutoSell } from "./autosell.js";
 import { openAH } from "./auction.js";
 import { openDashboard } from "./dashboard.js";
 import { rememberBack, goBack, openNv } from "./extras.js";
-import { openCrowns } from "./crowns.js";
+import { openCrowns, crownOff, toggleCrown } from "./crowns.js";
 import { log } from "./logs.js";
 import { setting } from "./settings.js";
 import { blockedByCombat } from "./combat.js";
@@ -242,6 +242,16 @@ export function openMenu(player) {
   f.set(32, { icon: "textures/items/potion_bottle_nightVision", name: "§9§lNight Vision", lore: ["See in the dark", "", "§e/nv"], onClick: (p) => openNv(p) });
   f.set(33, { icon: "textures/smp/crowns/wealth_icon", name: "§6§lCrowns", lore: ["Who holds each crown", "and what it gives", "", "§e/crowns"], onClick: (p) => openCrowns(p) });
   f.set(34, { icon: "textures/items/map_filled", name: "§d§lDashboard", lore: ["Show / hide / move the", "side panel, leaderboards", "", "§e/dashboard"], onClick: (p) => openDashboard(p) });
+  const cOff = crownOff(player);
+  f.set(40, {
+    icon: cOff ? "textures/smp/pane_red" : "textures/smp/crowns/owner_icon",
+    name: `§6§l👑 Crown: ${cOff ? "§cOFF" : "§aON"}`,
+    lore: cOff ? ["Your crown is in your bag", "and gives nothing.", "", "§eClick to wear it again"] : ["Take your crown off (it goes", "into your bag, no effects).", "§7Crowns can't be thrown away", "§7or put in a chest.", "", "§eClick to switch off"],
+    onClick: (p) => {
+      toggleCrown(p);
+      openMenu(p);
+    },
+  });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.border("textures/smp/pane_black").show(player);
 }

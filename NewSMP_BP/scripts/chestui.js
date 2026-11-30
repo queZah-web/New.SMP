@@ -111,14 +111,15 @@ export class ChestForm {
   async show(player) {
     if (!player.isValid) return;
     const form = new ActionFormData().title(CHEST_FLAG + this.title);
-    for (const s of this.slots) form.button(encode(s), s?.icon || undefined);
+    // chest slots: the info box opens downwards; your inventory below: upwards
+    for (const s of this.slots) form.button(encode(s, false), s?.icon || undefined);
     for (let i = 0; i < 9; i++) form.button(GAP);
 
     const container = player.getComponent("minecraft:inventory")?.container;
     const invItems = INV_ORDER.map((slot) => container?.getItem(slot));
     for (const item of invItems) {
       if (!item) {
-        form.button(encode(undefined));
+        form.button(encode(undefined, true));
         continue;
       }
       const info = this.invInfo?.(item) ?? {};
@@ -130,7 +131,7 @@ export class ChestForm {
       } catch {}
       const extra = (info.lore ?? []).filter((l) => l !== undefined);
       const lore = [...base, ...(base.length && extra.length ? [""] : []), ...extra];
-      form.button(encode({ name: itemName(item), lore, amount: item.amount }), icon);
+      form.button(encode({ name: itemName(item), lore, amount: item.amount }, true), icon);
     }
 
     const res = await showForced(player, form);
@@ -158,13 +159,14 @@ export class ChestForm {
 }
 
 // Button text read by the resource pack (tools/gen_ui.py):
-//   zone (1 char: "c" normal slot, "g" green slot, "x" no slot)
+//   zone (1 char: "c" normal slot, "g" green slot — "d" / "h" the same in the lower rows,
+//         where the info box opens upwards — "x" no slot)
 //   + count (3 chars: a number or I / II / III / IV / V)
 //   + "~" and the info text, or "#" when there is no info box.
 // The text must NOT start with a digit: Minecraft's UI would read it as a number.
-function encode(s) {
-  if (!s) return "c   #";
-  const zone = s.green ? "g" : "c";
+function encode(s, lower = false) {
+  if (!s) return (lower ? "d" : "c") + "   #";
+  const zone = s.green ? (lower ? "h" : "g") : lower ? "d" : "c";
   const count = s.roman ? String(s.roman).slice(0, 3).padStart(3, " ") : s.amount && s.amount > 1 ? String(Math.min(s.amount, 99)).padStart(3, " ") : "   ";
   if (!s.name && !(s.lore && s.lore.length)) return zone + count + "#";
   let text = (s.name ?? "").replace(/~/g, "-");
