@@ -31,7 +31,7 @@ export const SPAWNERS = [
     0.025
    ]
   ],
-  "price": 25000,
+  "price": 57500,
   "icon": "textures/smp/spawners/zombie"
  },
  {
@@ -53,7 +53,7 @@ export const SPAWNERS = [
     1
    ]
   ],
-  "price": 25000,
+  "price": 57500,
   "icon": "textures/smp/spawners/skeleton"
  },
  {
@@ -69,7 +69,7 @@ export const SPAWNERS = [
     1
    ]
   ],
-  "price": 40000,
+  "price": 92000,
   "icon": "textures/smp/spawners/creeper"
  },
  {
@@ -91,7 +91,7 @@ export const SPAWNERS = [
     0.33
    ]
   ],
-  "price": 25000,
+  "price": 57500,
   "icon": "textures/smp/spawners/spider"
  },
  {
@@ -113,7 +113,7 @@ export const SPAWNERS = [
     0.33
    ]
   ],
-  "price": 30000,
+  "price": 69000,
   "icon": "textures/smp/spawners/cave_spider"
  },
  {
@@ -135,7 +135,7 @@ export const SPAWNERS = [
     0.025
    ]
   ],
-  "price": 25000,
+  "price": 57500,
   "icon": "textures/smp/spawners/husk"
  },
  {
@@ -157,7 +157,7 @@ export const SPAWNERS = [
     0.11
    ]
   ],
-  "price": 30000,
+  "price": 69000,
   "icon": "textures/smp/spawners/drowned"
  },
  {
@@ -179,7 +179,7 @@ export const SPAWNERS = [
     1
    ]
   ],
-  "price": 30000,
+  "price": 69000,
   "icon": "textures/smp/spawners/stray"
  },
  {
@@ -195,7 +195,7 @@ export const SPAWNERS = [
     1
    ]
   ],
-  "price": 35000,
+  "price": 80500,
   "icon": "textures/smp/spawners/slime"
  },
  {
@@ -211,7 +211,7 @@ export const SPAWNERS = [
     0.25
    ]
   ],
-  "price": 50000,
+  "price": 115000,
   "icon": "textures/smp/spawners/magma_cube"
  },
  {
@@ -263,7 +263,7 @@ export const SPAWNERS = [
     0.4
    ]
   ],
-  "price": 50000,
+  "price": 115000,
   "icon": "textures/smp/spawners/witch"
  },
  {
@@ -279,7 +279,7 @@ export const SPAWNERS = [
     0.5
    ]
   ],
-  "price": 75000,
+  "price": 172500,
   "icon": "textures/smp/spawners/enderman"
  },
  {
@@ -295,7 +295,7 @@ export const SPAWNERS = [
     0.5
    ]
   ],
-  "price": 90000,
+  "price": 207000,
   "icon": "textures/smp/spawners/blaze"
  },
  {
@@ -323,7 +323,7 @@ export const SPAWNERS = [
     0.025
    ]
   ],
-  "price": 35000,
+  "price": 80500,
   "icon": "textures/smp/spawners/zombie_pigman"
  },
  {
@@ -351,7 +351,7 @@ export const SPAWNERS = [
     0.005
    ]
   ],
-  "price": 150000,
+  "price": 345000,
   "icon": "textures/smp/spawners/wither_skeleton"
  },
  {
@@ -379,7 +379,7 @@ export const SPAWNERS = [
     0.4
    ]
   ],
-  "price": 80000,
+  "price": 184000,
   "icon": "textures/smp/spawners/guardian"
  },
  {
@@ -401,7 +401,7 @@ export const SPAWNERS = [
     1
    ]
   ],
-  "price": 100000,
+  "price": 230000,
   "icon": "textures/smp/spawners/ghast"
  },
  {
@@ -423,7 +423,7 @@ export const SPAWNERS = [
     1
    ]
   ],
-  "price": 200000,
+  "price": 460000,
   "icon": "textures/smp/spawners/iron_golem"
  },
  {
@@ -445,7 +445,7 @@ export const SPAWNERS = [
     1
    ]
   ],
-  "price": 25000,
+  "price": 57500,
   "icon": "textures/smp/spawners/cow"
  },
  {
@@ -461,7 +461,7 @@ export const SPAWNERS = [
     1
    ]
   ],
-  "price": 15000,
+  "price": 34500,
   "icon": "textures/smp/spawners/pig"
  },
  {
@@ -489,7 +489,7 @@ export const SPAWNERS = [
     0.3
    ]
   ],
-  "price": 15000,
+  "price": 34500,
   "icon": "textures/smp/spawners/chicken"
  },
  {
@@ -511,7 +511,7 @@ export const SPAWNERS = [
     1
    ]
   ],
-  "price": 15000,
+  "price": 34500,
   "icon": "textures/smp/spawners/sheep"
  },
  {
@@ -527,7 +527,7 @@ export const SPAWNERS = [
     1
    ]
   ],
-  "price": 15000,
+  "price": 34500,
   "icon": "textures/smp/spawners/squid"
  },
  {
@@ -543,7 +543,7 @@ export const SPAWNERS = [
     1
    ]
   ],
-  "price": 25000,
+  "price": 60000,
   "icon": "textures/smp/spawners/glow_squid"
  }
 ];

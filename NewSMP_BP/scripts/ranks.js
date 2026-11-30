@@ -1,6 +1,7 @@
 import { system, world } from "@minecraft/server";
 import { getSettings } from "./settings.js";
 import { log } from "./logs.js";
+import { getMoney } from "./economy.js";
 
 // ======================================================================
 //  RANKS
@@ -10,7 +11,20 @@ import { log } from "./logs.js";
 //  * Every operator (OP) gets a red "ADMIN" above their name.
 //  * Admin can change the texts in /opr → Edit → Ranks & Owner.
 // ======================================================================
-export const rankDefaults = { ranksOn: true, rankOwner: "§6§l♛ OWNER", rankAdmin: "§c§lADMIN" };
+export const rankDefaults = { ranksOn: true, rankOwner: "§6§l♛ OWNER", rankAdmin: "§c§lADMIN", moneyTag: true };
+/** "$83.7k", "$19.2m", "$950" (cut, never rounded up) */
+function moneyLine(n) {
+  n = Math.max(0, Math.floor(Number(n) || 0));
+  let txt = String(n);
+  for (const [u, v] of [["b", 1e9], ["m", 1e6], ["k", 1e3]]) {
+    if (n >= v) {
+      const t = Math.floor((n * 10) / v);
+      txt = Math.floor(t / 10) + (t % 10 ? "." + (t % 10) : "") + u;
+      break;
+    }
+  }
+  return "§a$§f" + txt;
+}
 const rcfg = () => ({ ...rankDefaults, ...getSettings() });
 
 export function ownerInfo() {
@@ -83,7 +97,8 @@ const lastTag = new Map();
 function updateTag(p) {
   const c = rcfg();
   const r = rankOf(p);
-  const tag = !c.ranksOn || r === "member" ? p.name : `${r === "owner" ? c.rankOwner : c.rankAdmin}§r\n§f${p.name}`;
+  let tag = !c.ranksOn || r === "member" ? p.name : `${r === "owner" ? c.rankOwner : c.rankAdmin}§r\n§f${p.name}`;
+  if (c.moneyTag) tag += "\n" + moneyLine(getMoney(p)); // the player's money under the name
   if (lastTag.get(p.id) === tag && p.nameTag === tag) return;
   try {
     p.nameTag = tag;
@@ -92,7 +107,7 @@ function updateTag(p) {
 }
 system.runInterval(() => {
   for (const p of world.getAllPlayers()) updateTag(p);
-}, 100);
+}, 40);
 export function refreshTags() {
   lastTag.clear();
   for (const p of world.getAllPlayers()) updateTag(p);

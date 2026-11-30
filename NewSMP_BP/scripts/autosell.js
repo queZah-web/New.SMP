@@ -183,10 +183,8 @@ function autoSellInventory(form, back) {
   return form.inventory(
     (it) => {
       const def = sellable(it.typeId);
-      if (!def) return { lore: ["§8Cannot be sold"] };
-      return {
-        lore: [`Price: ${fmt(def.sell)} §7each`, "", "§eClick to toggle auto sell"],
-      };
+      if (!def) return {};
+      return { lore: ["§eClick to toggle auto sell"] };
     },
     (p, _slot, it) => {
       toggleItem(p, it.typeId);

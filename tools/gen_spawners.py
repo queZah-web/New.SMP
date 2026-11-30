@@ -78,7 +78,8 @@ MOBS = [
 SKIP_BONES = re.compile(r"(?i)item|hat|armor|^arms$|wool|outer|saddle|helmet|leftsleeve|rightsleeve|jacket|pants|cape|ear")
 KILLS_PER_HOUR = 120          # one kill every 30 s while a player is near (see spawners.js)
 PAYBACK_HOURS = 40            # spawner price ~= 40 hours of selling its loot
-MIN_PRICE = 15000
+HARD = 2.3                    # harder economy (same factor as the shop prices)
+MIN_PRICE = round(15000 * HARD / 500) * 500
 # minimum price per spawner (harder mobs cost more even if their loot sells cheap)
 TIER_PRICE = {
     "chicken": 15000, "pig": 15000, "sheep": 15000, "cow": 25000, "squid": 15000, "glow_squid": 25000,
@@ -87,6 +88,7 @@ TIER_PRICE = {
     "magma_cube": 50000, "enderman": 75000, "guardian": 80000, "blaze": 90000, "ghast": 100000,
     "wither_skeleton": 150000, "iron_golem": 200000,
 }
+TIER_PRICE = {k: round(v * HARD / 500) * 500 for k, v in TIER_PRICE.items()}
 
 def load(p):
     return json.loads(re.sub(r"//[^\n]*", "", open(p, encoding="utf-8").read()))

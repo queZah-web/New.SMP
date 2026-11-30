@@ -5,7 +5,7 @@ export const FARMS = [
   "name": "Cobblestone Generator",
   "kind": "farm",
   "xp": 0,
-  "price": 20000,
+  "price": 46000,
   "loot": [
    [
     "minecraft:cobblestone",
@@ -27,7 +27,7 @@ export const FARMS = [
   "name": "Gold Farm",
   "kind": "farm",
   "xp": 5,
-  "price": 60000,
+  "price": 140000,
   "loot": [
    [
     "minecraft:gold_nugget",
@@ -61,7 +61,7 @@ export const FARMS = [
   "name": "Sugar Cane Farm",
   "kind": "farm",
   "xp": 0,
-  "price": 25000,
+  "price": 58000,
   "loot": [
    [
     "minecraft:sugar_cane",

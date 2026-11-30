@@ -70,7 +70,7 @@ def plane(cx, cz, w, y0, y1, angle, mat):
 
 FARMS = [
     {
-        "key": "cobblestone", "name": "Cobblestone Generator", "price": 20000, "xp": 0,
+        "key": "cobblestone", "name": "Cobblestone Generator", "price": 46000, "xp": 0,
         "loot": [["cobblestone", 4, 6, 1], ["stone", 1, 2, 0.1]],
         "parts": [
             box(-8, 0, -8, 8, 2, 8, "stonebrick", top="smooth"),
@@ -82,7 +82,7 @@ FARMS = [
         ],
     },
     {
-        "key": "gold", "name": "Gold Farm", "price": 60000, "xp": 5,
+        "key": "gold", "name": "Gold Farm", "price": 140000, "xp": 5,
         "loot": [["gold_nugget", 1, 3, 1], ["rotten_flesh", 0, 1, 1], ["gold_ingot", 1, 1, 0.1], ["golden_sword", 1, 1, 0.03]],
         "parts": [
             box(-8, 0, -8, 8, 2, 8, "netherbrick"),
@@ -94,7 +94,7 @@ FARMS = [
         ],
     },
     {
-        "key": "sugarcane", "name": "Sugar Cane Farm", "price": 25000, "xp": 0,
+        "key": "sugarcane", "name": "Sugar Cane Farm", "price": 58000, "xp": 0,
         "loot": [["sugar_cane", 2, 4, 1]],
         "fuel": {"minecraft:bone_meal": 1, "minecraft:bone": 2, "minecraft:bone_block": 6}, "boost": 1.5,
         "parts": [

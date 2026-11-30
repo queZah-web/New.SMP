@@ -40,6 +40,26 @@ export async function showForced(player, form, tries = 200) {
   return undefined;
 }
 
+// item info shown when you hover / hold an item of your inventory in any menu
+// (the shop registers the price part, see shop.js)
+let priceInfo = () => [];
+export const setPriceInfo = (fn) => (priceInfo = fn);
+const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+function itemInfo(player, item) {
+  const out = [];
+  try {
+    for (const e of item.getComponent("minecraft:enchantable")?.getEnchantments() ?? []) {
+      const id = e.type.id.replace("minecraft:", "");
+      out.push(`§d${id.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase())} ${ROMAN[e.level] ?? e.level}`);
+    }
+  } catch {}
+  try {
+    const d = item.getComponent("minecraft:durability");
+    if (d && d.damage > 0) out.push(`§7Durability: §f${d.maxDurability - d.damage}§7/${d.maxDurability}`);
+  } catch {}
+  return [...out, ...priceInfo(player, item)];
+}
+
 export function itemName(item) {
   if (item.nameTag) return "§o" + item.nameTag;
   return prettyName(item.typeId.startsWith("minecraft:") ? item.typeId : item.typeId.replace(/^[^:]*:/, ""));
@@ -99,7 +119,14 @@ export class ChestForm {
       }
       const info = this.invInfo?.(item) ?? {};
       const icon = info.icon ?? getIcon(item.typeId) ?? UNKNOWN_ICON;
-      form.button(encode({ name: itemName(item), lore: info.lore, amount: item.amount }), icon);
+      // our own item info: enchantments, durability, sell price each + for this stack, then the menu's lines
+      let base = [];
+      try {
+        base = itemInfo(player, item);
+      } catch {}
+      const extra = (info.lore ?? []).filter((l) => l !== undefined);
+      const lore = [...base, ...(base.length && extra.length ? [""] : []), ...extra];
+      form.button(encode({ name: itemName(item), lore, amount: item.amount }), icon);
     }
 
     const res = await showForced(player, form);

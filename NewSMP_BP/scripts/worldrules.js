@@ -15,6 +15,7 @@ import { log } from "./logs.js";
 export const wrDefaults = {
   noGoldFarms: false, noPowderSnow: false,
   clOn: false, clMinutes: 10, clArrows: true, clXp: false, clWarn: true,
+  mlOn: true, mlRadius: 50, mlPerType: 50, mlTotal: 0,
 };
 export const wcfg = () => ({ ...wrDefaults, ...getSettings() });
 
@@ -149,3 +150,55 @@ system.runInterval(() => {
   }
 }, 20);
 export const resetClearLagTimer = () => (next = 0);
+
+// ---------------------------------------------------------------- animal limit (less lag)
+// When animals breed and there are already too many of that animal around
+// (inside mlRadius blocks), the new baby dies at once and drops the meat it
+// would give as an adult. Optional limit for all animals together too.
+const ANIMALS = {
+  "minecraft:cow": [["minecraft:beef", 1, 3], ["minecraft:leather", 0, 2]],
+  "minecraft:mooshroom": [["minecraft:beef", 1, 3], ["minecraft:leather", 0, 2]],
+  "minecraft:pig": [["minecraft:porkchop", 1, 3]],
+  "minecraft:sheep": [["minecraft:mutton", 1, 2], ["minecraft:white_wool", 1, 1]],
+  "minecraft:chicken": [["minecraft:chicken", 1, 1], ["minecraft:feather", 0, 2]],
+  "minecraft:rabbit": [["minecraft:rabbit", 0, 1], ["minecraft:rabbit_hide", 0, 1]],
+  "minecraft:goat": [], "minecraft:horse": [["minecraft:leather", 0, 2]], "minecraft:donkey": [["minecraft:leather", 0, 2]],
+  "minecraft:mule": [["minecraft:leather", 0, 2]], "minecraft:llama": [["minecraft:leather", 0, 2]], "minecraft:camel": [],
+  "minecraft:turtle": [["minecraft:seagrass", 0, 2]], "minecraft:frog": [], "minecraft:armadillo": [], "minecraft:bee": [],
+  "minecraft:fox": [], "minecraft:panda": [["minecraft:bamboo", 0, 2]], "minecraft:cat": [["minecraft:string", 0, 2]],
+  "minecraft:wolf": [], "minecraft:axolotl": [], "minecraft:sniffer": [], "minecraft:hoglin": [["minecraft:porkchop", 2, 4], ["minecraft:leather", 0, 1]],
+  "minecraft:strider": [["minecraft:string", 2, 5]],
+};
+export const mlcfg = () => ({ ...wrDefaults, ...getSettings() });
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
+  if (cause !== "Born" || !ANIMALS[entity.typeId]) return;
+  const c = mlcfg();
+  if (!c.mlOn) return;
+  const type = entity.typeId, dim = entity.dimension, loc = entity.location;
+  system.run(() => {
+    try {
+      if (!entity.isValid) return;
+      const near = { location: loc, maxDistance: c.mlRadius };
+      const same = dim.getEntities({ ...near, type }).length;
+      let over = c.mlPerType > 0 && same > c.mlPerType;
+      if (!over && c.mlTotal > 0) {
+        let all = 0;
+        for (const e of dim.getEntities(near)) if (ANIMALS[e.typeId]) all++;
+        over = all > c.mlTotal;
+      }
+      if (!over) return;
+      for (const [id, lo, hi] of ANIMALS[type]) {
+        const n = rnd(lo, hi);
+        if (n > 0) dim.spawnItem(new ItemStack(id, n), loc);
+      }
+      try {
+        dim.spawnParticle("minecraft:basic_smoke_particle", { x: loc.x, y: loc.y + 0.5, z: loc.z });
+      } catch {}
+      entity.remove();
+      const name = type.replace("minecraft:", "").replace(/_/g, " ");
+      for (const p of dim.getPlayers({ location: loc, maxDistance: 12 }))
+        p.onScreenDisplay.setActionBar(`§cToo many animals here §7(max ${c.mlPerType} ${name}s in ${c.mlRadius} blocks)§c — the baby dropped its meat`);
+    } catch {}
+  });
+});

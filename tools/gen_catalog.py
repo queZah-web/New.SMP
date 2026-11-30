@@ -18,7 +18,7 @@ from collections import defaultdict
 
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(__file__), "..", "NewSMP_BP", "scripts", "catalog.js")
-SELL_RATIO = 0.25
+SELL_RATIO = 0.28
 FUEL = 1.5  # fuel cost added to every smelt (1/8 coal)
 
 COLORS = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
@@ -96,6 +96,14 @@ BASE = {
     "verdant_froglight": 30, "pearlescent_froglight": 30, "bee_nest": 60, "sulfur_spike": 4, "firework_rocket": 6,
     "white_wool": 10,
 }
+
+# Harder economy: the owner's other SMP add-on prices (tools/ref_prices.json, id -> [buy, sell])
+# are used for the raw items; raw items it doesn't have are ~2.3x more expensive than before.
+# Everything crafted is still worked out from its recipe, so no recipe can make money.
+REF = json.load(open(os.path.join(os.path.dirname(__file__), "ref_prices.json")))
+REF_FACTOR = 2.3
+for _k in list(BASE):
+    BASE[_k] = REF[_k][0] / 1.15 if _k in REF else BASE[_k] * REF_FACTOR
 
 EXCLUDE = re.compile(
     r"spawn_egg|^element_|compound|_double_slab$|^hard_|^chemistry|^colored_torch|^balloon|^sparkler|^glow_stick|"

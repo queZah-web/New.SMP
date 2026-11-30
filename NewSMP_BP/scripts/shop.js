@@ -1,6 +1,6 @@
 import { ItemStack } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
-import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced } from "./chestui.js";
+import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced, setPriceInfo } from "./chestui.js";
 import { CATALOG } from "./catalog.js";
 import { ITEM_ORDER } from "./shoporder.js";
 import { OVERRIDES, DISABLED } from "./prices.js";
@@ -167,12 +167,21 @@ const closeBtn = () => ({ icon: ICON.close, name: "§cClose", close: true });
 const isPlainStack = (it) => isPlainItem(it);
 
 // Inventory tooltips + click used on every shop screen: click an item → its trade page
+// price lines for the item info of inventory items in every menu
+setPriceInfo((player, it) => {
+  const def = shopItem(it.typeId);
+  if (!def || def.sell <= 0) return ["§8Can't be sold in the shop"];
+  if (!isPlainStack(it)) return ["§8Renamed, enchanted or damaged:", "§8can't be sold"];
+  const each = sellPriceFor(player, def);
+  return it.amount > 1 ? [`§7Sell: ${fmt(each)} §7each`, `§7These ${it.amount}: ${fmt(each * it.amount)}`] : [`§7Sell: ${fmt(each)}`];
+});
+
 function shopInventory(form) {
   return form.inventory(
     (it) => {
       const def = shopItem(it.typeId);
-      if (!def) return { lore: ["§8Not in shop"] };
-      return { lore: [`Buy: ${fmt(def.buy)}`, def.sell > 0 ? `Sell: ${fmt(def.sell)}` : "§8Cannot be sold", "", "§eClick to trade"] };
+      if (!def) return {};
+      return { lore: [`§7Buy: ${fmt(def.buy)} §7each`, "§eClick to trade"] };
     },
     (p, _slot, it) => {
       const def = shopItem(it.typeId);
@@ -514,9 +523,8 @@ export function openSell(player, page = 0) {
   f.inventory(
     (it) => {
       const def = shopItem(it.typeId);
-      if (!def || def.sell <= 0) return { lore: ["§cCannot be sold"] };
-      if (!isPlainStack(it)) return { lore: ["§cRenamed, enchanted or damaged", "§citems can't be sold"] };
-      return { lore: [`Price: ${fmt(sellPriceFor(player, def))} §7each`, `Stack: ${fmt(sellPriceFor(player, def) * it.amount)}`, "", "§eClick to sell this stack"] };
+      if (!def || def.sell <= 0 || !isPlainStack(it)) return {};
+      return { lore: ["§eClick to sell this stack"] };
     },
     (p, slot) => {
       sellSlot(p, slot);

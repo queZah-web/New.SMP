@@ -845,7 +845,7 @@ function openEdit(admin) {
   f.set(11, {
     icon: icon("minecraft:hopper"),
     name: "§c§lWorld Rules & Clear Lag",
-    lore: ["Gold farms, powder snow in", "dispensers, Clear Lag", "", "§eClick to edit"],
+    lore: ["Gold farms, powder snow in", "dispensers, Clear Lag,", "animal limit", "", "§eClick to edit"],
     onClick: (p) => editWorldRules(p),
   });
   f.set(15, {
@@ -1040,6 +1040,24 @@ function editWorldRules(admin) {
   toggle(31, "clWarn", icon("minecraft:bell"), "Warnings", ["Chat warning 60, 30, 10", "and 5..1 seconds before"]);
   toggle(32, "clArrows", icon("minecraft:arrow"), "Also Arrows", ["Remove arrows stuck in", "the ground too"]);
   toggle(33, "clXp", icon("minecraft:experience_bottle"), "Also XP Orbs", ["Remove XP orbs too"]);
+  toggle(20, "mlOn", icon("minecraft:wheat"), "Animal Limit", ["When animals breed and there", "are too many around, the baby", "dies and drops its meat."]);
+  f.set(21, {
+    icon: icon("minecraft:lead"),
+    name: "§e§lAnimal Limit Settings",
+    lore: [`Area: §f${c.mlRadius} blocks around`, `Max of one animal: §f${c.mlPerType || "no limit"}`, `Max of all animals: §f${c.mlTotal || "no limit"}`, "", "§eClick to change"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("Animal Limit")
+        .slider("Area: blocks around the baby", 10, 100, { valueStep: 5, defaultValue: Math.min(100, Math.max(10, c.mlRadius)) })
+        .slider("Max of ONE kind (cows, pigs...) - 0 = no limit", 0, 200, { valueStep: 5, defaultValue: Math.min(200, c.mlPerType) })
+        .slider("Max of ALL animals together - 0 = no limit", 0, 500, { valueStep: 10, defaultValue: Math.min(500, c.mlTotal) }));
+      if (res && !res.canceled) {
+        const [r, t, a] = res.formValues.map(Number);
+        saveSettings({ ...getSettings(), mlRadius: r, mlPerType: t, mlTotal: a });
+        log("ADMIN", p.name, `animal limit: ${t} per kind, ${a} all, in ${r} blocks`);
+      }
+      editWorldRules(p);
+    },
+  });
   f.set(40, {
     icon: icon("minecraft:tnt"),
     name: "§c§lClear Now",
@@ -1064,15 +1082,16 @@ async function editRanks(admin) {
   f.set(20, {
     icon: "textures/items/name_tag",
     name: "§e§lTexts above names",
-    lore: [`Owner: ${s.rankOwner}`, `Admin (OP): ${s.rankAdmin}`, s.ranksOn ? "§aShown" : "§cHidden", "", "§eClick to edit"],
+    lore: [`Owner: ${s.rankOwner}`, `Admin (OP): ${s.rankAdmin}`, s.ranksOn ? "§aShown" : "§cHidden", `Money under names: ${s.moneyTag ? "§aOn" : "§cOff"}`, "", "§eClick to edit"],
     onClick: async (p) => {
       const res = await showForced(p, new ModalFormData().title("Ranks")
         .toggle("Show ranks above names", { defaultValue: !!s.ranksOn })
         .textField("Owner text (§ for colors)", "§6§l♛ OWNER", { defaultValue: s.rankOwner })
-        .textField("Admin / OP text", "§c§lADMIN", { defaultValue: s.rankAdmin }));
+        .textField("Admin / OP text", "§c§lADMIN", { defaultValue: s.rankAdmin })
+        .toggle("Show each player's money under their name", { defaultValue: !!s.moneyTag }));
       if (res && !res.canceled) {
-        const [on, ow, ad] = res.formValues;
-        saveSettings({ ...getSettings(), ranksOn: !!on, rankOwner: String(ow).trim() || rankDefaults.rankOwner, rankAdmin: String(ad).trim() || rankDefaults.rankAdmin });
+        const [on, ow, ad, mt] = res.formValues;
+        saveSettings({ ...getSettings(), ranksOn: !!on, rankOwner: String(ow).trim() || rankDefaults.rankOwner, rankAdmin: String(ad).trim() || rankDefaults.rankAdmin, moneyTag: !!mt });
         refreshTags();
         ok(p, "Ranks saved.");
         log("ADMIN", p.name, `ranks: owner "${ow}", admin "${ad}"`);

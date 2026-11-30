@@ -22,6 +22,8 @@ for i in range(16):
         px[i, j] = (120, 70, 200, 200); px[j, i] = (120, 70, 200, 200)
 bg.save(os.path.join(T, "board_bg.png"))
 json.dump({"nineslice_size": 2, "base_size": [16, 16]}, open(os.path.join(T, "board_bg.json"), "w"))
+# dashboard box: plain black, drawn at 50% (same look as the owner's other SMP add-on)
+Image.new("RGBA", (4, 4), (0, 0, 0, 255)).save(os.path.join(T, "board_black.png"))
 line = Image.new("RGBA", (64, 1))
 a, b = (170, 80, 255), (60, 220, 255)
 for x in range(64):
@@ -50,10 +52,12 @@ HEAD_SCALE, BODY_SCALE = 0.75, 0.6  # smaller text so the panel takes little spa
 
 def board(marker, anchor, offset, w):
     return {
-        "type": "image", "texture": "textures/smp/board_bg", "anchor_from": anchor, "anchor_to": anchor,
+        "type": "image", "texture": "textures/smp/board_black", "alpha": 0.5, "keep_ratio": False,
+        "anchor_from": anchor, "anchor_to": anchor,
         "offset": offset, "size": [w + 6, "100%c + 5px"], "layer": 40,
         "bindings": [glob("#hud_title_text_string"),
                      view(f"(not ((#hud_title_text_string - '{marker}') = #hud_title_text_string))", "#visible")],
+        # (alpha only fades the black box, not the text inside)
         "controls": [{"content": {
             "type": "stack_panel", "orientation": "vertical", "size": [w, "100%c"],
             "anchor_from": "center", "anchor_to": "center", "layer": 1,
