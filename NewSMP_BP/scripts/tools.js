@@ -39,7 +39,7 @@ const TOOLS = [
   { key: "vein", name: "§b§lVein Miner", icon: "minecraft:diamond_pickaxe", price: () => tcfg().tVeinPrice, on: () => tcfg().tVeinOn,
     how: ["Sneak + break an ore with a", "pickaxe → the whole vein is", "mined. Fortune & Silk Touch work."] },
   { key: "hammer", name: "§c§lHammer 3x3", icon: "minecraft:netherite_pickaxe", price: () => tcfg().tHammerPrice, on: () => tcfg().tHammerOn,
-    how: ["Your pickaxe mines 3x3:", "• forward → 3 wide x 3 high", "• down / up → 3x3 going down / up", "Hold Sneak (Shift) = normal 1 block.", "Sneak on an ore = Vein Miner."] },
+    how: ["Pickaxe AND shovel mine 3x3:", "• pickaxe: stone, ores, dirt, sand...", "• shovel: dirt, sand, gravel, snow...", "• forward → 3 wide x 3 high", "• down / up → 3x3 going down / up", "Hold Sneak (Shift) = normal 1 block.", "Sneak on an ore = Vein Miner."] },
   { key: "magnet", name: "§d§lMagnet", icon: "minecraft:iron_ingot", price: () => 0, on: () => tcfg().tMagnetOn,
     how: ["Items on the ground near you", "come to you. Items you throw", "away stay where they are."] },
 ];
@@ -307,6 +307,16 @@ const NEVER = /bedrock|barrier|command_block|structure|jigsaw|portal|end_portal_
 const PICK = /stone|cobble|deepslate|_ore$|netherrack|blackstone|basalt|tuff|andesite|diorite|granite|calcite|sandstone|terracotta|concrete$|brick|end_stone|purpur|prismarine|quartz|obsidian|amethyst|dripstone|magma|ancient_debris|_block$|nylium|smooth_|polished_|cut_|chiseled_|bricks/;
 const NOT_PICK = /^minecraft:(dirt|grass_block|sand|gravel|clay|mud|snow|soul_sand|soul_soil|mycelium|podzol|.*_wool|.*_log|.*_planks|.*_leaves|hay_block|honey_block|slime|sponge|melon_block|pumpkin|.*_mushroom_block|moss_block|dried_kelp_block|target|.*_wood|bone_block)$/;
 
+// blocks a shovel digs fast (the shovel's 3x3, and the pickaxe's 3x3 breaks them too)
+const SHOVEL = /^minecraft:(dirt|coarse_dirt|grass_block|podzol|mycelium|mud|muddy_mangrove_roots|sand|red_sand|gravel|clay|snow|snow_layer|soul_sand|soul_soil|farmland|grass_path|dirt_path|dirt_with_roots|rooted_dirt|.*_concrete_powder)$/;
+function shovelMineable(id) {
+  return SHOVEL.test(id);
+}
+/** can the hammer (3x3) of this tool break the block? */
+function mineableBy(tool, id, tags) {
+  if (tool.endsWith("_shovel")) return shovelMineable(id);
+  return pickMineable(id, tags) || shovelMineable(id);
+}
 function pickMineable(id, tags) {
   if (NEVER.test(id) || NOT_PICK.test(id)) return false;
   if (tags.includes("minecraft:is_pickaxe_item_destructible") || tags.includes("stone") || tags.includes("metal")) return true;
@@ -375,7 +385,7 @@ function hammerTargets(dim, at, face, tool, view) {
     try {
       tags = b.getTags();
     } catch {}
-    if (!pickMineable(id, tags) || needTier(id) > tier) continue;
+    if (!mineableBy(tool, id, tags) || needTier(id) > tier) continue;
     try {
       if (b.getComponent("minecraft:inventory")) continue; // never break containers
     } catch {}
@@ -462,12 +472,12 @@ world.afterEvents.playerBreakBlock.subscribe(({ player, block, brokenBlockPermut
       }
     }
     // hammer: every pickaxe break while NOT sneaking (sneak = one block, or vein miner on ores)
-    if (!player.isSneaking && tool.endsWith("_pickaxe") && tcfg().tHammerOn && isOn(player, "hammer")) {
+    if (!player.isSneaking && (tool.endsWith("_pickaxe") || tool.endsWith("_shovel")) && tcfg().tHammerOn && isOn(player, "hammer")) {
       let tags = [];
       try {
         tags = brokenBlockPermutation.getTags();
       } catch {}
-      if (pickMineable(id, tags)) hammer(player, block, tool);
+      if (mineableBy(tool, id, tags)) hammer(player, block, tool);
     }
   } catch {}
 });
@@ -627,7 +637,8 @@ function previewFor(p) {
   if (!pref.on || inEvent(p) || p.getGameMode() === GameMode.Spectator) return null;
   const tool = handTool(p).it?.typeId ?? "";
   const pick = tool.endsWith("_pickaxe"), axe = tool.endsWith("_axe");
-  if (!pick && !axe) return null;
+  const shovel = tool.endsWith("_shovel");
+  if (!pick && !axe && !shovel) return null;
   const c = tcfg();
   const hit = p.getBlockFromViewDirection({ maxDistance: 6 });
   if (!hit?.block) return null;
@@ -643,12 +654,12 @@ function previewFor(p) {
       return logs.length ? [b, ...logs] : [];
     } };
   }
-  if (pick && !p.isSneaking && c.tHammerOn && isOn(p, "hammer")) {
+  if ((pick || shovel) && !p.isSneaking && c.tHammerOn && isOn(p, "hammer")) {
     let tags = [];
     try {
       tags = b.getTags();
     } catch {}
-    if (!pickMineable(id, tags)) return null;
+    if (!mineableBy(tool, id, tags)) return null;
     const face = String(hit.face);
     const v = p.getViewDirection();
     const axis = Math.abs(v.x) >= Math.abs(v.z) ? "x" : "z";

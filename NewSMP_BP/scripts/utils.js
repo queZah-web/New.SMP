@@ -117,7 +117,12 @@ export function isPlainItem(item) {
     try {
       return forCompare(item).isStackableWith(forCompare(new ItemStack(item.typeId, 1)));
     } catch {
-      return false;
+      // could not compare: a stack with no name and no lore of its own is a normal item
+      try {
+        return !item.nameTag && !(item.getComponent("minecraft:enchantable")?.getEnchantments() ?? []).length;
+      } catch {
+        return !item.nameTag;
+      }
     }
   }
   try {

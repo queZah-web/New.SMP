@@ -1,6 +1,6 @@
 import { system, world, GameMode } from "@minecraft/server";
 import { shopItem } from "./shop.js";
-import { INFO_MARK, isInfoLine, isPlainItem, sameKind, fmt, getContainer } from "./utils.js";
+import { INFO_MARK, isInfoLine, isPlainItem, sameKind, fmt, getContainer, ownLore } from "./utils.js";
 import { isContainer } from "./chests.js";
 
 // ======================================================================
@@ -44,63 +44,49 @@ export function infoLines(id, amount) {
 
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
-/**
- * put our lines on every item of a container.
- * compact = join every two part-stacks of the same item (players' inventories)
- */
-function tag(c, size = c.size, compact = false, skipSlot = -1) {
-  const items = [];
+/** the line(s) a stack should have ([] = none) */
+function wantFor(it) {
+  const other = ownLore(it);
+  if (other.length) return null; // someone else's lore: leave the item alone
+  if (isPlainItem(it)) return infoLines(it.typeId, it.amount);
+  if (it.maxAmount === 1 && sellEach(it.typeId)) return [`${INFO_MARK}§8Can't be sold §7(enchanted / damaged / renamed)`];
+  return [];
+}
+/** puts `it` onto other stacks that are exactly the same (same line now); returns what is left */
+function mergeInto(c, size, slot, it) {
+  let left = it.amount;
+  for (let i = 0; i < size && left > 0; i++) {
+    if (i === slot) continue;
+    const o = c.getItem(i);
+    if (!o || o.typeId !== it.typeId || o.amount >= o.maxAmount || !o.isStackableWith(it)) continue;
+    const n = Math.min(o.maxAmount - o.amount, left);
+    o.amount += n;
+    c.setItem(i, o);
+    left -= n;
+  }
+  return left;
+}
+/** one slot: right line, and a stack that just got its line joins the same stacks (like the owner's other add-on) */
+function tidySlot(c, size, i, skipSlot) {
+  const it = c.getItem(i);
+  if (!it) return;
+  const want = wantFor(it);
+  if (want === null) return;
+  const lore = it.getLore();
+  const own = lore.filter(isInfoLine);
+  if (same(own, want)) return;
+  if (i === skipSlot && it.maxAmount === 1) return; // never swap the tool in your hand while you use it
+  it.setLore(want.length ? want : undefined);
+  const left = want.length && it.maxAmount > 1 ? mergeInto(c, size, i, it) : it.amount;
+  if (left <= 0) return c.setItem(i, undefined);
+  it.amount = left;
+  c.setItem(i, it);
+}
+/** every slot on its own: one bad slot never stops the others */
+function tag(c, size = c.size, skipSlot = -1) {
   for (let i = 0; i < size; i++) {
     try {
-      items[i] = c.getItem(i);
-    } catch {}
-  }
-  const changed = new Set();
-  // 1) items that came without our line (pick up, crafting, chests...) join the
-  //    stacks you already have — wherever they are — like Minecraft would
-  const fresh = (it) => !it.getLore().some(isInfoLine);
-  for (let i = 0; i < size; i++) {
-    const it = items[i];
-    if (!it || it.maxAmount <= 1 || !fresh(it) || !isPlainItem(it) || !sellEach(it.typeId)) continue;
-    for (let j = 0; j < size && it.amount > 0; j++) {
-      const to = items[j];
-      if (j === i || !to || to.typeId !== it.typeId || to.amount >= to.maxAmount || fresh(to) || !sameKind(to, it)) continue;
-      const move = Math.min(it.amount, to.maxAmount - to.amount);
-      to.amount += move;
-      it.amount -= move;
-      changed.add(j);
-      changed.add(i);
-    }
-    if (it.amount <= 0) items[i] = undefined;
-  }
-  // 2) the right lines for each stack
-  for (let i = 0; i < size; i++) {
-    const it = items[i];
-    if (!it) continue;
-    let lore;
-    try {
-      lore = it.getLore();
-    } catch {
-      continue;
-    }
-    const own = lore.filter(isInfoLine), other = lore.filter((l) => !isInfoLine(l));
-    if (i === skipSlot && it.maxAmount === 1) continue; // never swap the tool in your hand while you use it
-    let want = [];
-    if (!other.length) {
-      if (isPlainItem(it)) want = infoLines(it.typeId, it.amount);
-      else if (it.maxAmount === 1 && sellEach(it.typeId)) want = [`${INFO_MARK}§8Can't be sold §7(enchanted / damaged / renamed)`];
-    }
-    if (!same(own, want)) {
-      try {
-        const next = [...other, ...want];
-        it.setLore(next.length ? next : undefined);
-        changed.add(i);
-      } catch {}
-    }
-  }
-  for (const i of changed) {
-    try {
-      c.setItem(i, items[i]);
+      tidySlot(c, size, i, skipSlot);
     } catch {}
   }
 }
@@ -110,7 +96,7 @@ system.runInterval(() => {
   for (const p of world.getAllPlayers()) {
     try {
       const c = getContainer(p);
-      if (c) tag(c, Math.min(36, c.size), false, p.selectedSlotIndex);
+      if (c) tag(c, c.size, p.selectedSlotIndex);
     } catch {}
   }
 }, 2);
