@@ -1,6 +1,6 @@
 import { ItemStack } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
-import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced, setPriceInfo } from "./chestui.js";
+import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced, setPriceInfo, rowCols } from "./chestui.js";
 import { CATALOG } from "./catalog.js";
 import { ITEM_ORDER } from "./shoporder.js";
 import { LAYOUT, PVP_ITEMS, GROUPS, bucket, rankIn } from "./shoplayout.js";
@@ -233,9 +233,9 @@ export function openShop(player) {
     const list = cats.filter((c) => c.group === g && shown(c));
     for (let k = 0; k < list.length && row < 5; k += 9, row++) {
       const part = list.slice(k, k + 9);
-      const start = row * 9 + Math.floor((9 - part.length) / 2);
+      const cols = rowCols(part.length);
       part.forEach((cat, i) =>
-        f.set(start + i, {
+        f.set(row * 9 + cols[i], {
           icon: cat.icon,
           name: cat.name,
           lore: [cat.special ? `${enchList().size} enchantments` : `${cat.items.length} items`, "", "§eClick to browse"],

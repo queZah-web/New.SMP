@@ -266,12 +266,18 @@ function builder(player, { title, base, have, sel, extraCost, buyName, buyLore, 
   }
   const lines = Object.entries({ ...have, ...sel }).filter(([, lv]) => lv > 0)
     .map(([id, lv]) => `§d${enchList().get(id)?.name ?? id} ${roman(lv)}${sel[id] && sel[id] !== have[id] ? " §a(new)" : ""}`);
-  f.set(4, {
+  // layout: the item, an empty row, then the enchantments — all in the middle of the chest
+  const n = Math.min(28, shown.length);
+  const rows = Math.max(1, Math.ceil(n / 7));
+  const gap = rows < 4 ? 1 : 0;
+  const top = Math.max(0, Math.floor((5 - (1 + gap + rows)) / 2));
+  const itemSlot = top * 9 + 4;
+  f.set(itemSlot, {
     icon: getIcon(base.typeId),
     name: `§f§l${title.replace(/§./g, "").replace(/^Enchant » /, "")}`,
     lore: [...(lines.length ? lines : ["§7No enchantments yet"]), "", `Total: ${fmt(total)}`],
   });
-  const slots = centerSlots(Math.min(28, shown.length), 1, 7, 4);
+  const slots = centerSlots(n, top + 1 + gap, Math.ceil(n / rows), rows); // rows of even length
   shown.slice(0, slots.length).forEach((x, i) => {
     const min = have[x.id] ?? 0;
     const cur = sel[x.id] ?? min;

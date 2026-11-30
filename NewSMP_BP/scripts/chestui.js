@@ -60,13 +60,19 @@ function itemInfo(player, item) {
   return [...out, ...priceInfo(player, item)];
 }
 
+/** columns for k things in one row, exactly centered (an even number leaves the middle column free) */
+export function rowCols(k) {
+  if (k >= 9) return [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  if (k % 2) return Array.from({ length: k }, (_, i) => 4 - (k - 1) / 2 + i);
+  const half = k / 2;
+  return [...Array.from({ length: half }, (_, i) => 4 - half + i), ...Array.from({ length: half }, (_, i) => 5 + i)];
+}
 /** slots for n things, centered in rows of `perRow` starting at `firstRow` */
 export function centerSlots(n, firstRow = 1, perRow = 7, rows = 4) {
   const out = [];
   for (let r = 0; r < rows && out.length < n; r++) {
     const k = Math.min(perRow, n - out.length);
-    const start = (firstRow + r) * 9 + Math.floor((9 - k) / 2);
-    for (let i = 0; i < k; i++) out.push(start + i);
+    for (const col of rowCols(k)) out.push((firstRow + r) * 9 + col);
   }
   return out;
 }
