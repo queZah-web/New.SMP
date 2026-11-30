@@ -20,6 +20,7 @@ import "./chests.js";
 import "./bundles.js";
 import "./border.js";
 import "./generators.js";
+import "./ranks.js";
 import "./hoppers.js";
 import "./holograms.js";
 import { openDashboard } from "./dashboard.js";

@@ -25,8 +25,8 @@ CROWNS = [
      "metal": ("#ffe680", "#f5c542", "#b8862a"), "gem": "#36e27a", "gem2": "#67e8f9", "accent": "#d6304a"},
     {"key": "death", "name": "§7§l☠ Crown of Death", "style": "skull",
      "metal": ("#f2d36b", "#c9a43a", "#8a6a1f"), "gem": "#e0213a", "gem2": "#7a0f1c", "accent": "#e8dcc0"},
-    {"key": "owner", "name": "§b§l✦ Owner Crown", "style": "tall",
-     "metal": ("#c9fbff", "#55e5e5", "#2a9fa5"), "gem": "#ffffff", "gem2": "#3c8dff", "accent": "#9ff5ff"},
+    {"key": "owner", "name": "§6§l♛ Owner Crown", "style": "royal",
+     "metal": ("#fff0a0", "#f2c94c", "#a9781f"), "gem": "#7ef9ff", "gem2": "#d14bff", "accent": "#5a1a8c"},
     {"key": "admin", "name": "§d§l✦ Admin Crown", "style": "tall",
      "metal": ("#e0b8ff", "#a86ee0", "#6a3d99"), "gem": "#ff7ae6", "gem2": "#ffffff", "accent": "#c79bff"},
     {"key": "mod", "name": "§a§l✦ Mod Crown", "style": "orbs",
@@ -102,6 +102,14 @@ def crown_cubes(style):
     elif style == "tall":       # elegant tall points
         cubes += spikes([3, 5, 3], "gem")
         cubes += [cube([-0.5, T + 5, -5.5], [1, 1.5, 1], "metal_l"), cube([-0.5, T + 5, 4.5], [1, 1.5, 1], "metal_l")]
+    elif style == "royal":      # the owner's crown: velvet cap, many points, orb and cross on top
+        cubes += spikes([3, 4, 5, 4, 3], "gem")
+        cubes += [cube([-4.5, Y + 1, -4.5], [9, 3.2, 9], "accent"),                       # purple velvet cap
+                  cube([-3.5, Y + 4.2, -3.5], [7, 1.3, 7], "accent"),
+                  cube([-0.5, Y + 5.2, -4.6], [1, 0.8, 9.2], "metal"), cube([-4.6, Y + 5.2, -0.5], [9.2, 0.8, 1], "metal"),  # golden arches
+                  cube([-1, Y + 6, -1], [2, 2, 2], "metal_l"),                             # orb
+                  cube([-0.4, Y + 8, -0.4], [0.8, 2.4, 0.8], "metal_l"), cube([-1.2, Y + 9, -0.4], [2.4, 0.7, 0.8], "metal_l"),  # cross
+                  cube([-1.2, Y + 0.6, -6.1], [2.4, 2.2, 0.7], "gem2"), cube([-1.2, Y + 0.6, 5.4], [2.4, 2.2, 0.7], "gem2")]
     elif style == "skull":      # golden crown with a small skull in front
         cubes += spikes([2, 3, 4, 3, 2], "gem")
         sx, sy, sz = -1.5, Y - 0.6, -7.2

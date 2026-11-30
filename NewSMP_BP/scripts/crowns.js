@@ -6,6 +6,7 @@ import { allStats } from "./dashboard.js";
 import { ICON, fail, ok, getContainer } from "./utils.js";
 import { log } from "./logs.js";
 import { getSettings, saveSettings } from "./settings.js";
+import { isOwner, isStaff, ownerInfo, ownerCrownGiven } from "./ranks.js";
 
 // ======================================================================
 //  CROWNS — worn in the OFF-HAND (shown on top of the head, above the
@@ -25,13 +26,13 @@ export const EFFECTS = [
 ];
 export const CROWN_DEFAULTS = {
   war: { title: "kills", on: true, effects: [["strength", 1], ["resistance", 0], ["speed", 0]], sell: 0, buy: 0 },
-  wealth: { title: "money", on: true, effects: [["haste", 1], ["village_hero", 0]], sell: 20, buy: 10 },
-  death: { title: "deaths", on: true, effects: [["regeneration", 0], ["fire_resistance", 0], ["absorption", 0]], sell: 5, buy: 5 },
-  owner: { title: "admin", on: true, effects: [["speed", 1], ["haste", 1], ["night_vision", 0], ["fire_resistance", 0], ["resistance", 1], ["strength", 1]], sell: 0, buy: 0 },
+  wealth: { title: "money", on: true, effects: [["haste", 1], ["village_hero", 0]], sell: 0, buy: 0 },
+  death: { title: "deaths", on: true, effects: [["regeneration", 0], ["fire_resistance", 0], ["absorption", 0]], sell: 0, buy: 0 },
+  owner: { title: "owner", on: true, effects: [["speed", 1], ["haste", 1], ["night_vision", 0], ["fire_resistance", 0], ["resistance", 1], ["strength", 1]], sell: 0, buy: 0 },
   admin: { title: "admin", on: true, effects: [["speed", 0], ["haste", 1], ["night_vision", 0], ["fire_resistance", 0]], sell: 0, buy: 0 },
   mod: { title: "admin", on: true, effects: [["speed", 0], ["night_vision", 0]], sell: 0, buy: 0 },
 };
-export const TITLE_TEXT = { kills: "Most kills", money: "Richest player", deaths: "Most deaths", admin: "Admins only" };
+export const TITLE_TEXT = { kills: "Most kills", money: "Richest player", deaths: "Most deaths", admin: "Admins only", owner: "Server owner only" };
 const ADMIN_TAG = "smp_admin";
 
 export function crownCfg(key) {
@@ -72,7 +73,7 @@ export function updateHolders() {
   let changed = false;
   for (const key of crownKeys()) {
     const c = crownCfg(key);
-    if (c.title === "admin") continue;
+    if (c.title === "admin" || c.title === "owner") continue;
     if (!c.on) {
       if (h[key]) { delete h[key]; changed = true; }
       continue;
@@ -119,7 +120,8 @@ function crownSlots(player) {
 }
 function mayHold(player, key, h) {
   const c = crownCfg(key);
-  if (c.title === "admin") return player.hasTag(ADMIN_TAG);
+  if (c.title === "owner") return isOwner(player);
+  if (c.title === "admin") return isStaff(player);
   return h[key]?.name === player.name;
 }
 function giveCrown(player, key) {
@@ -151,7 +153,8 @@ system.runInterval(() => {
       const key = keyOfItem(s.item.typeId);
       if (!mayHold(p, key, h)) {
         s.clear();
-        p.sendMessage(`§c✘ §rThe ${CROWN_ITEMS[key].name}§r was taken: it belongs to ${crownCfg(key).title === "admin" ? "admins only" : `§e${h[key]?.name ?? "nobody"}`}.`);
+        const t = crownCfg(key).title;
+        p.sendMessage(`§c✘ §rThe ${CROWN_ITEMS[key].name}§r was taken: it belongs to ${t === "admin" ? "admins only" : t === "owner" ? "the server owner" : `§e${h[key]?.name ?? "nobody"}`}.`);
         continue;
       }
       owned[key] = (owned[key] ?? 0) + 1;
@@ -168,6 +171,13 @@ system.runInterval(() => {
         p.sendMessage(`§6§l👑 You received the ${CROWN_ITEMS[key].name}§r§6! §7Hold it in your off-hand to wear it on your head.`);
         p.playSound("random.levelup");
       }
+    }
+    // the owner gets the Owner Crown once
+    if (isOwner(p) && !ownerInfo()?.crown) {
+      if (!owned.owner) giveCrown(p, "owner");
+      ownerCrownGiven();
+      p.sendMessage("§6§l♛ You are the server owner! §r§6Here is your §lOwner Crown§r§6 — hold it in your off-hand.");
+      p.playSound("random.levelup");
     }
     // effects while worn
     const prev = worn.get(p.id);
@@ -194,7 +204,7 @@ const effText = (effects) => (effects ?? []).map(([id, a]) => `§a+ ${EFFECTS.fi
 export function crownLore(c, holder) {
   return [
     `§7${TITLE_TEXT[c.title]}`,
-    c.title !== "admin" ? `§7Holder: §f${holder ?? "nobody yet"}` : "",
+    c.title === "owner" ? `§7Owner: §f${ownerInfo()?.name ?? "nobody yet"}` : c.title !== "admin" ? `§7Holder: §f${holder ?? "nobody yet"}` : "",
     "",
     ...effText(c.effects),
     c.sell ? `§6+ ${c.sell}% shop sell price` : "",
@@ -209,7 +219,7 @@ export function openCrowns(player) {
   const slots = { war: 20, wealth: 22, death: 24, owner: 38, admin: 40, mod: 42 };
   for (const key of crownKeys()) {
     const c = crownCfg(key);
-    const mine = c.title !== "admin" && h[key]?.name === player.name;
+    const mine = c.title === "owner" ? isOwner(player) : c.title === "admin" ? isStaff(player) : h[key]?.name === player.name;
     const has = crownSlots(player).some((s) => keyOfItem(s.item.typeId) === key);
     f.set(slots[key] ?? 31, {
       icon: c.icon,

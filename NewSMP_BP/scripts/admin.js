@@ -18,6 +18,7 @@ import { ahListings, adminRemoveListing, clearBotListings, slotFor } from "./auc
 import { restockNow } from "./holograms.js";
 import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRule } from "./dashboard.js";
 import { xcfg, nvName } from "./extras.js";
+import { isOp, isOwner, ownerInfo, transferOwner, rankDefaults, refreshTags } from "./ranks.js";
 import { EFFECTS, TITLE_TEXT, crownCfg, crownKeys, saveCrown, holders, crownLore, giveAdminCrown, resetHolder, setHolder, adminTag } from "./crowns.js";
 
 // ======================================================================
@@ -27,7 +28,7 @@ import { EFFECTS, TITLE_TEXT, crownCfg, crownKeys, saveCrown, holders, crownLore
 // Only players who opened /opr (an operator-only command) get an admin session.
 const sessions = new Set();
 world.afterEvents.playerLeave.subscribe(({ playerId }) => sessions.delete(playerId));
-const isAdmin = (p) => sessions.has(p.id);
+const isAdmin = (p) => sessions.has(p.id) || isOp(p) || isOwner(p);
 
 /** called by the /opr command (the game only lets operators run it) */
 export function openAdminCommand(player) {
@@ -665,6 +666,12 @@ function openEdit(admin) {
     lore: ["Effects, sell bonus, buy", "discount, holders, give", "", "§eClick to edit"],
     onClick: (p) => editCrowns(p),
   });
+  f.set(13, {
+    icon: "textures/smp/crowns/owner_icon",
+    name: "§6§l♛ Ranks & Owner",
+    lore: [`Owner: §f${ownerInfo()?.name ?? "nobody"}`, "OWNER / ADMIN texts above", "names, transfer ownership", "", "§eClick to edit"],
+    onClick: (p) => editRanks(p),
+  });
   f.set(38, {
     icon: "textures/items/compass_item",
     name: "§e§l/back & /nv",
@@ -804,6 +811,50 @@ async function editItem(admin, id, goBack) {
   goBack();
 }
 
+// ---------------------------------------------------------------- ranks & owner
+async function editRanks(admin) {
+  if (!guard(admin)) return;
+  const s = { ...rankDefaults, ...getSettings() };
+  const f = new ChestForm("§8§lEdit » Ranks & Owner");
+  f.set(4, { icon: "textures/smp/crowns/owner_icon", name: "§6§l♛ Owner", lore: [`§f${ownerInfo()?.name ?? "nobody"}`, "§7The first player who joined"] });
+  f.set(20, {
+    icon: "textures/items/name_tag",
+    name: "§e§lTexts above names",
+    lore: [`Owner: ${s.rankOwner}`, `Admin (OP): ${s.rankAdmin}`, s.ranksOn ? "§aShown" : "§cHidden", "", "§eClick to edit"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("Ranks")
+        .toggle("Show ranks above names", { defaultValue: !!s.ranksOn })
+        .textField("Owner text (§ for colors)", "§6§l♛ OWNER", { defaultValue: s.rankOwner })
+        .textField("Admin / OP text", "§c§lADMIN", { defaultValue: s.rankAdmin }));
+      if (res && !res.canceled) {
+        const [on, ow, ad] = res.formValues;
+        saveSettings({ ...getSettings(), ranksOn: !!on, rankOwner: String(ow).trim() || rankDefaults.rankOwner, rankAdmin: String(ad).trim() || rankDefaults.rankAdmin });
+        refreshTags();
+        ok(p, "Ranks saved.");
+        log("ADMIN", p.name, `ranks: owner "${ow}", admin "${ad}"`);
+      }
+      editRanks(p);
+    },
+  });
+  f.set(24, {
+    icon: "textures/smp/crowns/owner_icon",
+    name: "§6§lTransfer Ownership",
+    lore: isOwner(admin) ? ["Give the server (and the", "Owner Crown) to another player", "", "§eClick to choose"] : ["§cOnly the owner can do this"],
+    onClick: (p) => {
+      if (!isOwner(p)) return fail(p, "Only the server owner can transfer ownership.");
+      pickOnline(p, "§8§lNew owner...", (q, t) => confirm(q, `Make ${t.name} the owner?`, (r) => {
+        transferOwner(t);
+        refreshTags();
+        ok(r, `§e${t.name}§r is now the owner.`);
+        editRanks(r);
+      }, (r) => editRanks(r)), (q) => editRanks(q));
+    },
+  });
+  f.set(45, back(openEdit));
+  f.set(49, close());
+  f.border().show(admin);
+}
+
 // ---------------------------------------------------------------- crowns
 function editCrowns(admin) {
   if (!guard(admin)) return;
@@ -863,17 +914,20 @@ function editCrown(admin, key) {
   });
   f.set(22, {
     icon: "textures/items/name_tag",
-    name: c.title === "admin" ? "§b§lGive to a player" : "§b§lGive to a player",
-    lore: c.title === "admin" ? ["Admins swap admin crowns", "(the player becomes allowed", "to keep admin crowns)"] : ["Makes them the holder", "(locked until you reset it)"],
+    name: "§b§lGive to a player",
+    lore: c.title === "owner" ? ["Only the owner can hold it.", "To give it to someone else,", "transfer ownership in", "§eRanks & Owner"] : c.title === "admin" ? ["Admins swap admin crowns", "(the player becomes allowed", "to keep admin crowns)"] : ["Makes them the holder", "(locked until you reset it)"],
     onClick: (p) => pickOnline(p, "§8§lGive crown to...", (q, t) => {
-      if (c.title === "admin") giveAdminCrown(t, key);
+      if (c.title === "owner") {
+        if (!isOwner(q)) return fail(q, "Only the server owner can give the Owner Crown (use Ranks & Owner to transfer ownership).");
+        giveAdminCrown(t, key);
+      } else if (c.title === "admin") giveAdminCrown(t, key);
       else setHolder(key, t.name);
       ok(q, `${c.name}§r → §e${t.name}`);
       log("ADMIN", q.name, `gave ${key} crown to ${t.name}`);
       editCrown(q, key);
     }, (q) => editCrown(q, key)),
   });
-  if (c.title !== "admin") {
+  if (c.title !== "admin" && c.title !== "owner") {
     f.set(24, {
       icon: icon("minecraft:clock"),
       name: "§e§lReset Holder",

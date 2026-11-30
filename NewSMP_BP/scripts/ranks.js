@@ -1,0 +1,99 @@
+import { system, world } from "@minecraft/server";
+import { getSettings } from "./settings.js";
+import { log } from "./logs.js";
+
+// ======================================================================
+//  RANKS
+//  * The FIRST player who joins the world with the add-on becomes the
+//    server OWNER (saved in the world). The owner gets "OWNER" above their
+//    name and the Owner Crown (only the owner can keep it).
+//  * Every operator (OP) gets a red "ADMIN" above their name.
+//  * Admin can change the texts in /opr → Edit → Ranks & Owner.
+// ======================================================================
+export const rankDefaults = { ranksOn: true, rankOwner: "§6§l♛ OWNER", rankAdmin: "§c§lADMIN" };
+const rcfg = () => ({ ...rankDefaults, ...getSettings() });
+
+export function ownerInfo() {
+  try {
+    return JSON.parse(world.getDynamicProperty("smp:owner") ?? "null");
+  } catch {
+    return null;
+  }
+}
+export const isOwner = (p) => ownerInfo()?.id === p.id;
+export function isOp(p) {
+  try {
+    if (p.playerPermissionLevel >= 2) return true;
+  } catch {}
+  try {
+    if (p.commandPermissionLevel >= 1) return true;
+  } catch {}
+  return false;
+}
+/** owner, operators and players who opened /opr */
+export const isStaff = (p) => isOwner(p) || isOp(p) || p.hasTag("smp_admin");
+
+export function rankOf(p) {
+  if (isOwner(p)) return "owner";
+  if (isOp(p) || p.hasTag("smp_admin")) return "admin";
+  return "member";
+}
+export function rankLabel(p) {
+  const c = rcfg();
+  const r = rankOf(p);
+  return r === "owner" ? c.rankOwner : r === "admin" ? c.rankAdmin : "§7Member";
+}
+
+function setOwner(player) {
+  world.setDynamicProperty("smp:owner", JSON.stringify({ id: player.id, name: player.name, since: Date.now(), crown: false }));
+  try {
+    player.addTag("smp_admin");
+    player.addTag("smp_owner");
+  } catch {}
+  world.sendMessage(`§6§l♛ ${player.name}§r§6 is the owner of this server!`);
+  log("ADMIN", player.name, "became the server owner");
+}
+export function transferOwner(target) {
+  const old = ownerInfo();
+  for (const p of world.getAllPlayers()) if (p.id === old?.id) try { p.removeTag("smp_owner"); } catch {}
+  setOwner(target);
+}
+/** owner crown handed out once (crowns.js gives it) */
+export function ownerCrownGiven() {
+  const o = ownerInfo();
+  if (!o || o.crown) return;
+  o.crown = true;
+  world.setDynamicProperty("smp:owner", JSON.stringify(o));
+}
+
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (!initialSpawn) return;
+  system.runTimeout(() => {
+    if (!ownerInfo()) setOwner(player); // the very first player is the owner
+    else if (isOwner(player)) {
+      const o = ownerInfo();
+      if (o.name !== player.name) world.setDynamicProperty("smp:owner", JSON.stringify({ ...o, name: player.name }));
+    }
+    updateTag(player);
+  }, 20);
+});
+
+// name above the head: "OWNER" / "ADMIN" on a line above the player name
+const lastTag = new Map();
+function updateTag(p) {
+  const c = rcfg();
+  const r = rankOf(p);
+  const tag = !c.ranksOn || r === "member" ? p.name : `${r === "owner" ? c.rankOwner : c.rankAdmin}§r\n§f${p.name}`;
+  if (lastTag.get(p.id) === tag && p.nameTag === tag) return;
+  try {
+    p.nameTag = tag;
+    lastTag.set(p.id, tag);
+  } catch {}
+}
+system.runInterval(() => {
+  for (const p of world.getAllPlayers()) updateTag(p);
+}, 100);
+export function refreshTags() {
+  lastTag.clear();
+  for (const p of world.getAllPlayers()) updateTag(p);
+}

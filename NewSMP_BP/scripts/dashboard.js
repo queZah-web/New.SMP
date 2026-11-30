@@ -4,6 +4,7 @@ import { getMoney, topBalances } from "./economy.js";
 import { getIcon } from "./icons.js";
 import { ICON, ok } from "./utils.js";
 import { getSettings } from "./settings.js";
+import { rankLabel } from "./ranks.js";
 
 // ======================================================================
 //  DASHBOARD — a side panel on every player's screen (like DonutSMP).
@@ -30,6 +31,7 @@ export const PALETTES = {
 };
 export const LINES = {
   player: "Player name",
+  rank: "Rank",
   money: "Money",
   kills: "Kills",
   deaths: "Deaths",
@@ -47,7 +49,7 @@ export const dashDefaults = {
   dbLabel: "§7",
   dbValue: "auto",
   dbFooter: "§8/menu §7• §8/shop §7• §8/ah",
-  dbLines: { player: true, money: true, kills: true, deaths: true, kd: true, streak: false, mobs: false, playtime: true, online: true, coords: false },
+  dbLines: { player: true, rank: true, money: true, kills: true, deaths: true, kd: true, streak: false, mobs: false, playtime: true, online: true, coords: false },
   dbDeathMsgs: true,
 };
 const cfg = () => ({ ...dashDefaults, ...getSettings(), dbLines: { ...dashDefaults.dbLines, ...(getSettings().dbLines ?? {}) } });
@@ -136,7 +138,9 @@ function body(player, c) {
   const lab = c.dbLabel || "§7";
   const val = (auto) => (c.dbValue && c.dbValue !== "auto" ? c.dbValue : auto);
   const out = [];
-  if (L.player) out.push(`§8» §f${player.name}`, "");
+  if (L.player) out.push(`§8» §f${player.name}`);
+  if (L.rank) out.push(`${lab}Rank: ${rankLabel(player)}`);
+  if (L.player || L.rank) out.push("");
   if (L.money) out.push(`${lab}Money: ${val("§a")}$${compact(getMoney(player))}`);
   if (L.kills) out.push(`${lab}Kills: ${val("§c")}${r.k}`);
   if (L.deaths) out.push(`${lab}Deaths: ${val("§c")}${r.d}`);

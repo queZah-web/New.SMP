@@ -17,7 +17,7 @@ export const CROWN_ITEMS = {
  },
  "owner": {
   "id": "smp:crown_owner",
-  "name": "\u00a7b\u00a7l\u2726 Owner Crown",
+  "name": "\u00a76\u00a7l\u265b Owner Crown",
   "icon": "textures/smp/crowns/owner_icon"
  },
  "admin": {
