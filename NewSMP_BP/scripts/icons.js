@@ -5,11 +5,16 @@ import { VANILLA_ICONS } from "./icondata.js";
 import { BLOCK_ICONS } from "./icondata3d.js";
 
 export const UNKNOWN_ICON = "textures/blocks/barrier";
+// items whose texture name doesn't follow the usual pattern
+const EXTRA = {
+  tropical_fish_bucket: "textures/items/bucket_tropical", golden_horse_armor: "textures/items/gold_horse_armor",
+  golden_nautilus_armor: "textures/items/gold_horse_armor", banner: "textures/blocks/wool_colored_white",
+};
 
 export function getIcon(typeId) {
   if (typeId?.startsWith("smp:spawner_")) return `textures/smp/spawners/${typeId.slice(12)}`;
   if (!typeId || !typeId.startsWith("minecraft:")) return undefined;
   const n = typeId.slice(10);
   if (BLOCK_ICONS.has(n)) return `textures/smp/blocks/${n}`;
-  return VANILLA_ICONS[n];
+  return VANILLA_ICONS[n] ?? EXTRA[n];
 }

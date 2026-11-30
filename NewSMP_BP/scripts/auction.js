@@ -6,8 +6,9 @@ import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { ICON, fail, fmt, ok, prettyName, getContainer } from "./utils.js";
 import { log } from "./logs.js";
 import { shopItem, shopCategories } from "./shop.js";
-import { getSettings } from "./settings.js";
+import { getSettings, saveSettings } from "./settings.js";
 import { giveXp } from "./generators.js";
+import { enchPrice } from "./enchants.js";
 
 // ======================================================================
 //  AUCTION HOUSE  /ah
@@ -172,6 +173,13 @@ function fairValue(l) {
 }
 
 // ---------------------------------------------------------------- bots
+// one time: a fuller, busier market (old worlds had 90 bot listings saved)
+system.runTimeout(() => {
+  try {
+    const st = getSettings();
+    if (!st.ahV2) saveSettings({ ...st, ahBotListings: Math.max(st.ahBotListings ?? 0, 160), ahV2: true });
+  } catch {}
+}, 60);
 const FIRST = ["Steve", "Alex", "Ahmed", "Abood", "Hamoody", "Yousef", "Omar", "Ali", "Zaid", "Mohmd", "Saif", "Khalid",
   "Faisal", "Noor", "Sara", "Lulu", "Moza", "Dana", "Jack", "Leo", "Max", "Nova", "Ghost", "Shadow", "Blaze", "Frost",
   "Pixel", "Crafty", "Miner", "Builder", "Dragon", "Ninja", "Wolf", "Fox", "Kiro", "Zero", "Rex", "Sky", "Storm", "Toxic",
@@ -188,20 +196,101 @@ function botName() {
   if (r < 0.75) return `${b}${a}${num}`;
   return `${a}${b}${num}`;
 }
-const AMOUNTS = [1, 1, 2, 4, 8, 16, 16, 32, 32, 64, 64, 64];
+// ---- realistic market (like DonutSMP): what people really sell, in real amounts
+// how often each shop category shows up (eggs never: nobody sells spawn eggs)
+const CAT_WEIGHT = { ores: 6, food: 4, wood: 4, stone: 3, mobs: 4, farming: 3, redstone: 2, tools: 3, armor: 3, magic: 3,
+  nether: 2, ocean: 1, colors: 1, deco: 1, plants: 0.6, special: 2, eggs: 0 };
+// items players sell a lot on SMP servers
+const HOT = ["minecraft:diamond", "minecraft:iron_ingot", "minecraft:gold_ingot", "minecraft:netherite_ingot", "minecraft:netherite_scrap",
+  "minecraft:emerald", "minecraft:redstone", "minecraft:lapis_lazuli", "minecraft:coal", "minecraft:obsidian", "minecraft:ender_pearl",
+  "minecraft:blaze_rod", "minecraft:golden_apple", "minecraft:enchanted_golden_apple", "minecraft:totem_of_undying", "minecraft:elytra",
+  "minecraft:shulker_shell", "minecraft:experience_bottle", "minecraft:cooked_beef", "minecraft:golden_carrot", "minecraft:bread",
+  "minecraft:oak_log", "minecraft:spruce_log", "minecraft:cobblestone", "minecraft:stone", "minecraft:glass", "minecraft:sand",
+  "minecraft:gunpowder", "minecraft:bone", "minecraft:string", "minecraft:slime_ball", "minecraft:arrow", "minecraft:tnt",
+  "minecraft:sugar_cane", "minecraft:wheat", "minecraft:carrot", "minecraft:potato", "minecraft:pumpkin", "minecraft:melon_slice",
+  "minecraft:diamond_block", "minecraft:iron_block", "minecraft:gold_block", "minecraft:beacon", "minecraft:nether_star",
+  "minecraft:end_crystal", "minecraft:firework_rocket", "minecraft:shulker_box", "minecraft:anvil", "minecraft:bookshelf"];
+// enchanted gear people sell: [item, enchants]
+const GEAR = [
+  ["minecraft:diamond_sword", { sharpness: 5, unbreaking: 3, looting: 3, mending: 1 }], ["minecraft:diamond_sword", { sharpness: 4, unbreaking: 3 }],
+  ["minecraft:netherite_sword", { sharpness: 5, unbreaking: 3, fire_aspect: 2, mending: 1 }], ["minecraft:diamond_pickaxe", { efficiency: 5, unbreaking: 3, fortune: 3, mending: 1 }],
+  ["minecraft:diamond_pickaxe", { efficiency: 4, unbreaking: 2 }], ["minecraft:netherite_pickaxe", { efficiency: 5, unbreaking: 3, silk_touch: 1, mending: 1 }],
+  ["minecraft:diamond_axe", { efficiency: 5, unbreaking: 3 }], ["minecraft:diamond_shovel", { efficiency: 5, unbreaking: 3 }],
+  ["minecraft:diamond_helmet", { protection: 4, unbreaking: 3, respiration: 3 }], ["minecraft:diamond_chestplate", { protection: 4, unbreaking: 3, mending: 1 }],
+  ["minecraft:diamond_leggings", { protection: 4, unbreaking: 3 }], ["minecraft:diamond_boots", { protection: 4, feather_falling: 4, unbreaking: 3 }],
+  ["minecraft:netherite_chestplate", { protection: 4, unbreaking: 3, mending: 1 }], ["minecraft:iron_pickaxe", { efficiency: 3, unbreaking: 2 }],
+  ["minecraft:bow", { power: 5, unbreaking: 3, infinity: 1 }], ["minecraft:bow", { power: 4, punch: 1 }],
+  ["minecraft:trident", { loyalty: 3, impaling: 5, unbreaking: 3 }], ["minecraft:fishing_rod", { lure: 3, luck_of_the_sea: 3, unbreaking: 3 }],
+  ["minecraft:elytra", { unbreaking: 3, mending: 1 }],
+];
+const BOOKS = [["mending", 1], ["unbreaking", 3], ["sharpness", 5], ["protection", 4], ["efficiency", 5], ["fortune", 3], ["silk_touch", 1],
+  ["looting", 3], ["feather_falling", 4], ["power", 5], ["infinity", 1], ["sharpness", 4], ["protection", 3], ["respiration", 3], ["depth_strider", 3], ["fire_aspect", 2]];
+
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+function weightedCategory(cats) {
+  const total = cats.reduce((s, c) => s + (CAT_WEIGHT[c.id] ?? 1), 0);
+  let r = Math.random() * total;
+  for (const c of cats) if ((r -= CAT_WEIGHT[c.id] ?? 1) <= 0) return c;
+  return cats[0];
+}
+/** how many a real player would sell: full stacks sometimes, but mostly odd numbers */
+function realAmount(item) {
+  if (item.max <= 1) return 1;
+  const max = item.max;
+  // expensive things come in small amounts
+  if (item.buy >= 5000) return 1 + Math.floor(Math.random() * Math.min(max, 3));
+  if (item.buy >= 1000) return 1 + Math.floor(Math.random() * Math.min(max, 8));
+  const r = Math.random();
+  if (r < 0.2) return max; // a full stack
+  if (r < 0.28) return Math.max(1, Math.floor(max / 2));
+  if (max === 16) return 1 + Math.floor(Math.random() * 16);
+  if (r < 0.6) return 1 + Math.floor(Math.random() * 20); // a few
+  return 1 + Math.floor(Math.random() * (max - 1)); // anything
+}
+/** asking price: most people a bit under the shop, some greedy, a few want it gone */
+function askRatio() {
+  const r = Math.random();
+  if (r < 0.12) return BOT_SELL_MIN + Math.random() * 0.05; // cheap deal
+  if (r < 0.85) return 0.78 + Math.random() * 0.17;
+  return 0.95 + Math.random() * (BOT_SELL_MAX - 0.95); // greedy
+}
+const human = (p) => (p >= 100000 ? Math.round(p / 1000) * 1000 : p >= 10000 ? Math.round(p / 100) * 100 : p >= 1000 ? Math.round(p / 50) * 50 : p >= 100 ? Math.round(p / 5) * 5 : p);
 function randomBotListing() {
-  const cats = shopCategories().filter((c) => !c.hidden && !["spawners", "farms"].includes(c.id) && c.items.length);
+  const cats = shopCategories().filter((c) => !c.hidden && !["spawners", "farms", "enchants", "eggs"].includes(c.id) && c.items.length);
   if (!cats.length) return null;
-  if (Math.random() < 0.05) {
-    const xp = [100, 250, 500, 1000, 2000][Math.floor(Math.random() * 5)];
-    return { kind: "xp", xp, price: Math.round(xp * XP_PRICE * (1.2 + Math.random() * 0.8)) };
+  const r = Math.random();
+  if (r < 0.04) {
+    const xp = pick([100, 250, 500, 750, 1000, 1500, 2500]);
+    return { kind: "xp", xp, price: human(Math.round(xp * XP_PRICE * (1.2 + Math.random() * 0.8))) };
   }
-  const cat = cats[Math.floor(Math.random() * cats.length)];
-  const item = cat.items[Math.floor(Math.random() * cat.items.length)];
-  const n = item.max <= 1 ? 1 : Math.min(item.max, AMOUNTS[Math.floor(Math.random() * AMOUNTS.length)]);
-  const ratio = BOT_SELL_MIN + Math.random() * (BOT_SELL_MAX - BOT_SELL_MIN);
-  let price = Math.ceil(item.buy * n * ratio);
-  price = price > 1000 ? Math.ceil(price / 10) * 10 : price; // "human" round numbers
+  // enchanted books and enchanted gear
+  if (r < 0.14) {
+    let id, ench, value = 0;
+    if (Math.random() < 0.5) {
+      const [e, lv] = pick(BOOKS);
+      id = "minecraft:enchanted_book";
+      ench = [[e, lv]];
+      value = enchPrice(e, lv);
+    } else {
+      const [g, en] = pick(GEAR);
+      const it = shopItem(g);
+      if (!it) return null;
+      id = g;
+      ench = Object.entries(en);
+      value = it.buy + ench.reduce((s, [e, lv]) => s + enchPrice(e, lv), 0);
+    }
+    if (!value) return null;
+    return { kind: "item", item: { id, n: 1, ench }, price: Math.max(10, human(Math.ceil(value * askRatio()))) };
+  }
+  let item;
+  if (r < 0.5) item = shopItem(pick(HOT));
+  if (!item || item.disabled) {
+    const cat = weightedCategory(cats);
+    item = cat.items[Math.floor(Math.random() * cat.items.length)];
+  }
+  if (!item || /spawn_egg/.test(item.id)) return null;
+  const n = realAmount(item);
+  let price = human(Math.ceil(item.buy * n * askRatio()));
   price = Math.max(price, Math.ceil(item.buy * n * BOT_SELL_MIN)); // never below the floor
   return { kind: "item", item: { id: item.id, n }, price };
 }
@@ -226,10 +315,17 @@ system.runInterval(() => {
   }
   // bot sellers keep the market full
   const missing = c.botListings - lists().bots.length;
-  for (let i = 0; i < Math.min(missing, 1 + Math.floor(Math.random() * 4)); i++) {
+  // the market moves: other "players" buy some bot listings (cheap ones sell first)
+  for (const l of [...lists().bots]) {
+    const fair = fairValue(l);
+    const ratio = fair ? l.price / fair : 0.9;
+    if (Math.random() < (ratio < 0.8 ? 0.02 : ratio < 0.95 ? 0.008 : 0.003)) lists().bots = lists().bots.filter((x) => x.id !== l.id);
+  }
+  for (let i = 0, tries = 0; i < Math.min(c.botListings - lists().bots.length, 2 + Math.floor(Math.random() * 5)) && tries < 20; tries++) {
     const l = randomBotListing();
-    if (!l) break;
-    const hours = 2 + Math.random() * 22;
+    if (!l) continue;
+    i++;
+    const hours = 1 + Math.random() * 11;
     lists().bots.push({ ...l, id: newId(), seller: botName(), bot: true, t: now, end: now + hours * 3600000 });
   }
   // bot buyers
@@ -246,7 +342,7 @@ system.runInterval(() => {
     const fast = fair * (l.kind === "xp" ? 0.7 : BOT_BUY_FAST);
     if (l.price > maxPay) continue;
     // cheaper = bought sooner. ~3 minutes when cheap, a few hours near the max
-    let chance = l.price <= fast ? 0.1 : 0.1 - 0.097 * ((l.price - fast) / Math.max(1, maxPay - fast));
+    let chance = l.price <= fast ? 0.15 : 0.15 - 0.145 * ((l.price - fast) / Math.max(1, maxPay - fast));
     if (Math.random() < 0.03) chance *= 5; // sometimes a buyer is quick
     if (Math.random() >= chance) continue;
     const spent = budgets.spent[l.sellerId] ?? 0;

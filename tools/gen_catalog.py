@@ -95,6 +95,26 @@ BASE = {
     "chainmail_leggings": 350, "chainmail_boots": 200, "carved_pumpkin": 9, "ochre_froglight": 30,
     "verdant_froglight": 30, "pearlescent_froglight": 30, "bee_nest": 60, "sulfur_spike": 4, "firework_rocket": 6,
     "white_wool": 10,
+    # more items (no crafting recipe that prices them)
+    "bed": 35, "decorated_pot": 20, "wet_sponge": 300, "goat_horn": 300, "lodestone_compass": 3000, "dragon_head": 20000,
+    **{f"{c}_harness": 60 for c in COLORS},
+    "leather_horse_armor": 50, "copper_horse_armor": 40, "iron_horse_armor": 120, "golden_horse_armor": 200,
+    "diamond_horse_armor": 1500, "netherite_horse_armor": 4000,
+    "copper_nautilus_armor": 40, "iron_nautilus_armor": 120, "golden_nautilus_armor": 200, "diamond_nautilus_armor": 1500,
+    "netherite_nautilus_armor": 4000,
+    "cod_bucket": 120, "salmon_bucket": 130, "pufferfish_bucket": 150, "tropical_fish_bucket": 200, "axolotl_bucket": 500,
+    "tadpole_bucket": 150,
+    **{f"music_disc_{d}": 800 for d in ["11", "13", "blocks", "cat", "chirp", "far", "mall", "mellohi", "stal", "strad", "wait",
+                                        "ward", "bounce", "creator_music_box", "lava_chicken", "tears"]},
+    **{f"music_disc_{d}": 2000 for d in ["5", "pigstep", "otherside", "relic", "creator", "precipice"]},
+    **{f"{n}_pottery_sherd": 150 for n in ["angler", "archer", "arms_up", "blade", "brewer", "burn", "danger", "explorer", "flow",
+                                           "friend", "guster", "heart", "heartbreak", "howl", "miner", "mourner", "plenty", "prize",
+                                           "scrape", "sheaf", "shelter", "skull", "snort"]},
+    **{f"{n}_banner_pattern": 60 for n in ["bordure_indented", "creeper", "field_masoned", "flow", "flower", "globe", "guster",
+                                           "mojang", "piglin", "skull"]},
+    **{f"{n}_armor_trim_smithing_template": 1500 for n in ["bolt", "coast", "dune", "flow", "host", "raiser", "rib", "sentry",
+                                                           "shaper", "snout", "tide", "vex", "wayfinder", "wild"]},
+    **{f"{n}_armor_trim_smithing_template": 4000 for n in ["silence", "eye", "ward", "spire"]},
 }
 
 # Harder economy: the owner's other SMP add-on prices (tools/ref_prices.json, id -> [buy, sell])
@@ -110,19 +130,19 @@ EXCLUDE = re.compile(
     r"^ice_bomb|^medicine|^bleach|^lab_table|^material_reducer|^underwater_t|^camera|^chalkboard|^board|"
     r"^portfolio|^border_block|^allow$|^deny$|^info_update|^reserved|^unknown|^client_request|^structure_|"
     r"^jigsaw|command_block|^light_block|^barrier$|^moving_block|^piston_arm|^frame$|^fire$|^soul_fire|"
-    r"^end_gateway|^end_portal|^portal$|^water$|^lava$|^flowing_|^bubble_column|^lit_|^powered_|^unpowered_|"
-    r"_wall_sign$|_hanging_sign$|^wall_|_wall_banner|inverted|^netherreactor|^glowingobsidian|^stonecutter$|"
-    r"^invisible_bedrock|^bedrock$|^debug_stick|^agent|^npc|^lodestone_compass|^filled_map|banner_pattern|"
+    r"^end_gateway|^end_portal|^portal$|^water$|^lava$|^flowing_|^bubble_column|^lit_(?!pumpkin)|^powered_|^unpowered_|"
+    r"_wall_sign$|^wall_|_wall_banner|inverted|^netherreactor|^glowingobsidian|^stonecutter$|"
+    r"^invisible_bedrock|^bedrock$|^debug_stick|^agent|^npc|^filled_map|"
     r"^tripwire$|^redstone_wire|^double_|_standing_sign|^trial_spawner|^mob_spawner|^vault$|^spawner|"
-    r"^reinforced_deepslate|^budding_amethyst|^petrified|^frosted_ice|^infested|^suspicious|pottery_sherd|"
-    r"armor_trim_smithing_template|^music_disc|^disc_fragment|golem_statue|^dragon_egg|trial_key|"
+    r"^reinforced_deepslate|^budding_amethyst|^petrified|^frosted_ice|^infested|^suspicious|"
+    r"^disc_fragment|golem_statue|^dragon_egg|trial_key|"
     r"^ominous|^potion$|^splash_potion$|^lingering_potion$|^enchanted_book$|^firework_star$|^player_head$|"
-    r"^frog_spawn$|^banner$|^goat_horn$|^written_book$|^farmland$|^grass_path$|^dried_ghast$|_bundle$|"
-    r"_harness$|_cushion$|^bundle$|^tadpole_bucket|_fish_bucket$|^cod_bucket|^salmon_bucket|^pufferfish_bucket|"
-    r"^axolotl_bucket|^sulfur_cube_bucket|^bed$|^chipped_anvil|^damaged_anvil|^ice_ball|^ice_crystal|"
-    r"^icicle|^shelf_mushroom|^potent_sulfur|^wet_sponge|^copper_horse_armor|horse_armor$|nautilus_armor$|"
-    r"^dragon_head|^creaking_heart|^end_crystal$|^suspicious_stew|^decorated_pot|^recovery_compass|^mace$|"
-    r"^dragon_breath|^copper_nautilus|^straw_bed|^stonecutter_block$|^red_shrub|^normal_stone|^netherbrick$"
+    r"^frog_spawn$|^written_book$|^farmland$|^grass_path$|^dried_ghast$|_bundle$|"
+    r"_cushion$|^bundle$|"
+    r"^sulfur_cube_bucket|^chipped_anvil|^damaged_anvil|^ice_ball|^ice_crystal|"
+    r"^icicle|^shelf_mushroom|^potent_sulfur|"
+    r"^creaking_heart|^suspicious_stew|"
+    r"^straw_bed|^stonecutter_block$|^red_shrub|^normal_stone|^netherbrick$"
 )
 # copper oxidation/waxed variants: keep only the plain (unwaxed, unoxidised) versions
 COPPER_VARIANT = re.compile(r"^(waxed_)|^(exposed|weathered|oxidized)_")
@@ -342,6 +362,10 @@ for _c, _lst in ARRANGED.items():
 
 def category(n):
     if n in ARRANGED_CAT: return ARRANGED_CAT[n]
+    if re.search(r"^music_disc_|_pottery_sherd$|_banner_pattern$|_armor_trim_smithing_template$|_horse_armor$|"
+                 r"_nautilus_armor$|_harness$|^goat_horn$|^dragon_head$|^lodestone_compass$", n):
+        return "collect"
+    if re.search(r"^(cod|salmon|pufferfish|tropical_fish|axolotl|tadpole)_bucket$|^wet_sponge$", n): return "ocean"
     if n.endswith("_sapling") or n.endswith("_leaves"): return "plants"
     col = next((c for c in COLORS if n.startswith(c + "_")), None)
     if re.search(r"_(ore)$|^raw_|_ingot$|_nugget$|^(coal|charcoal|diamond|emerald|lapis_lazuli|redstone|quartz|"
@@ -414,6 +438,7 @@ CATS = [  # id, group, name, icon id
     ("ocean", "resources", "§3Ocean & Ice", "prismarine"),
     ("farming", "resources", "§2Farming", "wheat"),
     ("plants", "resources", "§aFlowers & Plants", "poppy"),
+    ("collect", "resources", "§6Discs & Collectibles", "music_disc_cat"),
     ("food", "items", "§eFood", "cooked_beef"),
     ("mobs", "items", "§4Mob Drops", "bone"),
     ("redstone", "items", "§cRedstone", "redstone"),
@@ -481,6 +506,17 @@ VILLAGER_SELLS = [
     ("white_glazed_terracotta", 1, 1), ("leather_helmet", 1, 5), ("leather_boots", 1, 4), ("leather_leggings", 1, 3),
     ("leather_chestplate", 1, 7), ("suspicious_stew", 1, 1), ("map", 1, 7), ("lead", 1, 1),
 ]
+
+# oxidized copper (exposed / weathered / oxidized, not waxed): a bit more than the fresh copper
+known_ids = set(all_ids)
+for _n in sorted(known_ids):
+    _m = re.match(r"^(exposed|weathered|oxidized)_(.+)$", _n)
+    if not _m: continue
+    _base = _m.group(2)
+    if _base == "copper": _base = "copper_block"
+    if _base in cost and cost[_base] > 0:
+        cost[_n] = cost[_base] * {"exposed": 1.1, "weathered": 1.2, "oxidized": 1.3}[_m.group(1)]
+COPPER_VARIANT = re.compile(r"^waxed_")
 
 items = defaultdict(list)
 seen = set()
@@ -647,3 +683,7 @@ total = sum(len(c["items"]) for c in out)
 unpriced = [n for n in sorted(known) if n not in cost and not EXCLUDE.search(n) and not COPPER_VARIANT.search(n)]
 print("UNPRICED:", " ".join(unpriced))
 print("items:", total, {c["id"]: len(c["items"]) for c in out})
+
+if os.environ.get("CATALOG_DEBUG"):
+    json.dump({"excluded": sorted(n for n in known if EXCLUDE.search(n)), "copper": sorted(n for n in known if COPPER_VARIANT.search(n)),
+               "unpriced": unpriced}, open(os.environ["CATALOG_DEBUG"], "w"), indent=0)

@@ -15,7 +15,6 @@ import { log } from "./logs.js";
 //   * every full week of streak gives +10% money (up to +50%)
 //  KITS (/kit) — free item kits with a waiting time
 //   * Starter (once), Daily, Miner, Farmer, Warrior
-//   * kit items carry the lore "Kit item" → they can't be sold (no free money)
 //  Admin: /opr → Edit → Daily Reward & Kits
 // ======================================================================
 export const rwDefaults = {
@@ -175,10 +174,7 @@ function makeItem([id, n, ench]) {
       } catch {}
     }
   }
-  try {
-    it.setLore(["§8Kit item"]);
-  } catch {}
-  return it;
+  return it; // normal items: they can be sold like anything else
 }
 
 function kitState(p, k) {
@@ -195,7 +191,7 @@ export function openKits(player) {
   const f = new ChestForm("§b§l⚔ Kits ⚔");
   for (let i = 0; i < 9; i++) f.set(i, { icon: "textures/smp/pane_cyan", name: "" });
   for (let i = 45; i < 54; i++) f.set(i, { icon: "textures/smp/pane_cyan", name: "" });
-  f.set(4, { icon: getIcon("minecraft:chest"), name: "§b§lFree Kits", lore: ["Click a kit to see what's", "inside and to claim it.", "", "§8Kit items can't be sold"] });
+  f.set(4, { icon: getIcon("minecraft:chest"), name: "§b§lFree Kits", lore: ["Click a kit to see what's", "inside and to claim it."] });
   const kits = KITS.filter((k) => !c.kitOff.includes(k.key));
   const start = 22 - Math.floor(kits.length / 2);
   kits.forEach((k, i) => {

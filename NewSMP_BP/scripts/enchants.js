@@ -23,33 +23,33 @@ import { log } from "./logs.js";
 // [id, name, base price for level I]
 export const ENCH_GROUPS = [
   { id: "armor", name: "§b§lArmor", icon: "minecraft:diamond_chestplate", list: [
-    ["protection", "Protection", 3450], ["fire_protection", "Fire Protection", 1850], ["blast_protection", "Blast Protection", 2050],
-    ["projectile_protection", "Projectile Protection", 1850], ["thorns", "Thorns", 3450], ["respiration", "Respiration", 2750],
-    ["aqua_affinity", "Aqua Affinity", 2750], ["feather_falling", "Feather Falling", 2050], ["depth_strider", "Depth Strider", 3450],
-    ["frost_walker", "Frost Walker", 5750], ["soul_speed", "Soul Speed", 6900], ["swift_sneak", "Swift Sneak", 9200],
+    ["protection", "Protection", 2500], ["fire_protection", "Fire Protection", 1100], ["blast_protection", "Blast Protection", 1250],
+    ["projectile_protection", "Projectile Protection", 1100], ["thorns", "Thorns", 2300], ["respiration", "Respiration", 1750],
+    ["aqua_affinity", "Aqua Affinity", 4000], ["feather_falling", "Feather Falling", 1250], ["depth_strider", "Depth Strider", 1900],
+    ["frost_walker", "Frost Walker", 2850], ["soul_speed", "Soul Speed", 2300], ["swift_sneak", "Swift Sneak", 2900],
   ] },
   { id: "melee", name: "§c§lSwords & Weapons", icon: "minecraft:diamond_sword", list: [
-    ["sharpness", "Sharpness", 3450], ["smite", "Smite", 2050], ["bane_of_arthropods", "Bane of Arthropods", 1600],
-    ["knockback", "Knockback", 1850], ["fire_aspect", "Fire Aspect", 4600], ["looting", "Looting", 6900],
-    ["density", "Density", 3450], ["breach", "Breach", 5750], ["wind_burst", "Wind Burst", 9200], ["lunge", "Lunge", 4600],
+    ["sharpness", "Sharpness", 1950], ["smite", "Smite", 1050], ["bane_of_arthropods", "Bane of Arthropods", 700],
+    ["knockback", "Knockback", 1750], ["fire_aspect", "Fire Aspect", 3550], ["looting", "Looting", 3850],
+    ["density", "Density", 1350], ["breach", "Breach", 2250], ["wind_burst", "Wind Burst", 3850], ["lunge", "Lunge", 1900],
   ] },
   { id: "tools", name: "§e§lTools", icon: "minecraft:diamond_pickaxe", list: [
-    ["efficiency", "Efficiency", 2750], ["fortune", "Fortune", 8050], ["silk_touch", "Silk Touch", 13800],
+    ["efficiency", "Efficiency", 1800], ["fortune", "Fortune", 4250], ["silk_touch", "Silk Touch", 15000],
   ] },
   { id: "bow", name: "§6§lBow", icon: "minecraft:bow", list: [
-    ["power", "Power", 3450], ["punch", "Punch", 2300], ["flame", "Flame", 5750], ["infinity", "Infinity", 18400],
+    ["power", "Power", 1800], ["punch", "Punch", 2100], ["flame", "Flame", 10000], ["infinity", "Infinity", 15000],
   ] },
   { id: "crossbow", name: "§6§lCrossbow", icon: "minecraft:crossbow", list: [
-    ["multishot", "Multishot", 6900], ["piercing", "Piercing", 2300], ["quick_charge", "Quick Charge", 2750],
+    ["multishot", "Multishot", 10000], ["piercing", "Piercing", 1250], ["quick_charge", "Quick Charge", 1900],
   ] },
   { id: "trident", name: "§3§lTrident", icon: "minecraft:trident", list: [
-    ["impaling", "Impaling", 2750], ["riptide", "Riptide", 5750], ["loyalty", "Loyalty", 3450], ["channeling", "Channeling", 11500],
+    ["impaling", "Impaling", 1350], ["riptide", "Riptide", 2300], ["loyalty", "Loyalty", 1900], ["channeling", "Channeling", 15000],
   ] },
   { id: "fishing", name: "§9§lFishing Rod", icon: "minecraft:fishing_rod", list: [
-    ["luck_of_the_sea", "Luck of the Sea", 4600], ["lure", "Lure", 3450],
+    ["luck_of_the_sea", "Luck of the Sea", 2300], ["lure", "Lure", 1900],
   ] },
   { id: "general", name: "§d§lAll Items", icon: "minecraft:experience_bottle", list: [
-    ["unbreaking", "Unbreaking", 3450], ["mending", "Mending", 57500], ["binding", "Curse of Binding", 450], ["vanishing", "Curse of Vanishing", 450],
+    ["unbreaking", "Unbreaking", 2900], ["mending", "Mending", 20000], ["binding", "Curse of Binding", 500], ["vanishing", "Curse of Vanishing", 500],
   ] },
 ];
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
