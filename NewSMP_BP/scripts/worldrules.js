@@ -18,7 +18,7 @@ export const wrDefaults = {
   clOn: false, clMinutes: 10, clArrows: true, clXp: false, clWarn: true,
   mlOn: true, mlRadius: 50, mlPerType: 50, mlTotal: 0,
   javaRegen: true,
-  noCanePiston: true,
+  noCanePiston: false,
 };
 export const wcfg = () => ({ ...wrDefaults, ...getSettings() });
 

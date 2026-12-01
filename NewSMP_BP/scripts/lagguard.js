@@ -24,7 +24,7 @@ import { log } from "./logs.js";
 //  Cheap: pistons are only counted (one map entry), entities are scanned
 //  once every 10 s.
 // ======================================================================
-export const lagDefaults = { lgOn: true, lgPistons: 150, lgTnt: 40, lgFalling: 60, noCanePiston: true };
+export const lagDefaults = { lgOn: true, lgPistons: 150, lgTnt: 40, lgFalling: 60, noCanePiston: false };
 const cfg = () => ({ ...lagDefaults, ...getSettings() });
 const icon = (id) => getIcon(id) ?? UNKNOWN_ICON;
 const chunkKey = (dim, x, z) => `${dim}|${Math.floor(x / 16)}|${Math.floor(z / 16)}`;
