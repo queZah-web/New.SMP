@@ -1,3 +1,4 @@
+import { openLagGuard, serverTps } from "./lagguard.js";
 import { openPunish } from "./punish.js";
 import { ItemStack, world, EquipmentSlot } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
@@ -84,13 +85,13 @@ export function openAdmin(player) {
     onClick: (p) => openEdit(p),
   });
   const b = borderInfo();
-  f.set(32, {
+  f.set(31, {
     icon: "textures/smp/ranks/legend",
     name: "§6§l👑 Player Ranks",
     lore: ["§7Give or remove a rank:", ...RANKS.map((r) => `${r.glyph} ${r.text} §r§8(-${r.pct}%)`), "", "§eClick to choose a player"],
     onClick: (p) => pickOnline(p, "§8§lGive a rank to...", (a, t) => openGiveRank(a, t), openAdmin),
   });
-  f.set(30, {
+  f.set(29, {
     icon: icon("minecraft:barrier") ,
     name: "§c§lWorld Border",
     lore: [b.on ? `§aON§7: ${fmt(b.radius).replace("$", "")}§7 blocks each side` : "§cOFF", "", "§eClick to set up"],
@@ -113,6 +114,12 @@ export function openAdmin(player) {
     name: "§4§l⚖ Punishments",
     lore: ["§7Ban, mute, kick, warn,", "§7freeze, reset money / stats /", "§7inventory / ender chest...", "", "§eClick to open"],
     onClick: (p) => openPunish(p, openAdmin),
+  });
+  f.set(33, {
+    icon: icon("minecraft:redstone"),
+    name: `§c§l⚙ Lag Guard §r§7(TPS ${serverTps()})`,
+    lore: ["§7Server speed, the busiest", "§7chunks, stops lag machines,", "§7no piston sugar cane", "", "§eClick to open"],
+    onClick: (p) => openLagGuard(p, openAdmin),
   });
   f.set(49, close());
   f.border().show(player);
@@ -1156,6 +1163,7 @@ function editWorldRules(admin) {
       },
     });
   }
+  toggle(22, "noCanePiston", icon("minecraft:sugar_cane"), "No Piston Sugar Cane", ["Sugar cane broken by a piston", "(itself, a pushed block, slime,", "honey, sticky piston) drops", "nothing: cane farms give nothing.", "§aBreaking by hand works normally."]);
   toggle(20, "mlOn", icon("minecraft:wheat"), "Animal Limit", ["When animals breed and there", "are too many around, the baby", "dies and drops its meat."]);
   f.set(21, {
     icon: icon("minecraft:lead"),
