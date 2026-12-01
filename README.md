@@ -303,6 +303,7 @@
 
 ## ⚡ أقل لاق
 - **ما فيه فتات (Particles) لما تكسر أو تحفر البلوكات** (حجر، تراب، حصى، ديب سليت… كل البلوكات): `NewSMP_RP/particles/block_destruct.json` و `breaking_item_terrain.json`. لو تبيه يرجع احذف الملفين.
+- **Full Grass**: جوانب بلوك العشب كلها عشب (بلون البايوم)، ونفس الشي للـ Path و Mycelium و Podzol، والعشب المثلج جوانبه ثلج كامل: `NewSMP_RP/blocks.json` و `textures/terrain_texture.json` و `textures/blocks/grass_side_snowed.png`.
 
 ## منع الباندل (Bundle)
 - مفعّل تلقائياً (تقدر تطفيه من `/opr` ← Edit ← Server Settings).

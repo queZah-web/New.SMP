@@ -84,5 +84,58 @@
  },
  "smp:farm_sugarcane": {
   "sound": "stone"
+ },
+ "grass": {
+  "carried_textures": {
+   "down": "grass_carried_top",
+   "side": "grass_carried_top",
+   "up": "grass_carried_top"
+  },
+  "isotropic": {
+   "down": true,
+   "up": true
+  },
+  "sound": "grass",
+  "textures": {
+   "down": "grass_side",
+   "side": "grass_side",
+   "up": "grass_top"
+  }
+ },
+ "grass_path": {
+  "isotropic": {
+   "down": true,
+   "up": true
+  },
+  "sound": "grass",
+  "textures": {
+   "down": "grass_path_top",
+   "side": "grass_path_top",
+   "up": "grass_path_top"
+  }
+ },
+ "mycelium": {
+  "isotropic": {
+   "down": true,
+   "up": true
+  },
+  "sound": "grass",
+  "textures": {
+   "down": "mycelium_top",
+   "side": "mycelium_top",
+   "up": "mycelium_top"
+  }
+ },
+ "podzol": {
+  "isotropic": {
+   "down": true,
+   "up": true
+  },
+  "sound": "gravel",
+  "textures": {
+   "down": "dirt_podzol_top",
+   "side": "dirt_podzol_top",
+   "up": "dirt_podzol_top"
+  }
  }
 }
