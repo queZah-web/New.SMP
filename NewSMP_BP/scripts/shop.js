@@ -3,6 +3,7 @@ import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced, setPriceInfo, rowCols } from "./chestui.js";
 import { CATALOG } from "./catalog.js";
 import { ITEM_ORDER } from "./shoporder.js";
+import { recordSale } from "./valuables.js";
 import { LAYOUT, PVP_ITEMS, GROUPS, bucket, rankIn } from "./shoplayout.js";
 import { OVERRIDES, DISABLED } from "./prices.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
@@ -466,6 +467,7 @@ function sell(player, item, n) {
   const removed = removeItem(player, item.id, n);
   const each = sellPriceFor(player, item);
   addMoney(player, removed * each);
+  recordSale(player, item.id, removed, removed * each, "shop");
   ok(player, `Sold §e${removed}x ${item.name}§r for ${fmt(removed * each)}`);
   log("SELL", player.name, `sold ${removed}x ${item.name} for $${removed * each}`);
 }
@@ -575,6 +577,7 @@ export function sellSlot(player, slot) {
   const earned = it.amount * sellPriceFor(player, def);
   c.setItem(slot, undefined);
   addMoney(player, earned);
+  recordSale(player, def.id, it.amount, earned, "sell");
   ok(player, `Sold §e${it.amount}x ${def.name}§r for ${fmt(earned)}`);
   log("SELL", player.name, `sold ${it.amount}x ${def.name} for $${earned}`);
 }
@@ -587,6 +590,7 @@ export function sellAll(player) {
     const removed = removeItem(player, def.id, countItem(player, def.id));
     earned += removed * sellPriceFor(player, def);
     items += removed;
+    recordSale(player, def.id, removed, removed * sellPriceFor(player, def), "sell all");
   }
   addMoney(player, earned);
   ok(player, `Sold §e${items}§r items for ${fmt(earned)}`);

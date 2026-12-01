@@ -1,5 +1,5 @@
 import { system, world } from "@minecraft/server";
-import { getSettings } from "./settings.js";
+import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
 import { getMoney } from "./economy.js";
 import { clanTagFor } from "./clans.js";
@@ -12,7 +12,17 @@ import { clanTagFor } from "./clans.js";
 //  * Every operator (OP) gets a red "ADMIN" above their name.
 //  * Admin can change the texts in /opr → Edit → Ranks & Owner.
 // ======================================================================
-export const rankDefaults = { ranksOn: true, rankOwner: "§6§l♛ OWNER", rankAdmin: "§c§lADMIN", moneyTag: true };
+export const rankDefaults = { ranksOn: true, rankOwner: "§5§l♛ §dOWNER", rankAdmin: "§c§lADMIN", moneyTag: true };
+// one time: the old gold OWNER becomes purple (only if the admin never changed it)
+system.runTimeout(() => {
+  try {
+    const st = getSettings();
+    if (st.rankOwner === "§6§l♛ OWNER") {
+      saveSettings({ ...st, rankOwner: rankDefaults.rankOwner });
+      refreshTags();
+    }
+  } catch {}
+}, 40);
 /** "$83.7k", "$19.2m", "$950" (cut, never rounded up) */
 function moneyLine(n) {
   n = Math.max(0, Math.floor(Number(n) || 0));

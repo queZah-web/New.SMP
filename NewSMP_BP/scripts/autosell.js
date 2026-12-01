@@ -7,6 +7,7 @@ import { ICON, fail, fmt, fmtSell, getContainer, ok, isPlainItem } from "./utils
 import { log } from "./logs.js";
 import { setting } from "./settings.js";
 import { inEvent } from "./events.js";
+import { recordSale } from "./valuables.js";
 
 const shown = new Map(); // playerId -> { n, m, t } total shown in the action bar
 const SHOW_MS = 3000; // the action bar text stays about 3 s
@@ -90,6 +91,7 @@ system.runInterval(() => {
       c.setItem(i, undefined);
       earned += it.amount * each;
       count += it.amount;
+      recordSale(player, it.typeId, it.amount, it.amount * each, "auto sell");
     }
     if (earned > 0) {
       addMoney(player, earned);

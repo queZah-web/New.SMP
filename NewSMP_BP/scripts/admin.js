@@ -20,6 +20,7 @@ import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRu
 import { xcfg, nvName } from "./extras.js";
 import { wcfg, clearLagNow, resetClearLagTimer } from "./worldrules.js";
 import { openEnchantAdmin } from "./enchants.js";
+import { openValuables } from "./valuables.js";
 import { GROUP_NAME } from "./shoplayout.js";
 import { openRewardsAdmin } from "./rewards.js";
 import { openToolsAdmin } from "./tools.js";
@@ -762,6 +763,12 @@ function openLogs(admin, page, filter) {
     name: `§ePlayer: §f${filter.name ?? "everyone"}`,
     lore: ["§eClick to choose a player"],
     onClick: (p) => pickLogPlayer(p, filter),
+  });
+  f.set(48, {
+    icon: icon("minecraft:diamond"),
+    name: "§b§l💎 Valuable Sales",
+    lore: ["Who sold diamonds, netherite", "and other expensive items", "(cheap items are not counted)", "", "§eClick to see"],
+    onClick: (p) => openValuables(p, (q) => openLogs(q, page, filter)),
   });
   f.set(52, {
     icon: icon("minecraft:lava_bucket"),
