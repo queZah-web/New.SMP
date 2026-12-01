@@ -103,6 +103,19 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   }, 20);
 });
 
+// the rank in chat: the add-on "Zyther SMP Chat" (other pack, needs the Beta APIs
+// experiment) reads this tag and writes "OWNER name: message" in the chat
+const CHAT = "smpchat:";
+function chatTag(p, prefix) {
+  const want = CHAT + encodeURIComponent(prefix);
+  try {
+    const tags = p.getTags().filter((t) => t.startsWith(CHAT));
+    if (tags.length === 1 && tags[0] === want) return;
+    for (const t of tags) p.removeTag(t);
+    p.addTag(want);
+  } catch {}
+}
+
 // name above the head: "OWNER" / "ADMIN" on a line above the player name
 const lastTag = new Map();
 function updateTag(p) {
@@ -111,6 +124,7 @@ function updateTag(p) {
   const name = clanTagFor(p) + "§f" + p.name; // [TAG] of the clan before the name
   let tag = !c.ranksOn || r === "member" ? name : `${r === "owner" ? c.rankOwner : c.rankAdmin}§r\n${name}`;
   if (c.moneyTag) tag += "\n" + moneyLine(getMoney(p)); // the player's money under the name
+  chatTag(p, (!c.ranksOn || r === "member" ? "" : (r === "owner" ? c.rankOwner : c.rankAdmin) + " ") + clanTagFor(p));
   if (lastTag.get(p.id) === tag && p.nameTag === tag) return;
   try {
     p.nameTag = tag;

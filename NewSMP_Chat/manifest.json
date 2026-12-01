@@ -1,0 +1,20 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "§5『Zyther SMP²』 §7- Chat Ranks",
+    "description": "Ranks in chat (OWNER / ADMIN). Needs the Beta APIs experiment.",
+    "uuid": "1e35f831-5364-45c1-9f6f-7c72785eb4d9",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 26, 60]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "7d3f4ed0-b03a-4498-ad74-0a2be1b506d2",
+      "entry": "scripts/chat.js",
+      "version": [1, 0, 0]
+    }
+  ],
+  "dependencies": [{ "module_name": "@minecraft/server", "version": "2.12.0-beta" }]
+}
