@@ -1,3 +1,4 @@
+import { openPunish } from "./punish.js";
 import { ItemStack, world, EquipmentSlot } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, PAGE_SLOTS, showForced, itemName, GLASS } from "./chestui.js";
@@ -95,17 +96,23 @@ export function openAdmin(player) {
     lore: [b.on ? `§aON§7: ${fmt(b.radius).replace("$", "")}§7 blocks each side` : "§cOFF", "", "§eClick to set up"],
     onClick: (p) => openBorder(p),
   });
-  f.set(39, {
+  f.set(38, {
     icon: icon("minecraft:beacon"),
     name: "§d§l✦ Spawn",
     lore: [`§7Spawn: ${spawnText()}`, "", "§7Set it where you stand,", "§7go there, wait time,", "§7new players at spawn", "", "§eClick to open"],
     onClick: (p) => openSpawnAdmin(p, openAdmin),
   });
-  f.set(41, {
+  f.set(42, {
     icon: "textures/items/diamond_sword",
     name: "§c§l⚔ Events",
     lore: [`Death Fight: §f${eventState().phase}`, "", "§eClick to open"],
     onClick: (p) => openEvents(p),
+  });
+  f.set(40, {
+    icon: icon("minecraft:iron_sword"),
+    name: "§4§l⚖ Punishments",
+    lore: ["§7Ban, mute, kick, warn,", "§7freeze, reset money / stats /", "§7inventory / ender chest...", "", "§eClick to open"],
+    onClick: (p) => openPunish(p, openAdmin),
   });
   f.set(49, close());
   f.border().show(player);

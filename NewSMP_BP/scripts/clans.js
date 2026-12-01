@@ -1,3 +1,4 @@
+import { isMuted } from "./punish.js";
 import { afterCountdown } from "./tpwait.js";
 import { discounted, priceFor } from "./playerranks.js";
 import { system, world, Player } from "@minecraft/server";
@@ -557,6 +558,7 @@ function topClans(player, back) {
 
 // ---------------------------------------------------------------- chat + friendly fire
 export function clanChat(player, msg) {
+  if (isMuted(player)) return fail(player, "§6You are muted.");
   const c = clanOf(player);
   if (!c) return fail(player, "You are not in a clan. §e/clan");
   const text = String(msg).replace(/§./g, "").trim().slice(0, 200);

@@ -40,6 +40,7 @@ import { openSettings, setSettingsLinks } from "./prefs.js";
 import { RANKS, openRanks, setRank, rankById } from "./playerranks.js";
 import { freeOn } from "./tools.js";
 import "./regen.js";
+import "./punish.js";
 import { crownOff, toggleCrown } from "./crowns.js";
 
 const UI_HINT = "§7Close the chat to open the menu.";

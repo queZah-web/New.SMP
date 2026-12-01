@@ -6,6 +6,7 @@ import { system, world } from "@minecraft/server";
 //  The main add-on puts everything on the player as a tag
 //  "smpchat:<{p: badges + clan, n: colour of the name}>" (ranks.js), so the
 //  texts from /opr → Ranks & Owner and the server ranks (/ranks) show here.
+//  Muted players (tag smpmute:...) can't send anything.
 //  Changing chat needs the "Beta APIs" experiment; without it only this
 //  pack stops, the main add-on keeps working.
 // ======================================================================
@@ -28,8 +29,38 @@ function styleOf(p) {
   return { prefix: "", name: "§7" };
 }
 
+// muted players (main add-on, /opr → Punishments) carry a tag "smpmute:<end time | -1>"
+function muteEnd(p) {
+  try {
+    const t = p.getTags().find((x) => x.startsWith("smpmute:"));
+    if (!t) return 0;
+    const until = Number(t.slice(8));
+    return until === -1 || until > Date.now() ? until : 0;
+  } catch {
+    return 0;
+  }
+}
+function left(until) {
+  if (until === -1) return "forever";
+  const s = Math.max(1, Math.round((until - Date.now()) / 1000));
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.ceil((s % 3600) / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
+}
+
 world.beforeEvents.chatSend.subscribe((ev) => {
   const p = ev.sender;
+  // muted: nothing goes out, whatever they write (any language, any text)
+  const mute = muteEnd(p);
+  if (mute) {
+    ev.cancel = true;
+    system.run(() => {
+      try {
+        p.sendMessage(`§6§l🔇 You are muted §r§7(${left(mute)} left). Your message was not sent.`);
+        p.playSound("note.bass");
+      } catch {}
+    });
+    return;
+  }
   const st = styleOf(p);
   const staff = p.hasTag("smp_admin") || p.hasTag("smp_owner");
   let msg = ev.message;

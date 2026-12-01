@@ -87,6 +87,11 @@ function rec(player) {
   return r;
 }
 export const playerStats = (player) => rec(player);
+/** punishment: kills, deaths, mob kills, streak and playtime back to 0 */
+export function resetStats(player) {
+  stats()[player.id] = { n: player.name, k: 0, d: 0, m: 0, p: 0, s: 0 };
+  statsDirty = true;
+}
 export const allStats = () => stats();
 
 // ---------------------------------------------------------------- formatting
