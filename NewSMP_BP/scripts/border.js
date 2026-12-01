@@ -9,11 +9,11 @@ import { getSettings, saveSettings } from "./settings.js";
 //    is put back 2 blocks inside the edge.
 //  * Ender pearls flying past the edge are removed.
 //  * Blocks can't be broken or placed outside.
-//  * Particles show the wall when a player is close to it.
+//  * A see-through striped wall (like Minecraft Java) shows when a player is close.
 //  Cheap: only a few number comparisons per player every 4 ticks.
 // ======================================================================
 const CHECK_TICKS = 4;
-const SHOW_DISTANCE = 12; // show particles when this close to the edge
+const SHOW_DISTANCE = 24; // show the wall when this close to the edge
 
 export function borderInfo() {
   const s = getSettings();
@@ -78,7 +78,10 @@ function pushBack(player, L) {
 
 let tick = 0;
 system.runInterval(() => {
-  if (!B) return;
+  if (!B) {
+    if (walls.size) syncWalls(); // border switched off: the wall goes away
+    return;
+  }
   tick++;
   const dims = new Set();
   for (const p of world.getAllPlayers()) {
@@ -89,12 +92,9 @@ system.runInterval(() => {
       pushBack(p, L);
       continue;
     }
-    // close to the edge: show the wall (every 12 ticks only)
-    if (tick % 3 === 0) {
-      const dx = Math.min(x - L.minX, L.maxX - x), dz = Math.min(z - L.minZ, L.maxZ - z);
-      if (dx < SHOW_DISTANCE || dz < SHOW_DISTANCE) showWall(p, L);
-    }
+    wallsFor(p, L);
   }
+  syncWalls();
   // ender pearls past the edge disappear before they land (only where players are)
   for (const d of dims) {
     const L = limits(d);
@@ -113,44 +113,66 @@ system.runInterval(() => {
   }
 }, CHECK_TICKS);
 
-function showWall(p, L) {
-  const dim = p.dimension;
+// ---------------------------------------------------------------- the wall
+// panels of 32 x 32 blocks (entity smp:border_wall, tools/gen_border.py) stand on the
+// border line around every player who is close to it; stronger when closer.
+const PANEL = 32;
+const walls = new Map(); // key -> entity
+let want = new Map(); // key -> { dim, loc, axis, fade }
+function wallsFor(p, L) {
   const { x, y, z } = p.location;
-  const pts = [];
-  const span = 4;
-  if (x - L.minX < SHOW_DISTANCE) for (let a = -span; a <= span; a += 2) for (let h = -1; h <= 3; h += 2) pts.push({ x: L.minX, y: y + h, z: z + a });
-  if (L.maxX - x < SHOW_DISTANCE) for (let a = -span; a <= span; a += 2) for (let h = -1; h <= 3; h += 2) pts.push({ x: L.maxX, y: y + h, z: z + a });
-  if (z - L.minZ < SHOW_DISTANCE) for (let a = -span; a <= span; a += 2) for (let h = -1; h <= 3; h += 2) pts.push({ x: x + a, y: y + h, z: L.minZ });
-  if (L.maxZ - z < SHOW_DISTANCE) for (let a = -span; a <= span; a += 2) for (let h = -1; h <= 3; h += 2) pts.push({ x: x + a, y: y + h, z: L.maxZ });
-  for (const pt of pts) {
-    try {
-      dim.spawnParticle("minecraft:blue_flame_particle", pt);
-    } catch {}
+  const dimId = p.dimension.id;
+  const yb0 = Math.floor(y / PANEL) * PANEL - PANEL;
+  const edges = [
+    ["x", L.minX, x - L.minX, z, L.minZ, L.maxZ],
+    ["x", L.maxX, L.maxX - x, z, L.minZ, L.maxZ],
+    ["z", L.minZ, z - L.minZ, x, L.minX, L.maxX],
+    ["z", L.maxZ, L.maxZ - z, x, L.minX, L.maxX],
+  ];
+  for (const [axis, line, dist, along, lo, hi] of edges) {
+    if (dist > SHOW_DISTANCE) continue;
+    const fade = dist < 6 ? 2 : dist < 14 ? 1 : 0;
+    const base = Math.floor(along / PANEL) * PANEL;
+    for (const c of [base - PANEL / 2, base + PANEL / 2, base + (PANEL * 3) / 2]) {
+      if (c + PANEL / 2 <= lo || c - PANEL / 2 >= hi) continue; // past a corner
+      for (let k = 0; k < 3; k++) {
+        const yb = yb0 + k * PANEL;
+        const key = `${dimId}|${axis}|${line}|${c}|${yb}`;
+        const loc = axis === "x" ? { x: line, y: yb, z: c } : { x: c, y: yb, z: line };
+        const w = want.get(key);
+        if (!w || w.fade < fade) want.set(key, { dimId, loc, axis: axis === "x" ? 1 : 0, fade });
+      }
+    }
   }
 }
-
-// no breaking blocks outside the border
-world.beforeEvents.playerBreakBlock.subscribe((e) => {
-  if (!B) return;
-  const { x, z } = e.block.location;
-  if (!insideBorder(e.block.dimension.id, x, z)) {
-    e.cancel = true;
-    system.run(() => e.player.onScreenDisplay.setActionBar("§cYou can't build outside the world border"));
+function syncWalls() {
+  for (const [key, e] of walls) {
+    if (want.has(key) && e.isValid) continue;
+    try {
+      e.remove();
+    } catch {}
+    walls.delete(key);
   }
-});
-
-// no placing blocks outside the border (undo + give the block back)
-world.afterEvents.playerPlaceBlock.subscribe(({ block, player }) => {
-  if (!B) return;
-  const { x, z } = block.location;
-  if (insideBorder(block.dimension.id, x, z)) return;
+  for (const [key, w] of want) {
+    let e = walls.get(key);
+    try {
+      if (!e) {
+        e = world.getDimension(w.dimId).spawnEntity("smp:border_wall", w.loc);
+        e.setProperty("smp:axis", w.axis);
+        walls.set(key, e);
+        e.f = -1;
+      }
+      if (e.f !== w.fade) {
+        e.setProperty("smp:fade", w.fade);
+        e.f = w.fade;
+      }
+    } catch {}
+  }
+  want = new Map();
+}
+// wall panels are never saved: leftovers (server stopped while showing) go away when loaded
+world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
   try {
-    const item = block.getItemStack?.(1);
-    block.setType("minecraft:air");
-    if (item) player.getComponent("minecraft:inventory")?.container?.addItem(item);
+    if (entity.typeId === "smp:border_wall" && cause === "Loaded") entity.remove();
   } catch {}
-  player.onScreenDisplay.setActionBar("§cYou can't build outside the world border");
 });
-
-world.afterEvents.worldLoad.subscribe(refresh);
-system.run(refresh);

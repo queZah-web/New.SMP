@@ -13,8 +13,8 @@ import { log } from "./logs.js";
 //  Only for a maxed diamond / netherite pickaxe, axe, shovel or hoe:
 //    Mending, Unbreaking III, Efficiency V (or the last star), and
 //    Fortune III or Silk Touch.
-//  (scripts can't go over Efficiency V, the tool is remade from a loot
-//   table in loot_tables/smp/upgrade and gets all its other enchantments,
+//  (scripts and loot tables can't go over Efficiency V: the tool is taken from
+//   a one-chest structure in structures/smp (tools/gen_upgrade.py) and gets all its other enchantments,
 //   its name and its damage back)
 // ======================================================================
 export const upDefaults = { upOn: true, upPrices: [25000, 50000, 90000, 150000, 250000] };
@@ -104,6 +104,44 @@ function starsRow(f, stars) {
   }
 }
 
+/**
+ * places the one-chest structure for a moment high above the player, takes the
+ * tool out of the chest and puts the old block back. Returns the tool or undefined.
+ */
+function takeFromStructure(player, id, typeId, level) {
+  const dim = player.dimension;
+  const l = player.location;
+  const top = (dim.heightRange?.max ?? 320) - 2;
+  // an EMPTY (air) spot above the player — never over somebody's block
+  let at, block, old;
+  for (let y = Math.min(top, Math.floor(l.y) + 40); y > Math.floor(l.y) + 2 && !at; y--) {
+    try {
+      const b = dim.getBlock({ x: Math.floor(l.x), y, z: Math.floor(l.z) });
+      if (b?.isAir) {
+        at = b.location;
+        block = b;
+        old = b.permutation;
+      }
+    } catch {}
+  }
+  if (!block) return undefined;
+  let tool;
+  try {
+    world.structureManager.place(id, dim, at);
+    const c = dim.getBlock(at)?.getComponent("minecraft:inventory")?.container;
+    for (let i = 0; c && i < c.size; i++) {
+      const x = c.getItem(i);
+      if (x?.typeId === typeId && !tool) tool = x;
+      if (x) c.setItem(i, undefined); // the chest is emptied first: nothing can drop
+    }
+  } catch {}
+  try {
+    dim.getBlock(at).setPermutation(old);
+  } catch {}
+  if (!tool || (enchants(tool).efficiency ?? 0) !== level) return undefined;
+  return tool;
+}
+
 function upgrade(player) {
   const cfg = ucfg();
   const { c, slot, it } = held(player);
@@ -111,28 +149,14 @@ function upgrade(player) {
   const ck = checks(it);
   if (!ck.list.every(([, good]) => good)) return fail(player, "The tool doesn't have everything it needs yet.");
   if (ck.stars >= 5) return fail(player, "This tool is already ★★★★★.");
-  if ((c.emptySlotsCount ?? 0) < 1) return fail(player, "You need §e1 free slot§r in your inventory.");
   const next = ck.stars + 1;
   const price = cfg.upPrices[ck.stars];
   if (!takeMoney(player, price)) return fail(player, `You need ${fmt(price)}`);
-  // which slots are empty now: the new tool from the loot table lands in one of them
-  const empty = [];
-  for (let i = 0; i < c.size; i++) if (!c.getItem(i)) empty.push(i);
-  const table = `smp/upgrade/${it.typeId.replace("minecraft:", "")}_${next}`;
-  try {
-    player.runCommand(`loot give @s loot "${table}"`);
-  } catch {
+  const tool = takeFromStructure(player, `smp:up_${it.typeId.replace("minecraft:", "")}_${next}`, it.typeId, 5 + next);
+  if (!tool) {
     addMoney(player, price);
     return fail(player, "The upgrade didn't work. You got your money back.");
   }
-  const at = empty.find((i) => c.getItem(i)?.typeId === it.typeId && (enchants(c.getItem(i)).efficiency ?? 0) === 5 + next);
-  if (at === undefined) {
-    // the game didn't give the stronger tool: take back anything it gave (no free tools) and refund
-    for (const i of empty) if (c.getItem(i)?.typeId === it.typeId) c.setItem(i, undefined);
-    addMoney(player, price);
-    return fail(player, "The upgrade didn't work on this game version. You got your money back.");
-  }
-  const tool = c.getItem(at);
   // everything else comes back: enchantments, name, damage, lore
   const en = tool.getComponent("minecraft:enchantable");
   for (const [id, lv] of Object.entries(ck.e)) {
@@ -152,7 +176,6 @@ function upgrade(player) {
     const keep = it.getLore().filter((l) => !l.startsWith(STAR_LINE));
     tool.setLore([...keep, `${STAR_LINE}§e${"★".repeat(next)}§8${"★".repeat(5 - next)}`]);
   } catch {}
-  c.setItem(at, undefined);
   c.setItem(slot, tool);
   player.playSound("random.anvil_use");
   player.playSound("random.levelup");

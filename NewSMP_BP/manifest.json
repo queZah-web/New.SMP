@@ -4,26 +4,26 @@
     "name": "§5『Zyther SMP²』 §7- Behavior",
     "description": "SMP addon: /shop /sell /menu /money /pay /home /spawn /tpa with Java-style Chest UI",
     "uuid": "b6d95d7b-7a7e-4fc7-b076-920ab1a4b8e0",
-    "version": [1, 51, 0],
+    "version": [1, 52, 0],
     "min_engine_version": [1, 26, 60]
   },
   "modules": [
     {
       "type": "data",
       "uuid": "17084209-22a2-4bc3-b5e0-6f8ee56706d6",
-      "version": [1, 51, 0]
+      "version": [1, 52, 0]
     },
     {
       "type": "script",
       "language": "javascript",
       "uuid": "f581cca1-d901-484c-ae1c-018effbfddf4",
       "entry": "scripts/main.js",
-      "version": [1, 51, 0]
+      "version": [1, 52, 0]
     }
   ],
   "dependencies": [
     { "module_name": "@minecraft/server", "version": "2.11.0" },
     { "module_name": "@minecraft/server-ui", "version": "2.3.0" },
-    { "uuid": "900ea3c4-8afd-47dc-8256-b476bcffd92b", "version": [1, 51, 0] }
+    { "uuid": "900ea3c4-8afd-47dc-8256-b476bcffd92b", "version": [1, 52, 0] }
   ]
 }

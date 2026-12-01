@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "smp:border_wall",
+   "materials": {
+    "default": "entity_alphablend"
+   },
+   "textures": {
+    "wall_0_0": "textures/smp/border/wall_0_0",
+    "wall_0_1": "textures/smp/border/wall_0_1",
+    "wall_0_2": "textures/smp/border/wall_0_2",
+    "wall_0_3": "textures/smp/border/wall_0_3",
+    "wall_1_0": "textures/smp/border/wall_1_0",
+    "wall_1_1": "textures/smp/border/wall_1_1",
+    "wall_1_2": "textures/smp/border/wall_1_2",
+    "wall_1_3": "textures/smp/border/wall_1_3",
+    "wall_2_0": "textures/smp/border/wall_2_0",
+    "wall_2_1": "textures/smp/border/wall_2_1",
+    "wall_2_2": "textures/smp/border/wall_2_2",
+    "wall_2_3": "textures/smp/border/wall_2_3"
+   },
+   "geometry": {
+    "z": "geometry.smp_border_z",
+    "x": "geometry.smp_border_x"
+   },
+   "render_controllers": [
+    "controller.render.smp_border"
+   ]
+  }
+ }
+}
