@@ -63,10 +63,30 @@ def crown(H, M, D, o, g, s):
             im.putpixel((x, y), hx(s))
     return im
 
+# shine frames (rows 1-3 of the page: \uE510 + i, \uE520 + i, \uE530 + i): a white glint
+# runs over the crown from left to right; the name above the head plays them (ranks.js)
+GLINTS = [(3, 4), (7, 3), (12, 4)]
+WHITE, SOFT = (255, 255, 255, 255), (255, 255, 255, 170)
+def shine(im, H, at):
+    im = im.copy()
+    x0, y0 = at
+    # the band of the crown lights up under the glint too
+    for x in range(max(2, x0 - 2), min(14, x0 + 3)):
+        for y in (7, 8, 12):
+            if im.getpixel((x, y))[3]:
+                im.putpixel((x, y), hx(H))
+    for dx, dy, c in [(0, 0, WHITE), (-1, 0, SOFT), (1, 0, SOFT), (0, -1, SOFT), (0, 1, SOFT)]:
+        X, Y = x0 + dx, y0 + dy
+        if 0 <= X < 16 and 0 <= Y < 16:
+            im.putpixel((X, Y), c)
+    return im
+
 sheet = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
 for i, (rid, *cols) in enumerate(RANKS):
     im = crown(*cols)
     sheet.paste(im, ((i % 16) * 16, (i // 16) * 16))
     im.resize((64, 64), Image.NEAREST).save(os.path.join(TEX, rid + ".png"))
+    for f, at in enumerate(GLINTS, 1):
+        sheet.paste(shine(im, cols[0], at), (i * 16, f * 16))
 sheet.save(os.path.join(RP, "font", "glyph_E5.png"))
 print("ranks:", len(RANKS), "glyphs \\uE500-\\uE5%02X" % (len(RANKS) - 1))

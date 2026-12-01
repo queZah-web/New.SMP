@@ -119,13 +119,48 @@ export function setDisplayMode(p, place, mode) {
   p.setDynamicProperty("smp:rankshow", JSON.stringify(d));
   onChange(p);
 }
-/** the server rank as shown in a place: "♛ LEGEND", "LEGEND" or "" */
-export function shownRank(p, place) {
+/** the server rank as shown in a place: "♛ LEGEND", "LEGEND" or "" (step: shine animation) */
+export function shownRank(p, place, step) {
   const r = playerRank(p);
   const m = displayMode(p, place);
   if (!r || m === "off") return "";
+  if (step !== undefined) return animBadge(r.tier - 1, r.text, step, m === "full");
   return m === "text" ? r.text : `${r.glyph} ${r.text}`;
 }
+
+// ---------------------------------------------------------------- shine animation
+// Above the head a white glint runs over the crown (glyph frames \uE510/20/30 + i,
+// tools/gen_ranks.py) and then over the letters of the rank, then a short pause.
+// (Chat lines can't change after they are sent, so the chat keeps the still badge.)
+const PAUSE = 14; // steps without shine between two sweeps
+function letters(text) {
+  const out = [];
+  let col = "§f";
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "§") {
+      const k = text[i + 1];
+      if (k !== "l" && k !== "r") col = "§" + k;
+      i++;
+      continue;
+    }
+    out.push({ c: text[i], col });
+  }
+  return out;
+}
+const LETTERS = new Map();
+/** a badge at a step of its shine: crown frame + letters, one letter lit up white */
+export function animBadge(index, text, step, withCrown) {
+  let L = LETTERS.get(text);
+  if (!L) LETTERS.set(text, (L = letters(text)));
+  const lead = withCrown && index >= 0 ? 3 : 0; // 3 crown frames first
+  const s = step % (lead + L.length + PAUSE);
+  const frame = s < lead ? s + 1 : 0;
+  const lit = s - lead; // the letter that shines now (when 0..length-1)
+  const word = L.map((x, i) => (i === lit && x.c !== " " ? "§f" : x.col) + "§l" + x.c).join("");
+  return withCrown && index >= 0 ? `${String.fromCharCode(0xe500 + frame * 16 + index)} ${word}` : word;
+}
+/** does this text shine at this step? (for the cheap update loop) */
+export const animLength = (text, withCrown) => (withCrown ? 3 : 0) + letters(text).length + PAUSE;
 /** the colour of the name in a place (white when the rank is hidden there) */
 export const shownColor = (p, place) => (displayMode(p, place) === "off" ? undefined : playerRank(p)?.color);
 export function setRank(admin, target, id) {

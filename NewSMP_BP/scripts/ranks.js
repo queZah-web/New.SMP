@@ -3,7 +3,7 @@ import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
 import { getMoney } from "./economy.js";
 import { clanTagFor } from "./clans.js";
-import { GLYPH, onRankChange, shownRank, shownColor, displayMode } from "./playerranks.js";
+import { GLYPH, onRankChange, shownRank, shownColor, displayMode, animBadge } from "./playerranks.js";
 
 // ======================================================================
 //  RANKS
@@ -66,19 +66,23 @@ export function rankOf(p) {
 }
 /** staff badge ("" for members): OWNER with its crown (if the player shows crowns
  *  in that place), ADMIN (every operator) always without a crown */
-function staffBadge(p, place) {
+function staffBadge(p, place, step) {
   const c = rcfg();
   const r = rankOf(p);
   if (!c.ranksOn || r === "member") return "";
   if (r === "owner") {
     if (c.rankOwner !== rankDefaults.rankOwner) return c.rankOwner;
-    return displayMode(p, place) === "full" ? `${GLYPH.owner} §d§lOWNER` : "§d§lOWNER";
+    const crown = displayMode(p, place) === "full";
+    if (step !== undefined) return animBadge(9, "§d§lOWNER", step, crown);
+    return crown ? `${GLYPH.owner} §d§lOWNER` : "§d§lOWNER";
   }
+  if (step !== undefined && c.rankAdmin === rankDefaults.rankAdmin) return animBadge(-1, "§c§lADMIN", step, false);
   return c.rankAdmin;
 }
-/** every badge of a player in a place (head / chat / dash): "OWNER • LEGEND" ("" = none) */
-export function badges(p, place = "head") {
-  return [staffBadge(p, place), shownRank(p, place)].filter(Boolean).join("§r §8• §r");
+/** every badge of a player in a place (head / chat / dash): "OWNER • LEGEND" ("" = none);
+ *  with a step the badges shine (only above the head) */
+export function badges(p, place = "head", step) {
+  return [staffBadge(p, place, step), shownRank(p, place, step)].filter(Boolean).join("§r §8• §r");
 }
 export function rankLabel(p) {
   return badges(p, "dash") || "§7Member";
@@ -133,15 +137,19 @@ function chatTag(p, data) {
 
 // name above the head: "OWNER" / "ADMIN" on a line above the player name
 const lastTag = new Map();
-function updateTag(p) {
+function chatStyle(p) {
+  const cb = badges(p, "chat");
+  return { p: (cb ? cb + "§r " : "") + clanTagFor(p), n: shownColor(p, "chat") ?? "§f" };
+}
+let step = 0; // shine animation of the badges above the head
+function updateTag(p, fast = false) {
   const c = rcfg();
-  const b = badges(p, "head");
+  const b = badges(p, "head", step);
   const color = shownColor(p, "head") ?? "§f"; // the name in the colour of the rank
   const name = clanTagFor(p) + color + p.name; // [TAG] of the clan before the name
   let tag = b ? `${b}§r\n${name}` : name;
   if (c.moneyTag) tag += "\n" + moneyLine(getMoney(p)); // the player's money under the name
-  const cb = badges(p, "chat");
-  chatTag(p, { p: (cb ? cb + "§r " : "") + clanTagFor(p), n: shownColor(p, "chat") ?? "§f" });
+  if (!fast) chatTag(p, chatStyle(p));
   if (lastTag.get(p.id) === tag && p.nameTag === tag) return;
   try {
     p.nameTag = tag;
@@ -151,6 +159,13 @@ function updateTag(p) {
 system.runInterval(() => {
   for (const p of world.getAllPlayers()) updateTag(p);
 }, 40);
+// the shine: every 3 ticks, only players with a badge (the name only changes while it shines)
+system.runInterval(() => {
+  step++;
+  for (const p of world.getAllPlayers()) {
+    if (lastTag.get(p.id)?.includes("§l")) updateTag(p, true);
+  }
+}, 3);
 export function refreshTags() {
   lastTag.clear();
   for (const p of world.getAllPlayers()) updateTag(p);
