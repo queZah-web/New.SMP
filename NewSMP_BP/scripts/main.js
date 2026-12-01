@@ -35,6 +35,7 @@ import { openDaily, openKits } from "./rewards.js";
 import { openTools, toolCommand, cycleOutline } from "./tools.js";
 import { openRtp, startRtp } from "./rtp.js";
 import { openClan, clanChat } from "./clans.js";
+import { openUpgrade } from "./upgrade.js";
 
 const UI_HINT = "§7Close the chat to open the menu.";
 
@@ -143,6 +144,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
     optional: [{ type: CustomCommandParamType.Enum, name: "smp:rtpmode" }],
   });
   cmd("clan", "Your clan", forPlayer(openClan, true));
+  cmd("upgrade", "Upgrade the tool in your hand (5 stars of speed)", forPlayer(openUpgrade, true));
   // clan chat: every word is its own parameter, so a message works without "quotes"
   cmd("cc", "Clan chat: /cc <message>", forPlayer((p, ...w) => clanChat(p, w.filter((x) => x !== undefined).join(" "))), {
     mandatory: [S("message")],

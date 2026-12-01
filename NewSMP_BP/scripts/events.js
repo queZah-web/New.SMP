@@ -532,4 +532,4 @@ system.runInterval(() => {
 
 /** commands that are blocked for players alive in the event */
 export const BLOCKED_IN_EVENT = new Set(["shop", "sell", "ah", "autosell", "back", "home", "homes", "sethome", "spawn", "tpa",
-  "tpaccept", "pay", "nv", "menu", "crowns", "rtp", "kit", "daily", "clan", "tools", "mining", "auto", "as"].map((c) => "smp:" + c));
+  "tpaccept", "pay", "nv", "menu", "crowns", "rtp", "kit", "daily", "clan", "tools", "mining", "auto", "as", "upgrade"].map((c) => "smp:" + c));

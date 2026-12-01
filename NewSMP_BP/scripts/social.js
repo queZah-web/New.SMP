@@ -18,6 +18,7 @@ import { openDaily, openKits } from "./rewards.js";
 import { openTools } from "./tools.js";
 import { openRtp } from "./rtp.js";
 import { openClan } from "./clans.js";
+import { openUpgrade } from "./upgrade.js";
 
 const maxHomes = () => setting("maxHomes");
 
@@ -250,6 +251,7 @@ export function openMenu(player) {
     [
       { icon: I("minecraft:nether_star"), name: "§6§lDaily Reward", lore: ["Claim every day and keep", "your streak!", "", "§e/daily"], onClick: (p) => openDaily(p) },
       { icon: I("minecraft:ender_chest"), name: "§b§lKits", lore: ["Free item kits", "", "§e/kit"], onClick: (p) => openKits(p) },
+      { icon: I("minecraft:anvil"), name: "§6§l★ Upgrade", lore: ["Up to 5 stars of extra speed", "for a maxed diamond / netherite", "pickaxe, axe, shovel or hoe", "(Efficiency VI to X)", "", "§e/upgrade"], onClick: (p) => openUpgrade(p) },
       { icon: I("minecraft:diamond_pickaxe"), name: "§d§lMining Tools", lore: ["Hammer 3x3, Timber, Vein Miner,", "Chest Sell, Smelter, Magnet", "", "§e/mining"], onClick: (p) => openTools(p) },
       { icon: "textures/items/potion_bottle_nightVision", name: "§9§lNight Vision", lore: ["See in the dark", "", "§e/nv"], onClick: (p) => openNv(p) },
       { icon: "textures/smp/crowns/wealth_icon", name: "§6§lCrowns", lore: ["Who holds each crown", "and what it gives", "", "§e/crowns"], onClick: (p) => openCrowns(p) },
@@ -287,7 +289,7 @@ function showCommands(p) {
     "§6§l✦ Commands ✦",
     "§e/shop §7buy  §e/sell §7sell  §e/ah §7auction  §e/autosell §7(or /as)",
     "§e/home §7/§e sethome §7/§e homes  §e/spawn  §e/rtp  §e/tpa <player>  §e/back",
-    "§e/daily §7reward  §e/kit §7kits  §e/mining §7tools  §e/nv §7night vision",
+    "§e/daily §7reward  §e/kit §7kits  §e/mining §7tools  §e/upgrade §7tool stars  §e/nv",
     "§e/clan  §e/cc <message> §7clan chat  §e/pay <player> <amount>  §e/baltop",
     "§e/crowns  §e/dashboard  §e/outline  §e/event join",
   ].join("\n"));
