@@ -165,7 +165,7 @@ system.runInterval(() => {
   for (const p of world.getAllPlayers()) {
     if (lastTag.get(p.id)?.includes("§l")) updateTag(p, true);
   }
-}, 3);
+}, 2);
 export function refreshTags() {
   lastTag.clear();
   for (const p of world.getAllPlayers()) updateTag(p);

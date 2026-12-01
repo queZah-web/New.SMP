@@ -28,6 +28,7 @@ import { openRtpAdmin } from "./rtp.js";
 import { openClanAdmin } from "./clans.js";
 import { ccfg } from "./combat.js";
 import { RANKS, playerRank, setRank } from "./playerranks.js";
+import { openSpawnAdmin, spawnText } from "./spawn.js";
 import { isOp, isOwner, ownerInfo, transferOwner, rankDefaults, refreshTags } from "./ranks.js";
 import { dcfg, dfDefaults, eventState, openLobby, closeLobby, adminAdd, adminRemove, startEvent, endEvent, saveKitFromView } from "./events.js";
 import { EFFECTS, TITLE_TEXT, crownCfg, crownKeys, saveCrown, holders, crownLore, giveAdminCrown, resetHolder, setHolder, adminTag } from "./crowns.js";
@@ -94,7 +95,13 @@ export function openAdmin(player) {
     lore: [b.on ? `§aON§7: ${fmt(b.radius).replace("$", "")}§7 blocks each side` : "§cOFF", "", "§eClick to set up"],
     onClick: (p) => openBorder(p),
   });
-  f.set(40, {
+  f.set(39, {
+    icon: icon("minecraft:beacon"),
+    name: "§d§l✦ Spawn",
+    lore: [`§7Spawn: ${spawnText()}`, "", "§7Set it where you stand,", "§7go there, wait time,", "§7new players at spawn", "", "§eClick to open"],
+    onClick: (p) => openSpawnAdmin(p, openAdmin),
+  });
+  f.set(41, {
     icon: "textures/items/diamond_sword",
     name: "§c§l⚔ Events",
     lore: [`Death Fight: §f${eventState().phase}`, "", "§eClick to open"],

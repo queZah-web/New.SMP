@@ -19,7 +19,7 @@ export const GLYPH = { owner: G(9), admin: G(10) };
 
 // text: the rank name in its colours, color: the player name in chat / above the head
 export const RANKS = [
-  { id: "silver", name: "SILVER", text: "§f§lSILVER", color: "§f", pct: 5, price: "2$" },
+  { id: "silver", name: "SILVER", text: "§i§lSILVER", color: "§i", pct: 5, price: "2$" },
   { id: "gold", name: "GOLD", text: "§e§lGOLD", color: "§e", pct: 10, price: "4$" },
   { id: "emerald", name: "EMERALD", text: "§a§lEMERALD", color: "§a", pct: 15, price: "5$" },
   { id: "diamond", name: "DIAMOND", text: "§b§lDIAMOND", color: "§b", pct: 20, price: "7$" },
@@ -132,7 +132,9 @@ export function shownRank(p, place, step) {
 // Above the head a white glint runs over the crown (glyph frames \uE510/20/30 + i,
 // tools/gen_ranks.py) and then over the letters of the rank, then a short pause.
 // (Chat lines can't change after they are sent, so the chat keeps the still badge.)
-const PAUSE = 14; // steps without shine between two sweeps
+const PAUSE = 20; // steps without shine between two sweeps (2 s)
+// a soft glow next to the white letter: a brighter shade of the letter's colour
+const GLOW = { "§6": "§e", "§5": "§d", "§3": "§b", "§2": "§a", "§4": "§c", "§8": "§7" };
 function letters(text) {
   const out = [];
   let col = "§f";
@@ -153,10 +155,15 @@ export function animBadge(index, text, step, withCrown) {
   let L = LETTERS.get(text);
   if (!L) LETTERS.set(text, (L = letters(text)));
   const lead = withCrown && index >= 0 ? 3 : 0; // 3 crown frames first
-  const s = step % (lead + L.length + PAUSE);
+  const s = step % (lead + L.length + 1 + PAUSE); // +1: the glow leaves the last letter
   const frame = s < lead ? s + 1 : 0;
   const lit = s - lead; // the letter that shines now (when 0..length-1)
-  const word = L.map((x, i) => (i === lit && x.c !== " " ? "§f" : x.col) + "§l" + x.c).join("");
+  // white in the middle, a soft glow on the letters next to it
+  const word = L.map((x, i) => {
+    const d = Math.abs(i - lit);
+    const col = x.c === " " ? x.col : d === 0 ? "§f" : d === 1 ? GLOW[x.col] ?? "§h" : x.col;
+    return col + "§l" + x.c;
+  }).join("");
   return withCrown && index >= 0 ? `${String.fromCharCode(0xe500 + frame * 16 + index)} ${word}` : word;
 }
 /** does this text shine at this step? (for the cheap update loop) */

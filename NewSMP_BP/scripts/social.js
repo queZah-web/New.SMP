@@ -21,6 +21,8 @@ import { openClan } from "./clans.js";
 import { openUpgrade } from "./upgrade.js";
 import { pref, isBlocked, openSettings } from "./prefs.js";
 import { openRanks } from "./playerranks.js";
+import { setSpawn, goSpawn, openSpawnAdmin, spawnText, spawnDefaults } from "./spawn.js";
+import { isStaff } from "./ranks.js";
 
 const maxHomes = () => setting("maxHomes");
 
@@ -116,16 +118,8 @@ export function openHomes(player) {
 }
 
 // ---------- spawn ----------
-export function setSpawn(player) {
-  world.setDynamicProperty("smp:spawn", JSON.stringify(here(player)));
-  ok(player, "Server spawn set!");
-}
-
-export function goSpawn(player) {
-  const raw = world.getDynamicProperty("smp:spawn");
-  if (!raw) return fail(player, "Spawn is not set. An admin must use §e/setspawn");
-  if (teleport(player, JSON.parse(raw))) ok(player, "Teleported to spawn!");
-}
+// /spawn and /setspawn live in spawn.js
+export { setSpawn, goSpawn };
 
 // ---------- tpa ----------
 const requests = new Map(); // targetId -> { fromId, expires }
@@ -282,7 +276,7 @@ export function openMenu(player) {
     // 🌍 TRAVEL
     [
       { icon: "textures/items/bed_red", name: "§b§lHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: openHomes },
-      { icon: I("minecraft:compass"), name: "§d§lSpawn", lore: ["Teleport to spawn", "", "§e/spawn"], onClick: goSpawn },
+      { icon: I("minecraft:beacon"), name: "§d§l✦ Spawn", lore: ["Teleport to the server spawn", `§7${spawnText()}`, `§7Wait: §f${setting("spawnWait") ?? spawnDefaults.spawnWait}s §7(don't move)`, "", "§e/spawn"], onClick: goSpawn },
       { icon: I("minecraft:grass_block"), name: "§a§lRandom Teleport", lore: ["A random safe place", "(surface or cave)", "", "§e/rtp"], onClick: (p) => openRtp(p) },
       { icon: I("minecraft:ender_pearl"), name: "§5§lTeleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) },
       { icon: I("minecraft:recovery_compass"), name: "§e§lBack", lore: ["Go back to where you", "died or last teleported", "", "§e/back"], onClick: (p) => goBack(p) },
@@ -343,6 +337,10 @@ export function openMenu(player) {
   place(5, [0, 2, 6, 8], [byName(you, "Settings"), byName(rewards, "Night Vision"), byName(you, "Dashboard"), byName(you, "Commands")]);
   f.set(2, byName(you, "Ranks")); // top row: ranks · your head · crown on / off
   f.set(6, you.find((x) => x.name.includes("Crown:")));
+  // admins: the spawn settings, top right
+  if (isStaff(player)) {
+    f.set(8, { icon: I("minecraft:lodestone"), name: "§c§l✦ Spawn Settings", lore: ["§7Admin only", `§7Spawn: ${spawnText()}`, "", "§7Set it where you stand,", "§7wait time, new players", "", "§eClick to open"], onClick: (p) => openSpawnAdmin(p, openMenu) });
+  }
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
 }
