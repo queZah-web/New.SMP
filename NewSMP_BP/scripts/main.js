@@ -11,7 +11,7 @@ import { autoSellCommand } from "./autosell.js";
 import { openAH, sellHand as ahSellHand } from "./auction.js";
 import { startMoney, setMoney, addMoney, getMoney, rememberName } from "./economy.js";
 import {
-  openMenu, openHomes, setHome, delHome, goHome, setSpawn, goSpawn,
+  openMenu, openHomes, setHome, delHome, goHome, setSpawn, goSpawn, openPay,
   sendTpa, tpAccept, tpDeny, pay, showMoney, openBaltop,
 } from "./social.js";
 import { fmt, ok } from "./utils.js";
@@ -39,6 +39,7 @@ import { openUpgrade } from "./upgrade.js";
 import { openSettings, setSettingsLinks } from "./prefs.js";
 import { RANKS, openRanks, setRank, rankById } from "./playerranks.js";
 import { freeOn } from "./tools.js";
+import "./regen.js";
 import { crownOff, toggleCrown } from "./crowns.js";
 
 const UI_HINT = "§7Close the chat to open the menu.";
@@ -173,9 +174,9 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("baltop", "Richest players", forPlayer(openBaltop, true));
   cmd(
     "pay",
-    "Send money to a player",
-    forPlayer((p, targets, amount) => pay(p, targets?.[0], amount)),
-    { mandatory: [P("player"), I("amount")] }
+    "Send money to a player (/pay opens the pay menu)",
+    forPlayer((p, targets, amount) => (amount === undefined ? openPay(p, targets?.[0]) : pay(p, targets?.[0], amount)), true),
+    { optional: [P("player"), I("amount")] }
   );
   cmd("sethome", "Set a home", forPlayer((p, name) => setHome(p, name ?? "home")), { optional: [S("name")] });
   cmd("home", "Teleport home / open homes menu", forPlayer((p, name) => goHome(p, name), true), { optional: [S("name")] });

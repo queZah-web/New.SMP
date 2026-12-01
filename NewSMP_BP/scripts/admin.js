@@ -1110,6 +1110,7 @@ function editWorldRules(admin) {
   f.set(4, { icon: icon("minecraft:hopper"), name: "§c§lWorld Rules", lore: ["Turn rules on (green) or", "off (red)"] });
   toggle(11, "noGoldFarms", icon("minecraft:gold_ingot"), "No Gold Farms", ["Zombified piglins can't come", "out of nether portals in the", "Overworld (stops portal gold farms).", "§7Piglins in the Nether stay normal."]);
   toggle(15, "noPowderSnow", icon("minecraft:powder_snow_bucket"), "No Powder Snow in Dispensers", ["Powder snow buckets are taken", "out of dispensers (given back", "as an empty bucket)."]);
+  toggle(13, "javaRegen", icon("minecraft:golden_apple"), "Java Health Regen", ["Healing like Minecraft Java:", "§aFull food bar: fast healing", "§a(½ heart every 0.5 s)", "§7Food 18+: ½ heart every 4 s", "§7OFF = normal Bedrock healing"]);
   toggle(29, "clOn", icon("minecraft:lava_bucket"), "Clear Lag", ["Removes items lying on the", "ground every few minutes.", "§aItems from a player's death", "§aare never removed §7(they", "§7despawn normally after 5 min)."]);
   f.set(30, {
     icon: icon("minecraft:clock"),

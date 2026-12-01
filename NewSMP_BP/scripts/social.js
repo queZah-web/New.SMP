@@ -203,6 +203,11 @@ export function tpDeny(player) {
 }
 
 // ---------- money ----------
+/** /pay alone opens the pay menu (choose a player), /pay <player> opens the pay page */
+export function openPay(player, target) {
+  if (target && target.id !== player.id) return payForm(player, target);
+  pickPlayer(player, "§8§l💸 Pay a Player", (pp, t) => payForm(pp, t));
+}
 export function pay(player, target, amount) {
   amount = Math.floor(amount);
   if (!target || target.id === player.id) return fail(player, "Choose another player.");
@@ -292,7 +297,7 @@ function payForm(player, target, amount = 0) {
     lore: amount > 0 ? [`§7To §f${target.name}`, `§7You keep: ${fmt(Math.max(0, bal - amount))}`, "", "§eClick to send"] : [],
     onClick: amount > 0 ? (p) => pay(p, target, amount) : undefined,
   });
-  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => pickPlayer(p, "§lPay...", (pp, t) => payForm(pp, t)) });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => openPay(p) });
   f.set(49, balanceItem(player));
   f.set(53, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
@@ -313,7 +318,7 @@ export function openMenu(player) {
       { icon: I("minecraft:bell"), name: "§6§lAuction House", lore: ["Buy and sell with players", "", "§e/ah"], onClick: (p) => openAH(p) },
       balanceItem(player),
       { icon: I("minecraft:hopper"), name: "§d§lAuto Sell", lore: ["Items you pick up are", "sold by themselves", "", "§e/autosell"], onClick: (p) => openAutoSell(p) },
-      { icon: I("minecraft:emerald"), name: "§a§lPay a Player", lore: ["Send money", "", "§e/pay <player> <amount>"], onClick: (p) => pickPlayer(p, "§lPay...", (pp, t) => payForm(pp, t)) },
+      { icon: I("minecraft:emerald"), name: "§a§lPay a Player", lore: ["Send money", "", "§e/pay <player> <amount>"], onClick: (p) => openPay(p) },
       { icon: I("minecraft:gold_block"), name: "§e§lTop Balances", lore: ["The richest players", "", "§e/baltop"], onClick: openBaltop },
     ],
     // 🌍 TRAVEL

@@ -16,6 +16,7 @@ export const wrDefaults = {
   noGoldFarms: false, noPowderSnow: false,
   clOn: false, clMinutes: 10, clArrows: true, clXp: false, clWarn: true,
   mlOn: true, mlRadius: 50, mlPerType: 50, mlTotal: 0,
+  javaRegen: true,
 };
 export const wcfg = () => ({ ...wrDefaults, ...getSettings() });
 
