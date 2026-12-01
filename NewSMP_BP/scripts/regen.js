@@ -1,5 +1,6 @@
 import { system, world } from "@minecraft/server";
 import { wcfg } from "./worldrules.js";
+import { notify } from "./notify.js";
 
 // ======================================================================
 //  JAVA SATURATION — healing + the yellow saturation bar over the food bar
@@ -7,38 +8,28 @@ import { wcfg } from "./worldrules.js";
 //  together with everything else).
 //
 //  HEALING (every 0.5 s, survival players who are hurt):
-//   • saturation 3 or more and food 18+ → +½ heart, -1.5 saturation
-//   • else food above 18 (19-20)        → +½ heart, -1 food
+//   • food 18+ and saturation left → +½ heart, -1.5 saturation (or what is left)
+//   • food 18+ and no saturation   → +½ heart, -1 food
 //   • Peaceful: saturation stays at 5
 //   Bedrock's own regen is off (gamerule naturalRegeneration) so they never
 //   add up. Admin: /opr → Edit → World Rules → Java Health Regen.
 //
-//  THE BAR: the HUD can only read text the script sends, so every actionbar
-//  message starts with a code "!js.NN" (NN = saturation + 10). The resource
-//  pack (tools/gen_hud.py) reads it, draws the yellow outlines exactly over the
-//  food icons, and shows the rest of the text as a normal actionbar message.
-//  So messages (teleport countdowns, auto sell, kills...) are NOT cut: every
-//  actionbar of the add-on goes through actionBar() below.
+//  THE BAR: the actionbar carries only a code "!js.NN" (NN = saturation + 10).
+//  The resource pack (tools/gen_hud.py) reads it and draws the yellow outlines
+//  exactly over the food icons. The normal actionbar is never drawn, so the
+//  code is never seen; the add-on's messages are notifications (notify.js).
 // ======================================================================
-// "!js." + saturation + 10 (always 2 digits: 10..30), then the message.
-// The resource pack hides the normal actionbar for these and draws the
-// message itself (same place and look), so the code is never seen.
+// "!js." + saturation + 10 (always 2 digits: 10..30), and nothing else.
+// The normal actionbar is never drawn (resource pack), so the code is never seen;
+// messages go to the notification line instead (notify.js).
 const code = (v) => `!js.${Math.max(0, Math.min(20, v)) + 10}`;
-const SHOW_MS = 2500; // a message is put back with the code for this long
 
-const last = new Map(); // playerId -> { msg, at, v, sent }
+const last = new Map(); // playerId -> { v, sent }
 
-/** every actionbar message of the add-on: shows the message and keeps the saturation bar */
+/** every message of the add-on that used the actionbar: now a notification
+ *  above the hearts / food bar (notify.js) — the actionbar only carries the code */
 export function actionBar(player, msg) {
-  try {
-    const s = last.get(player.id) ?? { sent: 0 };
-    s.v = Math.max(0, Math.min(20, satValue(player)));
-    s.msg = String(msg ?? "");
-    s.at = Date.now();
-    s.sent = Date.now();
-    last.set(player.id, s);
-    player.onScreenDisplay.setActionBar(code(s.v) + s.msg);
-  } catch {}
+  notify(player, msg);
 }
 
 function satValue(p) {
@@ -81,10 +72,12 @@ system.runInterval(() => {
         if (peaceful) sat.setCurrentValue(5);
         if (hp && food && hp.currentValue > 0 && hp.currentValue < hp.effectiveMax) {
           const s = sat.currentValue, f = food.currentValue;
-          if (s >= 3 && f >= 18) {
-            if (!peaceful) sat.setCurrentValue(s - 1.5);
+          // food 18+ (9 drumsticks): saturation is used first (also the last bit
+          // of it), then food — so the last yellow drumstick heals too
+          if (s > 0 && f >= 18) {
+            if (!peaceful) sat.setCurrentValue(Math.max(0, s - Math.min(1.5, s)));
             hp.setCurrentValue(Math.min(hp.currentValue + 1, hp.effectiveMax));
-          } else if (f > 18) {
+          } else if (f >= 18) {
             if (!peaceful) food.setCurrentValue(f - 1);
             hp.setCurrentValue(Math.min(hp.currentValue + 1, hp.effectiveMax));
           }
@@ -98,8 +91,7 @@ system.runInterval(() => {
         st.v = v;
         st.sent = now;
         last.set(p.id, st);
-        const keep = st.msg && now - st.at < SHOW_MS ? st.msg : "";
-        p.onScreenDisplay.setActionBar(code(v) + keep);
+        p.onScreenDisplay.setActionBar(code(v));
       }
     } catch {}
   }

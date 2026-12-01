@@ -39,7 +39,7 @@ export function afterCountdown(player, label, done) {
   let left = total;
   const show = () => {
     try {
-      actionBar(player, `§d✦ §fTeleporting to ${label} §r§fin §d§l${Math.ceil(left / 20)}s  ${bar(left, total)}\n§7Don't move!`);
+      actionBar(player, `§dTeleporting in ${Math.ceil(left / 20)}s - don't move!`);
     } catch {}
   };
   show();

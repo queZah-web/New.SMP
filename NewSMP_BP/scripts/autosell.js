@@ -1,3 +1,4 @@
+import { moneyFx } from "./notify.js";
 import { actionBar } from "./regen.js";
 import { ItemStack, system, world } from "@minecraft/server";
 import { ChestForm, PAGE_SLOTS } from "./chestui.js";
@@ -97,6 +98,7 @@ system.runInterval(() => {
     }
     if (earned > 0) {
       addMoney(player, earned);
+      moneyFx(player, earned);
       const d = load(player);
       d.earned = (d.earned ?? 0) + earned;
       player.setDynamicProperty(KEY, JSON.stringify(d));

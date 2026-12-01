@@ -74,7 +74,7 @@ def board(marker, anchor, offset, w):
                     "text": "#text", "shadow": True, "text_alignment": "center", "layer": 2, "localize": False,
                     "font_scale_factor": HEAD_SCALE,
                     "bindings": [glob("#hud_title_text_string"),
-                                 view(f"(#hud_title_text_string - '{marker}')", "#text")]}}]}},
+                                 view(f"((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '{marker}')", "#text")]}}]}},
                 {"gap1": {"type": "panel", "size": [w, 1]}},
                 {"line": {"type": "image", "texture": "textures/smp/board_line", "size": [w, 1], "layer": 2}},
                 {"gap2": {"type": "panel", "size": [w, 3]}},
@@ -105,8 +105,7 @@ ui = {
 # (NN = saturation + 10, always 2 digits) and puts the message after it.
 #  * the yellow outlines are drawn exactly over the 10 food icons (9x9, 8 px apart,
 #    81 x 9), only in survival
-#  * the normal actionbar is hidden for these texts, and our own copy of it
-#    (same place, same look, same fade) shows only the message part
+#  * the normal actionbar is never drawn (only the code is sent on it)
 # (same reading method as the "Java Saturation" add-on: '%.Ns' cuts the text)
 KEY = "!js."
 is_ours = f"(('%.4s' * $atext) = '{KEY}')"
@@ -139,32 +138,26 @@ ui["anim_actionbar_text_alpha_out"] = {"anim_type": "alpha", "easing": "in_expo"
                                        "destroy_at_end": "hud_actionbar_text", "end_event": "hud_actionbar_text_complete"}
 ui["anim_actionbar_text_background_alpha_out"] = {"anim_type": "alpha", "easing": "in_expo", "duration": 3, "from": 0, "to": 0,
                                                   "destroy_at_end": "hud_actionbar_text", "end_event": "hud_actionbar_text_complete"}
-# our fade = the normal one
-ui["smp_ab_text_alpha"] = {"anim_type": "alpha", "easing": "in_expo", "duration": 3, "from": 1.0, "to": 0,
-                           "destroy_at_end": "hud_actionbar_text"}
-ui["smp_ab_bg_alpha"] = {"anim_type": "alpha", "easing": "in_expo", "duration": 3, "from": "$actionbar_text_background_alpha", "to": 0,
-                         "destroy_at_end": "hud_actionbar_text"}
-# our copy of the actionbar (vanilla look): only the message after "!js.NN"
-def ab_label(text, binding=None):
-    lab = {"type": "label", "anchor_from": "center", "anchor_to": "center", "color": "$tool_tip_text", "layer": 31,
-           "text": text, "shadow": True, "localize": False, "alpha": "@hud.smp_ab_text_alpha"}
-    if binding:
-        lab["bindings"] = [{"binding_type": "view", "source_property_name": binding, "target_property_name": "#text"}]
-    return lab
-ab_box = {"type": "image", "size": ["100%c + 12px", "100%c + 5px"], "offset": [0, "50%-68px"],
-          "texture": "textures/ui/hud_tip_text_background", "alpha": "@hud.smp_ab_bg_alpha"}
-ui["smp_actionbar"] = {"type": "panel", "controls": [
-    # our texts: the message after "!js.NN" (nothing when there is no message)
-    {"ours": {**ab_box,
-              "visible": f"((('%.4s' * $actionbar_text) = '{KEY}') and (not ($actionbar_text = ('%.6s' * $actionbar_text))))",
-              "controls": [{"actionbar_message": ab_label("#text", "($actionbar_text - ('%.6s' * $actionbar_text))")}]}},
-    # anything else (commands, other packs): the whole text, like normal
-    {"other": {**ab_box, "visible": f"(not (('%.4s' * $actionbar_text) = '{KEY}'))",
-               "controls": [{"actionbar_message": ab_label("$actionbar_text")}]}},
-]}
-ui["root_panel"]["modifications"][0]["value"].append({"smp_actionbar_area": {
-    "type": "panel", "factory": {"name": "hud_actionbar_text_factory",
-                                 "control_ids": {"hud_actionbar_text": "hud_actionbar_text@hud.smp_actionbar"}}}})
+# ---------------------------------------------------------------- notifications
+# The title starts with "QN" + kind + step + 40 characters (scripts/notify.js),
+# the dashboard part comes after it. One line just above the hearts and the food
+# bar: the colour of the kind, more transparent at each fade step (1..8).
+NOTE_COLORS = {"g": [0.33, 1, 0.33], "r": [1, 0.36, 0.36], "y": [1, 0.82, 0.2], "p": [1, 0.45, 1], "b": [0.35, 1, 1], "w": [1, 1, 1]}
+T = "#hud_title_text_string"
+note_text = f"(('%.44s' * {T}) - ('%.4s' * {T}))"
+notes = []
+for kind, col in NOTE_COLORS.items():
+    for k in range(9):
+        notes.append({f"n_{kind}{k}": {
+            "type": "label", "text": "#text", "color": col, "shadow": True, "localize": False,
+            "anchor_from": "center", "anchor_to": "center", "text_alignment": "center", "size": ["default", "default"],
+            "alpha": round(1 - k / 9, 3), "layer": 2,
+            "bindings": [glob(T),
+                         view(note_text, "#text"),
+                         view(f"(not (({T} - 'QN{kind}{k}') = {T}))", "#visible")]}})
+ui["root_panel"]["modifications"][0]["value"].append({"smp_notes": {
+    "type": "panel", "size": [300, 12], "anchor_from": "bottom_middle", "anchor_to": "bottom_middle", "offset": [0, -62],
+    "layer": 45, "controls": notes}})
 
 json.dump(ui, open(os.path.join(RP, "ui", "hud_screen.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print("hud ok")

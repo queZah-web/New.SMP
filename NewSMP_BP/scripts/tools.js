@@ -1,3 +1,4 @@
+import { moneyFx } from "./notify.js";
 import { actionBar } from "./regen.js";
 import { discounted, priceFor, was } from "./playerranks.js";
 import { system, world, ItemStack, GameMode } from "@minecraft/server";
@@ -905,6 +906,7 @@ function sellChest(player, block) {
   }
   if (!count) return actionBar(player, "§7Chest Sell » nothing to sell in this chest");
   addMoney(player, money);
+  moneyFx(player, money);
   player.playSound("random.orb");
   actionBar(player, `§aChest Sell §7» §e${count.toLocaleString()} items §7→ ${fmt(money)}`);
   log("SELL", player.name, `chest sell: ${count} items for $${money}`);

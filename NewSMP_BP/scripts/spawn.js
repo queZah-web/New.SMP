@@ -1,3 +1,4 @@
+import { notify } from "./notify.js";
 import { system, world } from "@minecraft/server";
 import { ChestForm } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
@@ -54,7 +55,7 @@ function jump(player, s) {
     try {
       player.playSound("mob.endermen.portal");
     } catch {}
-    player.onScreenDisplay.setTitle("§d§l✦ SPAWN ✦", { subtitle: "§7Welcome back!", fadeInDuration: 4, stayDuration: 30, fadeOutDuration: 10 });
+    notify(player, "§dWelcome to Spawn!");
     return true;
   } catch {
     fail(player, "Teleport failed.");

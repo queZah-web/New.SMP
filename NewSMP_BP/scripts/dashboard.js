@@ -1,3 +1,4 @@
+import { noteField, hasNote, setNoteRedraw } from "./notify.js";
 import { actionBar } from "./regen.js";
 import { system, world, Player } from "@minecraft/server";
 import { ChestForm, PAGE_SLOTS } from "./chestui.js";
@@ -185,19 +186,29 @@ function body(player, c) {
   return out.join("\n");
 }
 
-function draw(player, c = cfg()) {
+// the title carries the notification field first (notify.js), then the dashboard
+const lastBody = new Map(); // playerId -> { title part, body } (notifications redraw often: no new stats needed)
+function draw(player, c = cfg(), fast = false) {
   const p = prefs(player);
   try {
+    const note = noteField(player);
     if (!p.on) {
-      player.onScreenDisplay.setTitle(MARK + "§0", { fadeInDuration: 0, stayDuration: 2, fadeOutDuration: 0, subtitle: " " });
+      // no dashboard: only the notification (or nothing, gone in 2 ticks)
+      player.onScreenDisplay.setTitle(note + MARK + "§0", { fadeInDuration: 0, stayDuration: hasNote(player) ? 60 : 2, fadeOutDuration: 0, subtitle: " " });
       return;
     }
-    const name = gradient(c.dbName, c.dbPalette, c.dbBold);
-    const text = body(player, c);
-    const title = MARK + "§" + p.pos + "§" + widthCode(name, text) + name;
-    player.onScreenDisplay.setTitle(title, { fadeInDuration: 0, stayDuration: 60, fadeOutDuration: 0, subtitle: text });
+    let part = fast ? lastBody.get(player.id) : undefined;
+    if (!part) {
+      const name = gradient(c.dbName, c.dbPalette, c.dbBold);
+      const text = body(player, c);
+      part = { head: MARK + "§" + p.pos + "§" + widthCode(name, text) + name, text };
+      lastBody.set(player.id, part);
+    }
+    player.onScreenDisplay.setTitle(note + part.head, { fadeInDuration: 0, stayDuration: 60, fadeOutDuration: 0, subtitle: part.text });
   } catch {}
 }
+setNoteRedraw((player) => draw(player, cfg(), true));
+world.afterEvents.playerLeave.subscribe(({ playerId }) => lastBody.delete(playerId));
 
 let ticks = 0;
 system.runInterval(() => {
