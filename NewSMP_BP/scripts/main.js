@@ -6,7 +6,7 @@ import {
   CustomCommandParamType,
   CustomCommandStatus,
 } from "@minecraft/server";
-import { openShop, openSell, sellAll, sellHand } from "./shop.js";
+import { openShop, openSell, sellAll, sellHand, setShopAHLink } from "./shop.js";
 import { autoSellCommand } from "./autosell.js";
 import { openAH, sellHand as ahSellHand } from "./auction.js";
 import { startMoney, setMoney, addMoney, getMoney, rememberName } from "./economy.js";
@@ -216,3 +216,6 @@ setSettingsLinks({
   toggleCrown: (p) => toggleCrown(p),
   dashboard: (p) => openDashboard(p),
 });
+
+// /shop → Auction House button
+setShopAHLink((p) => openAH(p));

@@ -348,7 +348,7 @@ const ORES = {
   debris: ["minecraft:ancient_debris", 1, 1, "none", 0, 0],
 };
 function oreFamily(id) {
-  const n = id.replace("minecraft:", "").replace(/^deepslate_/, "").replace(/^lit_/, "");
+  const n = id.replace("minecraft:", "").replace(/^lit_/, "").replace(/^deepslate_/, ""); // "lit_deepslate_redstone_ore" too
   if (n === "ancient_debris") return "debris";
   if (n === "nether_gold_ore") return "nether_gold";
   if (n === "quartz_ore" || n === "nether_quartz_ore") return "quartz";

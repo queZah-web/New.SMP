@@ -323,10 +323,22 @@ export function openMenu(player) {
       },
     ],
   ];
-  rows.forEach((row, r) => {
-    const cols = rowCols(row.length);
-    row.forEach((it, i) => f.set(r * 9 + cols[i], it));
+  // plugin-style layout (like a Java server): a chess pattern, your head on top
+  //   row 1: 5 money buttons   row 2: 4 travel   row 3: 5 more   row 4: 4 rewards
+  const [money, travel, rewards, you] = rows;
+  const byName = (list, key) => list.find((x) => x.name.includes(key));
+  const place = (row, cols, list) => list.forEach((it, i) => it && f.set(row * 9 + cols[i], it));
+  const FIVE = [0, 2, 4, 6, 8], FOUR = [1, 3, 5, 7];
+  f.set(4, {
+    icon: headIcon(player.name),
+    name: `§f§l${player.name}`,
+    lore: [`§7Money: ${fmt(getMoney(player))}`, "", "§7Everything of the server", "§7in one place."],
   });
+  place(1, FIVE, [byName(money, "Shop"), byName(money, "Sell"), byName(money, "Auction"), byName(money, "Auto Sell"), byName(money, "Pay")]);
+  place(2, FOUR, [byName(travel, "Homes"), byName(travel, "Spawn"), byName(travel, "Random"), byName(travel, "Teleport Request")]);
+  place(3, FIVE, [byName(travel, "Back"), byName(travel, "Clan"), byName(travel, "Death Fight"), byName(money, "Top Balances"), byName(rewards, "Crowns")]);
+  place(4, FOUR, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Mining"), byName(rewards, "Upgrade")]);
+  place(5, [0, 2, 6, 8], [byName(you, "Settings"), byName(rewards, "Night Vision"), byName(you, "Dashboard"), byName(you, "Commands")]);
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
 }

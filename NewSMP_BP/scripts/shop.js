@@ -4,7 +4,7 @@ import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced, setPriceInf
 import { CATALOG } from "./catalog.js";
 import { ITEM_ORDER } from "./shoporder.js";
 import { recordSale } from "./valuables.js";
-import { LAYOUT, PVP_ITEMS, GROUPS, bucket, rankIn } from "./shoplayout.js";
+import { LAYOUT, PVP_ITEMS, GROUPS, SHOP_SLOTS, bucket, rankIn } from "./shoplayout.js";
 import { OVERRIDES, DISABLED } from "./prices.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { openAutoSell } from "./autosell.js";
@@ -224,27 +224,29 @@ function shopInventory(form) {
 //  Row 0:   [RESOURCES]      [balance]      [ITEMS]
 //  Rows 1-4: resource categories (3 x 4) | divider | item categories (3 x 4)
 //  Row 5:   [Auto Sell] [Sell Items] [Search] [Sell Everything] [Close]
+// the auction house is opened through a link (auction.js imports shop.js)
+let openAHLink;
+export const setShopAHLink = (fn) => (openAHLink = fn);
+
 export function openShop(player) {
   const f = new ChestForm("§8§lSMP Shop");
   const { cats } = data();
   const shown = (c) => (c.special ? ecfg().enchOn : c.items.length) && !c.hidden;
-  // one row per group (Blocks / Nature / Gear / More), each row centered
-  let row = 0;
-  for (const g of GROUPS) {
-    const list = cats.filter((c) => c.group === g && shown(c));
-    for (let k = 0; k < list.length && row < 5; k += 9, row++) {
-      const part = list.slice(k, k + 9);
-      const cols = rowCols(part.length);
-      part.forEach((cat, i) =>
-        f.set(row * 9 + cols[i], {
-          icon: cat.icon,
-          name: cat.name,
-          lore: [cat.special ? `${enchList().size} enchantments` : `${cat.items.length} items`, "", "§eClick to browse"],
-          onClick: (p) => (cat.special ? openEnchantShop(p, "armor", openShop) : openCategory(p, cat, 0)),
-        })
-      );
-    }
+  // every category has its own place (shoplayout.js): PVP in the middle, the rest around it
+  const btn = (cat) => ({
+    icon: cat.icon,
+    name: cat.id === "pvp" ? "§c§l⚔ PVP ⚔" : cat.name,
+    lore: [cat.special ? `${enchList().size} enchantments` : `${cat.items.length} items`, "", "§eClick to browse"],
+    onClick: (p) => (cat.special ? openEnchantShop(p, "armor", openShop) : openCategory(p, cat, 0)),
+  });
+  const extra = [];
+  for (const cat of cats.filter(shown)) {
+    const slot = SHOP_SLOTS[cat.id];
+    if (slot === undefined) extra.push(cat);
+    else f.set(slot, btn(cat));
   }
+  // a category without a place (never by default) goes in the free row
+  rowCols(Math.min(9, extra.length)).forEach((col, i) => f.set(36 + col, btn(extra[i])));
 
   f.set(45, {
     icon: getIcon("minecraft:hopper"),
@@ -269,6 +271,12 @@ export function openShop(player) {
   });
   f.set(49, balanceItem(player));
   f.set(51, {
+    icon: getIcon("minecraft:bell"),
+    name: "§6§lAuction House",
+    lore: ["Buy and sell with players", "", "§eClick to open"],
+    onClick: (p) => openAHLink?.(p),
+  });
+  f.set(52, {
     icon: getIcon("minecraft:spyglass") ?? getIcon("minecraft:compass"),
     name: "§e§lSearch",
     lore: ["Find any item by name", "", "§eClick to search"],

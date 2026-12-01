@@ -117,3 +117,15 @@ export function rankIn(cat, typeId) {
   }
   return undefined;
 }
+
+// where every category sits on the main /shop page (PVP in the middle, the rest around it)
+//   row 0  Stone  Dirt   Wood   Glass  Wool   Concrete Dyes  Nether  Lighting
+//   row 1  Ores   Farm   Saplng Plants  .     Ocean   Food   Mobs    Eggs
+//   row 2  Weapon Tools  Armor  Enchant PVP   Brewing Redst  Transp  Workst
+//   row 3   .     Deco   Shulk  Rare    .     Collect Spawn  Farms    .
+export const SHOP_SLOTS = {
+  stone: 0, earth: 1, wood: 2, glass: 3, wool: 4, concrete: 5, colors: 6, nether: 7, lighting: 8,
+  ores: 9, farming: 10, saplings: 11, plants: 12, ocean: 14, food: 15, mobs: 16, eggs: 17,
+  weapons: 18, tools: 19, armor: 20, enchants: 21, pvp: 22, magic: 23, redstone: 24, transport: 25, utility: 26,
+  deco: 28, shulkers: 29, special: 30, collect: 32, spawners: 33, farms: 34,
+};
