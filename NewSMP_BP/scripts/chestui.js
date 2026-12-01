@@ -114,6 +114,12 @@ export class ChestForm {
     return this;
   }
 
+  /** fill every empty slot with gray stained glass (like a Java server menu) */
+  fillGlass(icon = "textures/blocks/glass_gray") {
+    for (let i = 0; i < this.slots.length; i++) if (!this.slots[i]) this.slots[i] = { icon, name: "" };
+    return this;
+  }
+
   async show(player) {
     if (!player.isValid) return;
     const form = new ActionFormData().title(CHEST_FLAG + this.title);

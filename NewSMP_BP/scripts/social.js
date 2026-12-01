@@ -385,6 +385,7 @@ export function openMenu(player) {
     f.set(8, { icon: I("minecraft:lodestone"), name: "§c§l✦ Spawn Settings", lore: ["§7Admin only", `§7Spawn: ${spawnText()}`, "", "§7Set it where you stand,", "§7wait time, new players", "", "§eClick to open"], onClick: (p) => openSpawnAdmin(p, openMenu) });
   }
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
+  f.fillGlass();
   f.show(player);
 }
 
