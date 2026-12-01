@@ -124,7 +124,7 @@ function openGiveRank(admin, target) {
     f.set(RANK_SLOTS[i], {
       icon: r.icon,
       name: `${r.glyph} ${r.text}`,
-      lore: [`§a-${r.pct}% §7buy · §a+${r.pct}% §7sell`, "", has ? "§a✔ Has this rank" : "§eClick to give"],
+      lore: [`§a-${r.pct}% §7buy · §a+${r.pct}% §7sell`, `§a${r.homes} §7homes`, "", has ? "§a✔ Has this rank" : "§eClick to give"],
       green: has,
       onClick: (p) => {
         if (!guard(p)) return;

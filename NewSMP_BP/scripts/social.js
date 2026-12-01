@@ -20,12 +20,13 @@ import { openRtp } from "./rtp.js";
 import { openClan } from "./clans.js";
 import { openUpgrade } from "./upgrade.js";
 import { pref, isBlocked, openSettings } from "./prefs.js";
-import { openRanks } from "./playerranks.js";
+import { openRanks, homesFor, playerRank } from "./playerranks.js";
 import { setSpawn, goSpawn, openSpawnAdmin, spawnText, spawnDefaults } from "./spawn.js";
 import { isStaff } from "./ranks.js";
 import { afterCountdown, tpWaitSecs } from "./tpwait.js";
 
-const maxHomes = () => setting("maxHomes");
+// homes: the server number (/opr), more with a rank (Legend: 20)
+const maxHomes = (p) => homesFor(p, setting("maxHomes"));
 
 // ---------- teleport helper ----------
 function teleport(player, pos) {
@@ -62,7 +63,7 @@ function saveHomes(player, homes) {
 export function setHome(player, name = "home") {
   name = String(name).toLowerCase().slice(0, 16);
   const homes = getHomes(player);
-  if (!homes[name] && Object.keys(homes).length >= maxHomes()) return fail(player, `You can only have ${maxHomes()} homes. Use §e/delhome`);
+  if (!homes[name] && Object.keys(homes).length >= maxHomes(player)) return fail(player, `You can only have ${maxHomes(player)} homes. Delete one in §e/homes§r or get a higher §e/ranks§r.`);
   homes[name] = here(player);
   saveHomes(player, homes);
   ok(player, `Home §e${name}§r set!`);
@@ -98,49 +99,49 @@ export function goHome(player, name) {
   });
 }
 
-export function openHomes(player) {
+// up to 21 homes: 3 rows of 7 beds; "Delete Mode" turns the beds into delete buttons
+const HOME_SLOTS = [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34];
+export function openHomes(player, del = false) {
   const homes = getHomes(player);
   const names = Object.keys(homes);
-  const max = maxHomes();
-  const f = new ChestForm("§8§l🏠 Your Homes");
-  // homes in the middle row, a red delete button under each one
-  const cols = rowCols(Math.min(9, max));
+  const max = Math.min(HOME_SLOTS.length, maxHomes(player));
+  const r = playerRank(player);
+  const f = new ChestForm(del ? "§4§l✘ Delete a Home" : "§8§l🏠 Your Homes");
   f.set(4, {
     icon: "textures/items/bed_red",
     name: "§b§lYour Homes",
-    lore: [`§7Homes: §f${names.length}§7 / §f${max}`, `§7Teleport wait: §f${tpWaitSecs()}s`, "", "§7Click a bed to go there.", "§7The barrier under it deletes it."],
+    lore: [`§7Homes: §f${names.length}§7 / §f${max}`, r ? `§7Your rank ${r.glyph} ${r.text}§r§7 gives §a${r.homes}` : "§7More homes with a §e/ranks", `§7Teleport wait: §f${tpWaitSecs()}s`, "",
+      del ? "§cClick a home to delete it." : "§7Click a bed to go there."],
   });
-  for (let i = 0; i < Math.min(9, max); i++) {
+  for (let i = 0; i < max; i++) {
     const name = names[i];
-    const slot = 18 + cols[i];
     if (name) {
       const h = homes[name];
-      f.set(slot, {
-        icon: "textures/items/bed_red",
-        name: `§a§l${name}`,
-        lore: [`§7${dimName(h.dim)}`, `§7X: §f${Math.floor(h.x)} §7Y: §f${h.y} §7Z: §f${Math.floor(h.z)}`, "", "§eClick to teleport"],
-        onClick: (p) => goHome(p, name),
-      });
-      f.set(slot + 9, {
-        icon: getIcon("minecraft:barrier") ?? ICON.close,
-        name: `§c§lDelete §r§e${name}`,
-        lore: ["§7Removes this home", "", "§cClick to delete"],
-        onClick: (p) => confirmDelete(p, name),
-      });
+      const where = [`§7${dimName(h.dim)}`, `§7X: §f${Math.floor(h.x)} §7Y: §f${h.y} §7Z: §f${Math.floor(h.z)}`, ""];
+      f.set(HOME_SLOTS[i], del
+        ? { icon: getIcon("minecraft:barrier") ?? ICON.close, name: `§c§lDelete §r§e${name}`, lore: [...where, "§cClick to delete"], onClick: (p) => confirmDelete(p, name) }
+        : { icon: "textures/items/bed_red", name: `§a§l${name}`, lore: [...where, "§eClick to teleport"], onClick: (p) => goHome(p, name) });
     } else {
-      f.set(slot, { icon: "textures/items/bed_white", name: "§7Empty home slot", lore: ["§7Stand where you want it", "§7and click §aSet home here", "§7(or §e/sethome <name>§7)"] });
+      f.set(HOME_SLOTS[i], { icon: "textures/items/bed_white", name: "§7Empty home slot", lore: ["§7Stand where you want it", "§7and click §aSet Home Here", "§7(or §e/sethome <name>§7)"] });
     }
   }
-  f.set(40, {
-    icon: "textures/items/bed_lime",
-    name: "§a§lSet home here",
-    lore: names.length >= max && !homes.home ? ["§cAll home slots are used.", "§7Delete one first."] : ["§7Saves this spot as §e\"home\"", "§7(or §e/sethome <name>§7)", "", "§eClick to set"],
-    onClick: (p) => {
-      setHome(p, "home");
-      openHomes(p);
-    },
-  });
-  f.set(45, { icon: ICON.back, name: "§eBack", onClick: openMenu });
+  if (!del) {
+    f.set(48, {
+      icon: "textures/items/bed_lime",
+      name: "§a§lSet Home Here",
+      lore: names.length >= max && !homes.home ? ["§cAll home slots are used.", "§7Delete one first."] : ["§7Saves this spot as §e\"home\"", "§7(or §e/sethome <name>§7)", "", "§eClick to set"],
+      onClick: (p) => {
+        setHome(p, "home");
+        openHomes(p);
+      },
+    });
+  }
+  if (names.length) {
+    f.set(50, del
+      ? { icon: "textures/smp/pane_lime", name: "§a§lDone", lore: ["§7Back to your homes"], onClick: (p) => openHomes(p) }
+      : { icon: getIcon("minecraft:barrier") ?? ICON.close, name: "§c§lDelete Mode", lore: ["§7Click, then click the", "§7home you want to delete"], onClick: (p) => openHomes(p, true) });
+  }
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: del ? (p) => openHomes(p) : openMenu });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
 }
@@ -148,8 +149,8 @@ export function openHomes(player) {
 function confirmDelete(player, name) {
   const f = new ChestForm(`§8§lDelete home "${name}"?`);
   f.set(13, { icon: "textures/items/bed_red", name: `§e§l${name}`, lore: ["§7This can't be undone."] });
-  f.set(29, { icon: "textures/smp/pane_lime", name: "§a§lYes, delete it", onClick: (p) => { delHome(p, name); openHomes(p); } });
-  f.set(33, { icon: "textures/smp/pane_red", name: "§c§lNo, keep it", onClick: (p) => openHomes(p) });
+  f.set(29, { icon: "textures/smp/pane_lime", name: "§a§lYes, delete it", onClick: (p) => { delHome(p, name); openHomes(p, Object.keys(getHomes(p)).length > 0); } });
+  f.set(33, { icon: "textures/smp/pane_red", name: "§c§lNo, keep it", onClick: (p) => openHomes(p, true) });
   f.show(player);
 }
 
@@ -317,7 +318,7 @@ export function openMenu(player) {
     ],
     // 🌍 TRAVEL
     [
-      { icon: "textures/items/bed_red", name: "§b§lHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: openHomes },
+      { icon: "textures/items/bed_red", name: "§b§lHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: (p) => openHomes(p) },
       { icon: I("minecraft:beacon"), name: "§d§l✦ Spawn", lore: ["Teleport to the server spawn", `§7${spawnText()}`, `§7Wait: §f${tpWaitSecs()}s §7(don't move)`, "", "§e/spawn"], onClick: goSpawn },
       { icon: I("minecraft:grass_block"), name: "§a§lRandom Teleport", lore: ["A random safe place", "(surface or cave)", "", "§e/rtp"], onClick: (p) => openRtp(p) },
       { icon: I("minecraft:ender_pearl"), name: "§5§lTeleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) },

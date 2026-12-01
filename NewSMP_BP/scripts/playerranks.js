@@ -19,15 +19,15 @@ export const GLYPH = { owner: G(9), admin: G(10) };
 
 // text: the rank name in its colours, color: the player name in chat / above the head
 export const RANKS = [
-  { id: "silver", name: "SILVER", text: "§i§lSILVER", color: "§i", pct: 5, price: "2$" },
-  { id: "gold", name: "GOLD", text: "§e§lGOLD", color: "§e", pct: 10, price: "4$" },
-  { id: "emerald", name: "EMERALD", text: "§a§lEMERALD", color: "§a", pct: 15, price: "5$" },
-  { id: "diamond", name: "DIAMOND", text: "§b§lDIAMOND", color: "§b", pct: 20, price: "7$" },
-  { id: "netherite", name: "NETHERITE", text: "§c§lNETHERITE", color: "§c", pct: 25, price: "10$" },
-  { id: "master", name: "MASTER", text: "§6§lMASTER", color: "§6", pct: 30, price: "12$" },
-  { id: "master2", name: "MASTER II", text: "§d§lMASTER II", color: "§d", pct: 40, price: "14$" },
-  { id: "master3", name: "MASTER III", text: "§3§lMASTER III", color: "§b", pct: 50, price: "15$" },
-  { id: "legend", name: "LEGEND", text: "§6§lL§eE§6G§eE§6N§eD", color: "§6", pct: 70, price: "20$" },
+  { id: "silver", name: "SILVER", text: "§i§lSILVER", color: "§i", homes: 6, pct: 5, price: "2$" },
+  { id: "gold", name: "GOLD", text: "§e§lGOLD", color: "§e", homes: 7, pct: 10, price: "4$" },
+  { id: "emerald", name: "EMERALD", text: "§a§lEMERALD", color: "§a", homes: 8, pct: 15, price: "5$" },
+  { id: "diamond", name: "DIAMOND", text: "§b§lDIAMOND", color: "§b", homes: 10, pct: 20, price: "7$" },
+  { id: "netherite", name: "NETHERITE", text: "§c§lNETHERITE", color: "§c", homes: 12, pct: 25, price: "10$" },
+  { id: "master", name: "MASTER", text: "§6§lMASTER", color: "§6", homes: 14, pct: 30, price: "12$" },
+  { id: "master2", name: "MASTER II", text: "§d§lMASTER II", color: "§d", homes: 16, pct: 40, price: "14$" },
+  { id: "master3", name: "MASTER III", text: "§3§lMASTER III", color: "§b", homes: 18, pct: 50, price: "15$" },
+  { id: "legend", name: "LEGEND", text: "§6§lL§eE§6G§eE§6N§eD", color: "§6", homes: 20, pct: 70, price: "20$" },
 ].map((r, i) => ({ ...r, glyph: G(i), icon: `textures/smp/ranks/${r.id}`, tier: i + 1 }));
 const BY_ID = new Map(RANKS.map((r) => [r.id, r]));
 
@@ -44,6 +44,8 @@ export const rankBadge = (p) => {
   const r = playerRank(p);
   return r ? `${r.glyph} ${r.text}` : "";
 };
+/** how many homes a player may have: the server number, or more with a rank */
+export const homesFor = (p, base) => Math.max(base, playerRank(p)?.homes ?? 0);
 /** % off buy prices and % more sell money */
 export function rankPerks(p) {
   const r = playerRank(p);
@@ -195,7 +197,7 @@ export function openRanks(player, goBack) {
   f.set(4, {
     icon: headIcon(player.name),
     name: `§f§l${player.name}`,
-    lore: mine ? [`§7Your rank: ${mine.glyph} ${mine.text}`, `§a-${mine.pct}% §7buy prices`, `§a+${mine.pct}% §7sell money`] : ["§7You have no rank yet.", "", "§7The higher your rank,", "§7the more you save!"],
+    lore: mine ? [`§7Your rank: ${mine.glyph} ${mine.text}`, `§a-${mine.pct}% §7buy prices`, `§a+${mine.pct}% §7sell money`, `§a${mine.homes} §7homes`] : ["§7You have no rank yet.", "", "§7The higher your rank,", "§7the more you save!"],
   });
   RANKS.forEach((r, i) => {
     const have = mine?.id === r.id;
@@ -207,6 +209,7 @@ export function openRanks(player, goBack) {
         "",
         `§7🛒 Buy prices: §a-${r.pct}%`,
         `§7💰 Sell money: §a+${r.pct}%`,
+        `§7🏠 Homes: §a${r.homes}`,
         "§8   (shop, /mining, /nv, enchants,",
         "§8    /upgrade, /sell, auto sell...)",
         `§7Crown above your head and in chat`,
