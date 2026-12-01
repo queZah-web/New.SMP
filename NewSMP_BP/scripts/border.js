@@ -9,11 +9,9 @@ import { getSettings, saveSettings } from "./settings.js";
 //    is put back 2 blocks inside the edge.
 //  * Ender pearls flying past the edge are removed.
 //  * Blocks can't be broken or placed outside.
-//  * A see-through striped wall (like Minecraft Java) shows when a player is close.
 //  Cheap: only a few number comparisons per player every 4 ticks.
 // ======================================================================
 const CHECK_TICKS = 4;
-const SHOW_DISTANCE = 24; // show the wall when this close to the edge
 
 export function borderInfo() {
   const s = getSettings();
@@ -78,10 +76,7 @@ function pushBack(player, L) {
 
 let tick = 0;
 system.runInterval(() => {
-  if (!B) {
-    if (walls.size) syncWalls(); // border switched off: the wall goes away
-    return;
-  }
+  if (!B) return;
   tick++;
   const dims = new Set();
   for (const p of world.getAllPlayers()) {
@@ -90,11 +85,8 @@ system.runInterval(() => {
     const { x, z } = p.location;
     if (x < L.minX || x > L.maxX || z < L.minZ || z > L.maxZ) {
       pushBack(p, L);
-      continue;
     }
-    wallsFor(p, L);
   }
-  syncWalls();
   // ender pearls past the edge disappear before they land (only where players are)
   for (const d of dims) {
     const L = limits(d);
@@ -112,62 +104,3 @@ system.runInterval(() => {
     }
   }
 }, CHECK_TICKS);
-
-// ---------------------------------------------------------------- the wall
-// panels 16 wide x 32 high (entity smp:border_wall, tools/gen_border.py) stand on the
-// border line around every player close to it. They start exactly at a corner, and
-// the last one before the next corner is narrower, so the wall is a clean square.
-const PANEL = 16, PANEL_H = 32, AROUND = 3; // AROUND panels each side of the player
-const walls = new Map(); // key -> entity
-let want = new Map(); // key -> { dimId, loc, axis, w }
-function wallsFor(p, L) {
-  const { x, y, z } = p.location;
-  const dimId = p.dimension.id;
-  const base = Math.floor(y / PANEL_H) * PANEL_H;
-  const ys = y - base < PANEL_H / 2 ? [base - PANEL_H, base] : [base, base + PANEL_H];
-  const edges = [
-    ["x", L.minX, x - L.minX, z, L.minZ, L.maxZ],
-    ["x", L.maxX, L.maxX - x, z, L.minZ, L.maxZ],
-    ["z", L.minZ, z - L.minZ, x, L.minX, L.maxX],
-    ["z", L.maxZ, L.maxZ - z, x, L.minX, L.maxX],
-  ];
-  for (const [axis, line, dist, along, lo, hi] of edges) {
-    if (dist > SHOW_DISTANCE) continue;
-    const k0 = Math.floor((along - lo) / PANEL);
-    for (let k = k0 - AROUND; k <= k0 + AROUND; k++) {
-      const start = lo + k * PANEL;
-      if (start < lo || start >= hi) continue; // never past a corner
-      const w = Math.min(PANEL, hi - start);
-      for (const yb of ys) {
-        const key = `${dimId}|${axis}|${line}|${start}|${yb}|${w}`;
-        const loc = axis === "x" ? { x: line, y: yb, z: start } : { x: start, y: yb, z: line };
-        want.set(key, { dimId, loc, axis: axis === "x" ? 1 : 0, w });
-      }
-    }
-  }
-}
-function syncWalls() {
-  for (const [key, e] of walls) {
-    if (want.has(key) && e.isValid) continue;
-    try {
-      e.remove();
-    } catch {}
-    walls.delete(key);
-  }
-  for (const [key, w] of want) {
-    if (walls.has(key)) continue;
-    try {
-      const e = world.getDimension(w.dimId).spawnEntity("smp:border_wall", w.loc);
-      e.setProperty("smp:axis", w.axis);
-      e.setProperty("smp:w", Math.max(1, Math.min(PANEL, Math.round(w.w))));
-      walls.set(key, e);
-    } catch {}
-  }
-  want = new Map();
-}
-// wall panels are never saved: leftovers (server stopped while showing) go away when loaded
-world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
-  try {
-    if (entity.typeId === "smp:border_wall" && cause === "Loaded") entity.remove();
-  } catch {}
-});
