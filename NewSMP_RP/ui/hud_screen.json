@@ -8790,5 +8790,512 @@
     ]
    }
   ]
+ },
+ "smp_sat_icons": {
+  "type": "panel",
+  "size": [
+   81,
+   9
+  ],
+  "$atext": "$actionbar_text",
+  "controls": [
+   {
+    "full0": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      0,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "visible": "((not (($atext - '§j§s§k§r') = $atext)))"
+    }
+   },
+   {
+    "half0": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      0,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "clip_direction": "right",
+     "clip_ratio": 0.5,
+     "visible": "(((not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§k§r') = $atext)))))"
+    }
+   },
+   {
+    "full1": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      8,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "visible": "((not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+    }
+   },
+   {
+    "half1": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      8,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "clip_direction": "right",
+     "clip_ratio": 0.5,
+     "visible": "(((not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+    }
+   },
+   {
+    "full2": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      16,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "visible": "((not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+    }
+   },
+   {
+    "half2": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      16,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "clip_direction": "right",
+     "clip_ratio": 0.5,
+     "visible": "(((not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+    }
+   },
+   {
+    "full3": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      24,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "visible": "((not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+    }
+   },
+   {
+    "half3": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      24,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "clip_direction": "right",
+     "clip_ratio": 0.5,
+     "visible": "(((not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+    }
+   },
+   {
+    "full4": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      32,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "visible": "((not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+    }
+   },
+   {
+    "half4": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      32,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "clip_direction": "right",
+     "clip_ratio": 0.5,
+     "visible": "(((not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+    }
+   },
+   {
+    "full5": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      40,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "visible": "((not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+    }
+   },
+   {
+    "half5": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      40,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "clip_direction": "right",
+     "clip_ratio": 0.5,
+     "visible": "(((not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+    }
+   },
+   {
+    "full6": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      48,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "visible": "((not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+    }
+   },
+   {
+    "half6": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      48,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "clip_direction": "right",
+     "clip_ratio": 0.5,
+     "visible": "(((not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+    }
+   },
+   {
+    "full7": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      56,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "visible": "((not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+    }
+   },
+   {
+    "half7": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      56,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "clip_direction": "right",
+     "clip_ratio": 0.5,
+     "visible": "(((not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+    }
+   },
+   {
+    "full8": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      64,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "visible": "((not (($atext - '§j§s§4§r') = $atext)) or (not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+    }
+   },
+   {
+    "half8": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      64,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "clip_direction": "right",
+     "clip_ratio": 0.5,
+     "visible": "(((not (($atext - '§j§s§3§r') = $atext)) or (not (($atext - '§j§s§4§r') = $atext)) or (not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§4§r') = $atext)) or (not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+    }
+   },
+   {
+    "full9": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      72,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "visible": "((not (($atext - '§j§s§2§r') = $atext)) or (not (($atext - '§j§s§3§r') = $atext)) or (not (($atext - '§j§s§4§r') = $atext)) or (not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+    }
+   },
+   {
+    "half9": {
+     "type": "image",
+     "size": [
+      9,
+      9
+     ],
+     "offset": [
+      72,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "texture": "textures/smp/saturation",
+     "layer": 3,
+     "clip_direction": "right",
+     "clip_ratio": 0.5,
+     "visible": "(((not (($atext - '§j§s§1§r') = $atext)) or (not (($atext - '§j§s§2§r') = $atext)) or (not (($atext - '§j§s§3§r') = $atext)) or (not (($atext - '§j§s§4§r') = $atext)) or (not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§2§r') = $atext)) or (not (($atext - '§j§s§3§r') = $atext)) or (not (($atext - '§j§s§4§r') = $atext)) or (not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+    }
+   }
+  ]
+ },
+ "centered_gui_elements_at_bottom_middle": {
+  "modifications": [
+   {
+    "array_name": "controls",
+    "operation": "insert_back",
+    "value": [
+     {
+      "smp_saturation": {
+       "type": "panel",
+       "size": [
+        81,
+        9
+       ],
+       "anchor_from": "top_left",
+       "anchor_to": "top_left",
+       "offset": [
+        100,
+        9
+       ],
+       "layer": 5,
+       "bindings": [
+        {
+         "binding_name": "#show_survival_ui",
+         "binding_name_override": "#visible"
+        }
+       ],
+       "factory": {
+        "name": "hud_actionbar_text_factory",
+        "control_ids": {
+         "hud_actionbar_text": "smp_sat@hud.smp_sat_icons"
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "centered_gui_elements_at_bottom_middle_touch": {
+  "modifications": [
+   {
+    "array_name": "controls",
+    "operation": "insert_back",
+    "value": [
+     {
+      "smp_saturation": {
+       "type": "panel",
+       "size": [
+        81,
+        9
+       ],
+       "anchor_from": "top_left",
+       "anchor_to": "top_left",
+       "offset": [
+        120,
+        9
+       ],
+       "layer": 5,
+       "bindings": [
+        {
+         "binding_name": "#show_survival_ui",
+         "binding_name_override": "#visible"
+        }
+       ],
+       "factory": {
+        "name": "hud_actionbar_text_factory",
+        "control_ids": {
+         "hud_actionbar_text": "smp_sat@hud.smp_sat_icons"
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "not_centered_gui_elements": {
+  "modifications": [
+   {
+    "array_name": "controls",
+    "operation": "insert_back",
+    "value": [
+     {
+      "smp_saturation": {
+       "type": "panel",
+       "size": [
+        81,
+        9
+       ],
+       "anchor_from": "top_right",
+       "anchor_to": "top_right",
+       "offset": [
+        -2,
+        2
+       ],
+       "layer": 5,
+       "bindings": [
+        {
+         "binding_name": "#show_survival_ui",
+         "binding_name_override": "#visible"
+        }
+       ],
+       "factory": {
+        "name": "hud_actionbar_text_factory",
+        "control_ids": {
+         "hud_actionbar_text": "smp_sat@hud.smp_sat_icons"
+        }
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "hud_actionbar_text": {
+  "visible": "(not (((((((((((((((((((((($actionbar_text - '§j§s§0§r') - '§j§s§1§r') - '§j§s§2§r') - '§j§s§3§r') - '§j§s§4§r') - '§j§s§5§r') - '§j§s§6§r') - '§j§s§7§r') - '§j§s§8§r') - '§j§s§9§r') - '§j§s§a§r') - '§j§s§b§r') - '§j§s§c§r') - '§j§s§d§r') - '§j§s§e§r') - '§j§s§f§r') - '§j§s§g§r') - '§j§s§h§r') - '§j§s§i§r') - '§j§s§j§r') - '§j§s§k§r') = ''))"
  }
 }

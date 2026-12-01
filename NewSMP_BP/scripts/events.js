@@ -1,3 +1,4 @@
+import { actionBar } from "./regen.js";
 import { system, world, Player, StructureSaveMode } from "@minecraft/server";
 import { addMoney } from "./economy.js";
 import { fail, fmt, ok, getContainer } from "./utils.js";
@@ -413,7 +414,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((e) => {
   // no ender chests during the event (no smuggling event items out)
   if (e.block.typeId === "minecraft:ender_chest" && inEvent(e.player)) {
     e.cancel = true;
-    system.run(() => e.player.onScreenDisplay.setActionBar("§cEnder chests are locked during Death Fight"));
+    system.run(() => actionBar(e.player, "§cEnder chests are locked during Death Fight"));
   }
 });
 world.afterEvents.entitySpawn.subscribe(({ entity }) => {
@@ -455,7 +456,7 @@ function pushInside(p, b) {
   let y = l.y;
   try { const top = p.dimension.getTopmostBlock({ x, z }); if (top && l.y < top.location.y - 1) y = top.location.y + 1; } catch {}
   p.teleport({ x, y, z }, { dimension: p.dimension });
-  p.onScreenDisplay.setActionBar("§cYou can't leave the arena!");
+  actionBar(p, "§cYou can't leave the arena!");
 }
 
 let t = 0;
@@ -473,7 +474,7 @@ system.runInterval(() => {
       const spot = S.spots.get(id);
       if (spot && Math.hypot(p.location.x - spot.x, p.location.z - spot.z) > 1.2) p.teleport(spot, { dimension: p.dimension });
       if (t % 4 === 0) {
-        p.onScreenDisplay.setActionBar(left > 0 ? `§c§l⚔ Death Fight §r§7starts in §e§l${left}` : "§a§lFIGHT!");
+        actionBar(p, left > 0 ? `§c§l⚔ Death Fight §r§7starts in §e§l${left}` : "§a§lFIGHT!");
         if (left > 0 && left <= 5) p.playSound("random.click");
       }
     }
@@ -514,7 +515,7 @@ system.runInterval(() => {
       else if (p.location.y < b.floor - c.dfDepth - 1) {
         try { const top = p.dimension.getTopmostBlock({ x: p.location.x, z: p.location.z }); p.teleport({ ...p.location, y: (top?.location.y ?? b.floor) + 1 }, { dimension: p.dimension }); } catch {}
       }
-      if (t % 4 === 0) p.onScreenDisplay.setActionBar(`§c⚔ §fAlive: §c${alive} §8| §fKills: §c${r.kills} §8| §fTime: §e${clock(S.endAt - now)}`);
+      if (t % 4 === 0) actionBar(p, `§c⚔ §fAlive: §c${alive} §8| §fKills: §c${r.kills} §8| §fTime: §e${clock(S.endAt - now)}`);
     } else if (inside && !p.hasTag("smp_admin")) {
       // spectators / dead players are kept out of the arena
       const l = p.location;
@@ -523,7 +524,7 @@ system.runInterval(() => {
         ? { x: Math.abs(l.x - b.minX) < Math.abs(l.x - b.maxX) ? b.minX - 3 : b.maxX + 3, z: l.z }
         : { x: l.x, z: Math.abs(l.z - b.minZ) < Math.abs(l.z - b.maxZ) ? b.minZ - 3 : b.maxZ + 3 };
       try { const top = p.dimension.getTopmostBlock(out); p.teleport({ ...out, y: (top?.location.y ?? l.y) + 1 }, { dimension: p.dimension }); } catch {}
-      p.onScreenDisplay.setActionBar("§7Death Fight is running — the arena is closed");
+      actionBar(p, "§7Death Fight is running — the arena is closed");
     }
     if (c.dfBorderVisible && t % 2 === 0 && p.dimension.id === b.dim) showBorder(p, b);
   }

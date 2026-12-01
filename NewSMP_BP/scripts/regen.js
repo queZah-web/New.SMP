@@ -2,23 +2,53 @@ import { system, world } from "@minecraft/server";
 import { wcfg } from "./worldrules.js";
 
 // ======================================================================
-//  JAVA HEALTH REGEN — healing works exactly like Minecraft Java (1.9+):
-//   • food bar FULL (20) and saturation left → 1 heart-half every 0.5 s
-//     (fast healing), uses 1.5 saturation each time
-//     (less saturation than 1.5 left → heals that part, uses the rest)
-//   • food 18 or more (9 drumsticks) → 1 heart-half every 4 s,
-//     uses 1.5 points (exhaustion 6): saturation first, then food
-//   • food under 18 → no healing
-//  Bedrock's own regen is switched off (gamerule naturalRegeneration) so
-//  the two never add up. Admin: /opr → Edit → World Rules → Java Health Regen.
-//  Turning it off gives Bedrock's normal regen back.
-//  Cheap: one check per player every 2 ticks.
+//  JAVA SATURATION — healing + the yellow saturation bar over the food bar
+//  (the way of the "Java Saturation" add-on the owner gave us, made to work
+//  together with everything else).
+//
+//  HEALING (every 0.5 s, survival players who are hurt):
+//   • saturation 3 or more and food 18+ → +½ heart, -1.5 saturation
+//   • else food above 18 (19-20)        → +½ heart, -1 food
+//   • Peaceful: saturation stays at 5
+//   Bedrock's own regen is off (gamerule naturalRegeneration) so they never
+//   add up. Admin: /opr → Edit → World Rules → Java Health Regen.
+//
+//  THE BAR: the HUD can only read text the script sends, so every actionbar
+//  message starts with a hidden code "§j§s§<value>§r" (colour codes = invisible).
+//  The resource pack (tools/gen_hud.py) reads the value and draws the yellow
+//  outlines exactly over the food icons. A message with only the code is never
+//  shown, so normal messages (teleport countdowns, auto sell, kills...) are
+//  NOT cut: every actionbar of the add-on goes through actionBar() below,
+//  which keeps the code in front of the message.
 // ======================================================================
-const STEP = 2; // ticks between checks
-const timers = new Map(); // playerId -> ticks (Java's foodTickTimer)
-const debts = new Map(); // playerId -> part of a food point already used
-let applied; // last state written to the gamerule
+const CODES = "0123456789abcdefghijk"; // saturation 0..20 (rounded up)
+const code = (v) => `§j§s§${CODES[Math.max(0, Math.min(20, v))]}§r`;
+const SHOW_MS = 2500; // a message is put back with the code for this long
 
+const last = new Map(); // playerId -> { msg, at, v, sent }
+
+/** every actionbar message of the add-on: shows the message and keeps the saturation bar */
+export function actionBar(player, msg) {
+  try {
+    const s = last.get(player.id) ?? { sent: 0 };
+    s.v = Math.max(0, Math.min(20, satValue(player)));
+    s.msg = String(msg ?? "");
+    s.at = Date.now();
+    s.sent = Date.now();
+    last.set(player.id, s);
+    player.onScreenDisplay.setActionBar(code(s.v) + s.msg);
+  } catch {}
+}
+
+function satValue(p) {
+  try {
+    return Math.ceil(p.getComponent("minecraft:player.saturation")?.currentValue ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
+let applied;
 function setRule(on) {
   if (applied === on) return;
   try {
@@ -27,52 +57,55 @@ function setRule(on) {
   } catch {}
 }
 
+const SURVIVAL = new Set(["Survival", "survival", "Adventure", "adventure"]);
 system.runInterval(() => {
   const on = !!wcfg().javaRegen;
   setRule(on);
-  if (!on) return;
+  let peaceful = false;
+  try {
+    peaceful = String(world.getDifficulty()) === "Peaceful";
+  } catch {}
+  const now = Date.now();
   for (const p of world.getAllPlayers()) {
     try {
-      const hp = p.getComponent("minecraft:health");
-      const food = p.getComponent("minecraft:player.hunger");
       const sat = p.getComponent("minecraft:player.saturation");
-      if (!hp || !food || !sat) continue;
-      const h = hp.currentValue, max = hp.effectiveMax;
-      const f = food.currentValue, s = sat.currentValue;
-      if (h <= 0 || h >= max) {
-        timers.set(p.id, 0);
-        continue;
+      if (!sat) continue;
+      let gm = "Survival";
+      try {
+        gm = String(p.getGameMode());
+      } catch {}
+      if (on && SURVIVAL.has(gm)) {
+        const hp = p.getComponent("minecraft:health");
+        const food = p.getComponent("minecraft:player.hunger");
+        if (peaceful) sat.setCurrentValue(5);
+        if (hp && food && hp.currentValue > 0 && hp.currentValue < hp.effectiveMax) {
+          const s = sat.currentValue, f = food.currentValue;
+          if (s >= 3 && f >= 18) {
+            if (!peaceful) sat.setCurrentValue(s - 1.5);
+            hp.setCurrentValue(Math.min(hp.currentValue + 1, hp.effectiveMax));
+          } else if (f > 18) {
+            if (!peaceful) food.setCurrentValue(f - 1);
+            hp.setCurrentValue(Math.min(hp.currentValue + 1, hp.effectiveMax));
+          }
+        }
       }
-      let t = (timers.get(p.id) ?? 0) + STEP;
-      if (f >= 20 && s > 0) {
-        // fast healing with saturation
-        if (t >= 10) {
-          const use = Math.min(s, 6); // exhaustion it costs (6 = 1.5 saturation)
-          hp.setCurrentValue(Math.min(max, h + use / 6));
-          sat.setCurrentValue(Math.max(0, s - use / 4));
-          t = 0;
-        }
-      } else if (f >= 18) {
-        if (t >= 80) {
-          hp.setCurrentValue(Math.min(max, h + 1));
-          // Java: exhaustion 6 = 1.5 points, first from saturation, then from food
-          // (half points are kept until they make a whole food point)
-          let debt = (debts.get(p.id) ?? 0) + 1.5;
-          const fromSat = Math.min(s, debt);
-          if (fromSat > 0) sat.setCurrentValue(s - fromSat);
-          debt -= fromSat;
-          const whole = Math.floor(debt);
-          if (whole > 0) food.setCurrentValue(Math.max(0, f - whole));
-          debts.set(p.id, debt - whole);
-          t = 0;
-        }
-      } else t = 0;
-      timers.set(p.id, t);
+      // the bar: send only when the value changed (or now and then), and
+      // keep a message that is still showing
+      const v = Math.max(0, Math.min(20, Math.ceil(sat.currentValue)));
+      const st = last.get(p.id) ?? { msg: "", at: 0, v: -1, sent: 0 };
+      if (st.v !== v || now - st.sent > 5000) {
+        st.v = v;
+        st.sent = now;
+        last.set(p.id, st);
+        const keep = st.msg && now - st.at < SHOW_MS ? st.msg : "";
+        p.onScreenDisplay.setActionBar(code(v) + keep);
+      }
     } catch {}
   }
-}, STEP);
+}, 10);
 
-world.afterEvents.playerLeave.subscribe(({ playerId }) => {
-  timers.delete(playerId);
-  debts.delete(playerId);
+world.afterEvents.playerLeave.subscribe(({ playerId }) => last.delete(playerId));
+world.afterEvents.playerSpawn.subscribe(({ player }) => {
+  const st = last.get(player.id);
+  if (st) st.v = -1; // draw the bar again after respawn / join
 });

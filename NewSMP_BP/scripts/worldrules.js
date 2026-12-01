@@ -1,3 +1,4 @@
+import { actionBar } from "./regen.js";
 import { system, world, Player, ItemStack } from "@minecraft/server";
 import { getSettings } from "./settings.js";
 import { log } from "./logs.js";
@@ -199,7 +200,7 @@ world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
       entity.remove();
       const name = type.replace("minecraft:", "").replace(/_/g, " ");
       for (const p of dim.getPlayers({ location: loc, maxDistance: 12 }))
-        p.onScreenDisplay.setActionBar(`§cToo many animals here §7(max ${c.mlPerType} ${name}s in ${c.mlRadius} blocks)§c — the baby dropped its meat`);
+        actionBar(p, `§cToo many animals here §7(max ${c.mlPerType} ${name}s in ${c.mlRadius} blocks)§c — the baby dropped its meat`);
     } catch {}
   });
 });

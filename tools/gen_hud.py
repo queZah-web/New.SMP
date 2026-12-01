@@ -99,5 +99,42 @@ ui = {
                   for d, (a, o) in POS.items() for ch, w in WIDTHS.items()],
     }]},
 }
+
+# ---------------------------------------------------------------- Java saturation bar
+# The script (scripts/regen.js) starts every actionbar message with a hidden code
+# "§j§s§<c>§r" (c = saturation 0..20 as 0-9, a-k). The yellow outlines are drawn
+# exactly over the 10 food icons (each 9x9, 8 px apart, 81 x 9 in total), only in
+# survival. A message that is ONLY the code is never shown, so messages are not cut.
+SAT_CODES = "0123456789abcdefghijk"
+SAT_PREFIX = ["§j§s§" + c + "§r" for c in SAT_CODES]
+def has_value(n):
+    """expression: saturation >= n"""
+    return "(" + " or ".join(f"(not (($atext - '{SAT_PREFIX[v]}') = $atext))" for v in range(n, 21)) + ")"
+sat_icons = []
+for k in range(10):                      # k = 0 is the leftmost icon (points 19-20)
+    full_at, half_at = 20 - 2 * k, 19 - 2 * k
+    base = {"type": "image", "size": [9, 9], "offset": [8 * k, 0], "anchor_from": "top_left", "anchor_to": "top_left",
+            "texture": "textures/smp/saturation", "layer": 3}
+    sat_icons.append({f"full{k}": {**base, "visible": has_value(full_at)}})
+    sat_icons.append({f"half{k}": {**base, "clip_direction": "right", "clip_ratio": 0.5,
+                                   "visible": f"({has_value(half_at)} and (not {has_value(full_at)}))"}})
+ui["smp_sat_icons"] = {"type": "panel", "size": [81, 9], "$atext": "$actionbar_text", "controls": sat_icons}
+def sat_area(anchor, offset):
+    return {"type": "panel", "size": [81, 9], "anchor_from": anchor, "anchor_to": anchor, "offset": offset, "layer": 5,
+            "bindings": [{"binding_name": "#show_survival_ui", "binding_name_override": "#visible"}],
+            "factory": {"name": "hud_actionbar_text_factory", "control_ids": {"hud_actionbar_text": "smp_sat@hud.smp_sat_icons"}}}
+# same place as the food bar of each HUD layout (vanilla hud_screen.json):
+#   centered (180 wide): food icons x 100..181, y 9..18   touch (200 wide): x 120..201
+#   top right (not centered): right edge 2 px from the side, y 2
+for panel, area in [("centered_gui_elements_at_bottom_middle", sat_area("top_left", [100, 9])),
+                    ("centered_gui_elements_at_bottom_middle_touch", sat_area("top_left", [120, 9])),
+                    ("not_centered_gui_elements", sat_area("top_right", [-2, 2]))]:
+    ui[panel] = {"modifications": [{"array_name": "controls", "operation": "insert_back", "value": [{"smp_saturation": area}]}]}
+# the normal actionbar: hidden when the text is only the code (no message)
+only_code = "$actionbar_text"
+for pfx in SAT_PREFIX:
+    only_code = f"({only_code} - '{pfx}')"
+ui["hud_actionbar_text"] = {"visible": f"(not ({only_code} = ''))"}
+
 json.dump(ui, open(os.path.join(RP, "ui", "hud_screen.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print("hud ok")

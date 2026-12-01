@@ -1,3 +1,4 @@
+import { actionBar } from "./regen.js";
 import { system, world } from "@minecraft/server";
 import { getSettings, saveSettings } from "./settings.js";
 
@@ -70,7 +71,7 @@ function pushBack(player, L) {
     player.clearVelocity?.();
   } catch {}
   player.teleport(target, { dimension: dim, keepVelocity: false });
-  player.onScreenDisplay.setActionBar("§c§lYou reached the world border!");
+  actionBar(player, "§c§lYou reached the world border!");
   player.playSound("note.bass");
 }
 

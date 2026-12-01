@@ -1,3 +1,4 @@
+import { actionBar } from "./regen.js";
 import { discounted, priceFor } from "./playerranks.js";
 import { afterCountdown } from "./tpwait.js";
 import { system, world } from "@minecraft/server";
@@ -129,7 +130,7 @@ function doRtp(player, cave) {
       return;
     }
     ticks++;
-    player.onScreenDisplay.setActionBar(`§a🌍 Finding a safe ${cave ? "cave" : "place"}${".".repeat(1 + (ticks % 3))}`);
+    actionBar(player, `§a🌍 Finding a safe ${cave ? "cave" : "place"}${".".repeat(1 + (ticks % 3))}`);
     let spot;
     try {
       ow.getTopmostBlock({ x: pt.x, z: pt.z }); // throws while the chunk is not loaded yet

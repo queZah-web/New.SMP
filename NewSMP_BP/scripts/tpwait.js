@@ -1,3 +1,4 @@
+import { actionBar } from "./regen.js";
 import { system, world } from "@minecraft/server";
 import { getSettings } from "./settings.js";
 
@@ -38,7 +39,7 @@ export function afterCountdown(player, label, done) {
   let left = total;
   const show = () => {
     try {
-      player.onScreenDisplay.setActionBar(`§d✦ §fTeleporting to ${label} §r§fin §d§l${Math.ceil(left / 20)}s  ${bar(left, total)}\n§7Don't move!`);
+      actionBar(player, `§d✦ §fTeleporting to ${label} §r§fin §d§l${Math.ceil(left / 20)}s  ${bar(left, total)}\n§7Don't move!`);
     } catch {}
   };
   show();
@@ -80,7 +81,7 @@ export function cancelCountdown(player, msg) {
   stop(player);
   if (!msg) return;
   try {
-    player.onScreenDisplay.setActionBar(msg);
+    actionBar(player, msg);
     player.playSound("note.bass");
   } catch {}
 }

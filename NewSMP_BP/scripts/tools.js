@@ -1,3 +1,4 @@
+import { actionBar } from "./regen.js";
 import { discounted, priceFor, was } from "./playerranks.js";
 import { system, world, ItemStack, GameMode } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
@@ -253,7 +254,7 @@ function useTool(player, n) {
   try {
     eq.setEquipment("Mainhand", it);
   } catch {}
-  if (done < n) player.onScreenDisplay.setActionBar("§cYour tool is almost broken — repair it!");
+  if (done < n) actionBar(player, "§cYour tool is almost broken — repair it!");
   return done;
 }
 
@@ -902,9 +903,9 @@ function sellChest(player, block) {
     recordSale(player, it.typeId, it.amount, sellPriceFor(player, def) * it.amount, "chest sell");
     c.setItem(i, undefined);
   }
-  if (!count) return player.onScreenDisplay.setActionBar("§7Chest Sell » nothing to sell in this chest");
+  if (!count) return actionBar(player, "§7Chest Sell » nothing to sell in this chest");
   addMoney(player, money);
   player.playSound("random.orb");
-  player.onScreenDisplay.setActionBar(`§aChest Sell §7» §e${count.toLocaleString()} items §7→ ${fmt(money)}`);
+  actionBar(player, `§aChest Sell §7» §e${count.toLocaleString()} items §7→ ${fmt(money)}`);
   log("SELL", player.name, `chest sell: ${count} items for $${money}`);
 }

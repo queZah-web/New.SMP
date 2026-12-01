@@ -1,3 +1,4 @@
+import { actionBar } from "./regen.js";
 import { system, world, Player } from "@minecraft/server";
 import { ChestForm, PAGE_SLOTS } from "./chestui.js";
 import { getMoney, topBalances } from "./economy.js";
@@ -258,7 +259,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
         try {
           hp = ` §8(§c❤ ${Math.round((killer.getComponent("minecraft:health")?.currentValue ?? 0) * 5) / 10}§8)`;
         } catch {}
-        killer.onScreenDisplay.setActionBar(`§a+1 Kill §8» §f${deadEntity.name}${k.s > 1 ? ` §6(${k.s} streak)` : ""}`);
+        actionBar(killer, `§a+1 Kill §8» §f${deadEntity.name}${k.s > 1 ? ` §6(${k.s} streak)` : ""}`);
         if (k.s === 5 || k.s === 10 || k.s === 25 || (k.s > 25 && k.s % 25 === 0))
           world.sendMessage(`§6§l⚔ ${killer.name}§r§6 is on a §l${k.s} kill streak§r§6!`);
         if (lost >= 5) world.sendMessage(`§e${killer.name}§7 ended §e${deadEntity.name}§7's §6${lost} kill streak§7!`);

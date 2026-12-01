@@ -1,3 +1,4 @@
+import { actionBar } from "./regen.js";
 import { system, world, Player } from "@minecraft/server";
 import { getSettings } from "./settings.js";
 
@@ -72,13 +73,13 @@ system.runInterval(() => {
     try {
       if (end <= now) {
         tagged.delete(p.id);
-        p.onScreenDisplay.setActionBar("§a⚔ You are out of combat");
+        actionBar(p, "§a⚔ You are out of combat");
         continue;
       }
       const left = Math.ceil((end - now) / 1000);
       const total = ccfg().ctSeconds;
       const bars = Math.round((left / total) * 10);
-      p.onScreenDisplay.setActionBar(`§c⚔ Combat §f${left}s §8[§c${"|".repeat(bars)}§7${"|".repeat(10 - bars)}§8]`);
+      actionBar(p, `§c⚔ Combat §f${left}s §8[§c${"|".repeat(bars)}§7${"|".repeat(10 - bars)}§8]`);
     } catch {}
   }
 }, 10);

@@ -1,3 +1,4 @@
+import { actionBar } from "./regen.js";
 import { system, world } from "@minecraft/server";
 import { setting } from "./settings.js";
 import { registry, parseKey, hologramText } from "./generators.js";
@@ -115,7 +116,7 @@ function updateVillagers() {
       // only tell players who are near a villager
       try {
         if (p.dimension.getEntities({ type: VILLAGERS[0], location: p.location, maxDistance: 16 }).length)
-          p.onScreenDisplay.setActionBar("§a✔ Villagers restocked their trades!");
+          actionBar(p, "§a✔ Villagers restocked their trades!");
       } catch {}
     }
   }

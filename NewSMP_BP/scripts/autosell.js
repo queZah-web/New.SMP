@@ -1,3 +1,4 @@
+import { actionBar } from "./regen.js";
 import { ItemStack, system, world } from "@minecraft/server";
 import { ChestForm, PAGE_SLOTS } from "./chestui.js";
 import { addMoney, balanceItem } from "./economy.js";
@@ -105,7 +106,7 @@ system.runInterval(() => {
       const r = shown.get(player.id);
       const sum = r && now - r.t < SHOW_MS ? { n: r.n + count, m: r.m + earned, t: now } : { n: count, m: earned, t: now };
       shown.set(player.id, sum);
-      if (pref(player, "asMsg")) player.onScreenDisplay.setActionBar(`§6Auto Sell §7» §e${sum.n.toLocaleString()} items §7→ ${fmt(sum.m)}`);
+      if (pref(player, "asMsg")) actionBar(player, `§6Auto Sell §7» §e${sum.n.toLocaleString()} items §7→ ${fmt(sum.m)}`);
     }
   }
 }, CHECK_TICKS);
