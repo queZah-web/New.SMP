@@ -93,6 +93,41 @@ export function discountLore(p) {
 
 let onChange = () => {};
 export const onRankChange = (fn) => (onChange = fn);
+/** the name above the head / chat changed (e.g. /settings → Rank Display) */
+export const rankDisplayChanged = (p) => onChange(p);
+
+// /settings → Rank Display: per place "full" (crown + rank), "text" (rank only), "off"
+export const PLACES = [
+  { id: "head", name: "Above your head", icon: "minecraft:armor_stand" },
+  { id: "chat", name: "In the chat", icon: "minecraft:writable_book" },
+  { id: "dash", name: "On the dashboard", icon: "minecraft:filled_map" },
+];
+export function displayMode(p, place) {
+  try {
+    const m = JSON.parse(p.getDynamicProperty("smp:rankshow") ?? "{}")[place];
+    return m === "text" || m === "off" ? m : "full";
+  } catch {
+    return "full";
+  }
+}
+export function setDisplayMode(p, place, mode) {
+  let d = {};
+  try {
+    d = JSON.parse(p.getDynamicProperty("smp:rankshow") ?? "{}");
+  } catch {}
+  d[place] = mode;
+  p.setDynamicProperty("smp:rankshow", JSON.stringify(d));
+  onChange(p);
+}
+/** the server rank as shown in a place: "♛ LEGEND", "LEGEND" or "" */
+export function shownRank(p, place) {
+  const r = playerRank(p);
+  const m = displayMode(p, place);
+  if (!r || m === "off") return "";
+  return m === "text" ? r.text : `${r.glyph} ${r.text}`;
+}
+/** the colour of the name in a place (white when the rank is hidden there) */
+export const shownColor = (p, place) => (displayMode(p, place) === "off" ? undefined : playerRank(p)?.color);
 export function setRank(admin, target, id) {
   const r = BY_ID.get(id);
   try {

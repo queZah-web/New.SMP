@@ -3,7 +3,7 @@ import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
 import { getMoney } from "./economy.js";
 import { clanTagFor } from "./clans.js";
-import { playerRank, GLYPH, onRankChange } from "./playerranks.js";
+import { GLYPH, onRankChange, shownRank, shownColor, displayMode } from "./playerranks.js";
 
 // ======================================================================
 //  RANKS
@@ -64,21 +64,24 @@ export function rankOf(p) {
   if (isOp(p) || p.hasTag("smp_admin")) return "admin";
   return "member";
 }
-/** staff badge with its crown ("" for members) */
-function staffBadge(p) {
+/** staff badge ("" for members): OWNER with its crown (if the player shows crowns
+ *  in that place), ADMIN (every operator) always without a crown */
+function staffBadge(p, place) {
   const c = rcfg();
   const r = rankOf(p);
   if (!c.ranksOn || r === "member") return "";
-  if (r === "owner") return c.rankOwner === rankDefaults.rankOwner ? `${GLYPH.owner} §d§lOWNER` : c.rankOwner;
-  return c.rankAdmin === rankDefaults.rankAdmin ? `${GLYPH.admin} §c§lADMIN` : c.rankAdmin;
+  if (r === "owner") {
+    if (c.rankOwner !== rankDefaults.rankOwner) return c.rankOwner;
+    return displayMode(p, place) === "full" ? `${GLYPH.owner} §d§lOWNER` : "§d§lOWNER";
+  }
+  return c.rankAdmin;
 }
-/** every badge of a player: "OWNER • LEGEND" ("" = none) */
-export function badges(p) {
-  const pr = playerRank(p);
-  return [staffBadge(p), pr ? `${pr.glyph} ${pr.text}` : ""].filter(Boolean).join("§r §8• §r");
+/** every badge of a player in a place (head / chat / dash): "OWNER • LEGEND" ("" = none) */
+export function badges(p, place = "head") {
+  return [staffBadge(p, place), shownRank(p, place)].filter(Boolean).join("§r §8• §r");
 }
 export function rankLabel(p) {
-  return badges(p) || "§7Member";
+  return badges(p, "dash") || "§7Member";
 }
 
 function setOwner(player) {
@@ -132,12 +135,13 @@ function chatTag(p, data) {
 const lastTag = new Map();
 function updateTag(p) {
   const c = rcfg();
-  const b = badges(p);
-  const color = playerRank(p)?.color ?? "§f"; // the name in the colour of the rank
+  const b = badges(p, "head");
+  const color = shownColor(p, "head") ?? "§f"; // the name in the colour of the rank
   const name = clanTagFor(p) + color + p.name; // [TAG] of the clan before the name
   let tag = b ? `${b}§r\n${name}` : name;
   if (c.moneyTag) tag += "\n" + moneyLine(getMoney(p)); // the player's money under the name
-  chatTag(p, { p: (b ? b + "§r " : "") + clanTagFor(p), n: color });
+  const cb = badges(p, "chat");
+  chatTag(p, { p: (cb ? cb + "§r " : "") + clanTagFor(p), n: shownColor(p, "chat") ?? "§f" });
   if (lastTag.get(p.id) === tag && p.nameTag === tag) return;
   try {
     p.nameTag = tag;

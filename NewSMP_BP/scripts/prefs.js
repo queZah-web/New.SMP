@@ -2,6 +2,7 @@ import { world } from "@minecraft/server";
 import { ChestForm, rowCols } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { ICON, ok, headIcon } from "./utils.js";
+import { playerRank, PLACES, displayMode, setDisplayMode, GLYPH } from "./playerranks.js";
 
 // ======================================================================
 //  /settings — each player's own switches (like DonutSMP)
@@ -67,6 +68,15 @@ export function openSettings(player) {
     links.vein && { item: { ...links.vein(player), onClick: (p) => { links.toggleVein(p); openSettings(p); } }, state: links.veinOn(player) },
     links.magnet && { item: { ...links.magnet(player), onClick: (p) => { links.toggleMagnet(p); openSettings(p); } }, state: links.magnetOn(player) },
     links.crown && { item: { ...links.crown(player), onClick: (p) => { links.toggleCrown(p); openSettings(p); } }, state: links.crownOn(player) },
+    {
+      item: {
+        icon: playerRank(player)?.icon ?? "textures/smp/ranks/silver",
+        name: "§6§l👑 Rank Display",
+        lore: ["§7Show your rank with its crown,", "§7only the rank, or hide it:", ...PLACES.map((x) => `§f${x.name}: ${MODE_NAME[displayMode(player, x.id)]}`), "", "§7Your perks always stay.", "", "§eClick to change"],
+        onClick: (p) => openRankDisplay(p),
+      },
+      state: null,
+    },
     links.dashboard && { item: { icon: getIcon("minecraft:filled_map") ?? UNKNOWN_ICON, name: "§d§lDashboard", lore: ["§7Show / hide / move it", "", "§eClick to open"], onClick: (p) => links.dashboard(p) }, state: null },
   ].filter(Boolean);
   const put = (row, list) => {
@@ -79,6 +89,39 @@ export function openSettings(player) {
   put(1, top);
   put(3, bottom);
   f.set(4, { icon: getIcon("minecraft:comparator") ?? UNKNOWN_ICON, name: "§f§l⚙ Your Settings", lore: ["§7Switch things on / off", "§7just for you"] });
+  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
+  f.show(player);
+}
+
+const MODE_NAME = { full: "§aCrown + Rank", text: "§eRank only", off: "§cHidden" };
+function openRankDisplay(player) {
+  const r = playerRank(player);
+  const f = new ChestForm("§8§l👑 Rank Display");
+  const crown = r ? r.glyph : GLYPH.owner;
+  const text = r ? r.text : "§7(your rank)";
+  f.set(4, {
+    icon: r?.icon ?? "textures/smp/ranks/silver",
+    name: r ? `${r.glyph} ${r.text}` : "§7No server rank",
+    lore: ["§7Choose how your rank shows", "§7in each place.", "", "§7Hiding it does not remove", "§7your perks (discounts, sell bonus)."],
+  });
+  PLACES.forEach((pl, row) => {
+    const now = displayMode(player, pl.id);
+    const base = 18 + row * 9;
+    f.set(base + 1, { icon: getIcon(pl.icon) ?? UNKNOWN_ICON, name: `§f§l${pl.name}` });
+    [["full", `${crown} ${text}`], ["text", text], ["off", "§8(nothing)"]].forEach(([mode, look], k) => {
+      f.set(base + 3 + k * 2, {
+        icon: mode === "full" ? "textures/smp/pane_lime" : mode === "text" ? "textures/smp/pane_yellow" : "textures/smp/pane_red",
+        green: now === mode,
+        name: `${MODE_NAME[mode]}${now === mode ? " §r§a✔" : ""}`,
+        lore: [`§7Looks like: §r${look}`, "", now === mode ? "§aChosen" : "§eClick to choose"],
+        onClick: (p) => {
+          setDisplayMode(p, pl.id, mode);
+          openRankDisplay(p);
+        },
+      });
+    });
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => openSettings(p) });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
 }
