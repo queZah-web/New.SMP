@@ -1,3 +1,4 @@
+import { discounted } from "./playerranks.js";
 import { system, world, EnchantmentTypes } from "@minecraft/server";
 import { ChestForm, rowCols } from "./chestui.js";
 import { balanceItem, getMoney, takeMoney, addMoney } from "./economy.js";
@@ -81,7 +82,7 @@ export function openUpgrade(player) {
   if (ck.stars >= 5) {
     f.set(40, { icon: getIcon("minecraft:nether_star"), name: "§6§l★★★★★ MAX", lore: ["§7This tool is fully upgraded!"] });
   } else {
-    const price = cfg.upPrices[ck.stars];
+    const price = discounted(player, cfg.upPrices[ck.stars]);
     f.set(40, {
       icon: ready ? "textures/smp/pane_lime" : "textures/smp/pane_gray",
       name: ready ? `§a§lUPGRADE TO ${"★".repeat(next)}` : "§7§lNot ready",
@@ -150,7 +151,7 @@ function upgrade(player) {
   if (!ck.list.every(([, good]) => good)) return fail(player, "The tool doesn't have everything it needs yet.");
   if (ck.stars >= 5) return fail(player, "This tool is already ★★★★★.");
   const next = ck.stars + 1;
-  const price = cfg.upPrices[ck.stars];
+  const price = discounted(player, cfg.upPrices[ck.stars]);
   if (!takeMoney(player, price)) return fail(player, `You need ${fmt(price)}`);
   const tool = takeFromStructure(player, `smp:up_${it.typeId.replace("minecraft:", "")}_${next}`, it.typeId, 5 + next);
   if (!tool) {

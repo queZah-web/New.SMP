@@ -1,0 +1,117 @@
+import { world } from "@minecraft/server";
+import { ChestForm } from "./chestui.js";
+import { ICON, headIcon } from "./utils.js";
+import { log } from "./logs.js";
+
+// ======================================================================
+//  SERVER RANKS (bought from the owner): SILVER → LEGEND
+//  * a crown + the rank name above the player's head and in chat
+//  * cheaper prices for EVERYTHING you buy with money (shop, enchantments,
+//    /mining, /nv, /upgrade, /rtp, /back, generators, clans)
+//  * more money for everything you sell (shop, /sell, auto sell, chest sell)
+//    — never more than what the item costs to buy, so no money loops
+//  Admin gives / removes: /opr → Player Ranks, or /rank <player> <rank>
+//  Crowns are font characters .. drawn by tools/gen_ranks.py
+//  (same order as the list below).
+// ======================================================================
+const G = (i) => String.fromCharCode(0xe500 + i);
+export const GLYPH = { owner: G(9), admin: G(10) };
+
+// text: the rank name in its colours, color: the player name in chat / above the head
+export const RANKS = [
+  { id: "silver", name: "SILVER", text: "§f§lSILVER", color: "§f", pct: 5, price: "2$" },
+  { id: "gold", name: "GOLD", text: "§e§lGOLD", color: "§e", pct: 10, price: "4$" },
+  { id: "emerald", name: "EMERALD", text: "§a§lEMERALD", color: "§a", pct: 15, price: "5$" },
+  { id: "diamond", name: "DIAMOND", text: "§b§lDIAMOND", color: "§b", pct: 20, price: "7$" },
+  { id: "netherite", name: "NETHERITE", text: "§c§lNETHERITE", color: "§c", pct: 25, price: "10$" },
+  { id: "master", name: "MASTER", text: "§6§lMASTER", color: "§6", pct: 30, price: "12$" },
+  { id: "master2", name: "MASTER II", text: "§d§lMASTER II", color: "§d", pct: 40, price: "14$" },
+  { id: "master3", name: "MASTER III", text: "§3§lMASTER III", color: "§b", pct: 50, price: "15$" },
+  { id: "legend", name: "LEGEND", text: "§6§lL§eE§6G§eE§6N§eD", color: "§6", pct: 70, price: "20$" },
+].map((r, i) => ({ ...r, glyph: G(i), icon: `textures/smp/ranks/${r.id}`, tier: i + 1 }));
+const BY_ID = new Map(RANKS.map((r) => [r.id, r]));
+
+/** the rank of a player (or undefined) */
+export function playerRank(p) {
+  try {
+    return BY_ID.get(p.getDynamicProperty("smp:prank"));
+  } catch {
+    return undefined;
+  }
+}
+/** crown + name, e.g. "♛ LEGEND" (glyph) — "" without a rank */
+export const rankBadge = (p) => {
+  const r = playerRank(p);
+  return r ? `${r.glyph} ${r.text}` : "";
+};
+/** % off buy prices and % more sell money */
+export function rankPerks(p) {
+  const r = playerRank(p);
+  return r ? { buy: r.pct, sell: r.pct, name: r.name } : { buy: 0, sell: 0 };
+}
+/** a price after the rank discount (for everything bought with money) */
+export function discounted(p, price) {
+  price = Math.max(0, Math.floor(Number(price) || 0));
+  const d = rankPerks(p).buy;
+  return d > 0 && price > 0 ? Math.max(1, Math.ceil(price * (1 - d / 100))) : price;
+}
+/** "§a-20% §7(DIAMOND)" line for menus, or [] */
+export function discountLore(p) {
+  const r = playerRank(p);
+  return r ? [`${r.glyph} ${r.text}§r§7: §a-${r.pct}%`] : [];
+}
+
+let onChange = () => {};
+export const onRankChange = (fn) => (onChange = fn);
+export function setRank(admin, target, id) {
+  const r = BY_ID.get(id);
+  try {
+    target.setDynamicProperty("smp:prank", r ? r.id : undefined);
+  } catch {}
+  onChange(target);
+  if (r) {
+    world.sendMessage(`§8§l» §r${r.glyph} §f${target.name} §7is now ${r.text}§r§7! §8(§a-${r.pct}% buy · +${r.pct}% sell§8)`);
+    try {
+      target.playSound("ui.toast.challenge_complete");
+    } catch {}
+  } else target.sendMessage("§7Your rank was removed.");
+  log("ADMIN", admin?.name ?? "server", `rank of ${target.name}: ${r ? r.name : "none"}`);
+}
+export const rankById = (id) => BY_ID.get(id);
+
+// ---------------------------------------------------------------- /ranks
+// the 9 ranks in a 3x3 square in the middle of the chest, like the poster
+const SLOTS = [11, 13, 15, 20, 22, 24, 29, 31, 33];
+export function openRanks(player, goBack) {
+  const mine = playerRank(player);
+  const f = new ChestForm("§8§l✦ §5ZYTHER §8RANKS ✦");
+  f.set(4, {
+    icon: headIcon(player.name),
+    name: `§f§l${player.name}`,
+    lore: mine ? [`§7Your rank: ${mine.glyph} ${mine.text}`, `§a-${mine.pct}% §7buy prices`, `§a+${mine.pct}% §7sell money`] : ["§7You have no rank yet.", "", "§7The higher your rank,", "§7the more you save!"],
+  });
+  RANKS.forEach((r, i) => {
+    const have = mine?.id === r.id;
+    f.set(SLOTS[i], {
+      icon: r.icon,
+      name: `${r.glyph} ${r.text}`,
+      lore: [
+        `§8Tier ${r.tier} of ${RANKS.length}`,
+        "",
+        `§7🛒 Buy prices: §a-${r.pct}%`,
+        `§7💰 Sell money: §a+${r.pct}%`,
+        "§8   (shop, /mining, /nv, enchants,",
+        "§8    /upgrade, /sell, auto sell...)",
+        `§7Crown above your head and in chat`,
+        "",
+        `§7Price: §a${r.price} §7Asiacell`,
+        "",
+        have ? "§a§l✔ YOUR RANK" : "§eAsk the owner to buy it",
+      ],
+      green: have,
+    });
+  });
+  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
+  if (goBack) f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
+  f.show(player);
+}

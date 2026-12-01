@@ -1,3 +1,4 @@
+import { discounted } from "./playerranks.js";
 import { system, world, Player } from "@minecraft/server";
 import { ChestForm } from "./chestui.js";
 import { getMoney, takeMoney, addMoney, balanceItem } from "./economy.js";
@@ -56,20 +57,21 @@ export function goBack(player) {
   if (b.why !== "death" && !c.backTeleports) return fail(player, "/back only works after you die.");
   const wait = c.backCooldown * 1000 - (Date.now() - (lastBack.get(player.id) ?? 0));
   if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before using /back again.`);
-  if (c.backPrice > 0 && !takeMoney(player, c.backPrice)) return fail(player, `/back costs ${fmt(c.backPrice)}`);
+  const backPrice = discounted(player, c.backPrice);
+  if (backPrice > 0 && !takeMoney(player, backPrice)) return fail(player, `/back costs ${fmt(backPrice)}`);
   const here = player.location, hereDim = player.dimension.id;
   try {
     player.teleport({ x: b.x, y: b.y, z: b.z }, { dimension: world.getDimension(b.dim) });
   } catch {
-    if (c.backPrice > 0) addMoney(player, c.backPrice); // refund
+    if (backPrice > 0) addMoney(player, backPrice); // refund
     return fail(player, "Teleport failed.");
   }
   lastBack.set(player.id, Date.now());
   // /back again takes you to where you just were
   player.setDynamicProperty("smp:back", JSON.stringify({ x: here.x, y: here.y, z: here.z, dim: hereDim, why: "back", t: Date.now() }));
   ok(player, `Back to your ${b.why === "death" ? "death point" : "last location"} §7(${DIM[b.dim] ?? b.dim} ${Math.floor(b.x)} ${Math.floor(b.y)} ${Math.floor(b.z)})` +
-    (c.backPrice > 0 ? ` §7for ${fmt(c.backPrice)}` : ""));
-  log("PAY", player.name, `used /back to ${b.why} location${c.backPrice > 0 ? ` for $${c.backPrice}` : ""}`);
+    (backPrice > 0 ? ` §7for ${fmt(backPrice)}` : ""));
+  log("PAY", player.name, `used /back to ${b.why} location${backPrice > 0 ? ` for $${backPrice}` : ""}`);
 }
 
 // ---------------------------------------------------------------- /nv
@@ -121,7 +123,8 @@ export function openNv(player) {
   });
   const opts = c.nvOptions.slice(0, 7);
   const start = 22 - Math.floor(opts.length / 2);
-  opts.forEach((o, i) => {
+  opts.forEach((o0, i) => {
+    const o = { ...o0, price: discounted(player, o0.price) };
     const perm = o.min === 0;
     const free = o.price <= 0;
     f.set(start + i, {
@@ -130,7 +133,7 @@ export function openNv(player) {
       name: `§b§l${nvName(o.min)}`,
       lore: [free ? "§aFree" : `Price: ${fmt(o.price)}`, s.until === -1 ? "§dYou already have it forever" : getMoney(player) >= o.price ? "§eClick to buy" : "§cNot enough money"],
       onClick: (p) => {
-        buyNv(p, o);
+        buyNv(p, o0);
         openNv(p);
       },
     });
@@ -158,7 +161,8 @@ export function openNv(player) {
   f.border().show(player);
 }
 
-function buyNv(player, o) {
+function buyNv(player, o0) {
+  const o = { ...o0, price: discounted(player, o0.price) };
   const s = nvState(player);
   if (s.until === -1) return fail(player, "You already have permanent night vision.");
   if (o.price > 0 && !takeMoney(player, o.price)) return fail(player, `You need ${fmt(o.price)}`);

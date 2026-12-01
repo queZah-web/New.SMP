@@ -37,6 +37,7 @@ import { openRtp, startRtp } from "./rtp.js";
 import { openClan, clanChat } from "./clans.js";
 import { openUpgrade } from "./upgrade.js";
 import { openSettings, setSettingsLinks } from "./prefs.js";
+import { RANKS, openRanks, setRank, rankById } from "./playerranks.js";
 import { freeOn } from "./tools.js";
 import { crownOff, toggleCrown } from "./crowns.js";
 
@@ -61,6 +62,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   reg.registerEnum("smp:tool", ["timber", "vein", "hammer", "chestsell", "smelter", "magnet"]);
   reg.registerEnum("smp:autoword", ["sell", "on", "off"]);
   reg.registerEnum("smp:rtpmode", ["surface", "cave"]);
+  reg.registerEnum("smp:rankid", [...RANKS.map((r) => r.id), "none"]);
 
   const cmd = (name, description, handler, { perm = CommandPermissionLevel.Any, mandatory, optional } = {}) => {
     const def = { name: `smp:${name}`, description, permissionLevel: perm, cheatsRequired: false };
@@ -149,6 +151,19 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("clan", "Your clan", forPlayer(openClan, true));
   cmd("upgrade", "Upgrade the tool in your hand (5 stars of speed)", forPlayer(openUpgrade, true));
   cmd("settings", "Your settings: teleport requests, block a player, payments...", forPlayer(openSettings, true));
+  cmd("ranks", "Server ranks: Silver to Legend and their perks", forPlayer((p) => openRanks(p), true));
+  cmd("rank", "Server ranks: Silver to Legend and their perks", forPlayer((p) => openRanks(p), true));
+  cmd(
+    "setrank",
+    "Give a server rank to a player (admin): /setrank <player> <rank|none>",
+    forPlayer((p, targets, id) => {
+      for (const t of targets ?? []) {
+        setRank(p, t, id === "none" ? null : id);
+        ok(p, `§e${t.name}§r: ${id === "none" ? "rank removed" : `now ${rankById(id)?.text ?? id}`}`);
+      }
+    }, true),
+    { perm: CommandPermissionLevel.GameDirectors, mandatory: [P("player"), { type: CustomCommandParamType.Enum, name: "smp:rankid" }] }
+  );
   // clan chat: every word is its own parameter, so a message works without "quotes"
   cmd("cc", "Clan chat: /cc <message>", forPlayer((p, ...w) => clanChat(p, w.filter((x) => x !== undefined).join(" "))), {
     mandatory: [S("message")],

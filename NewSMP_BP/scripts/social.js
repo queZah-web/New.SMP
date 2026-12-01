@@ -20,6 +20,7 @@ import { openRtp } from "./rtp.js";
 import { openClan } from "./clans.js";
 import { openUpgrade } from "./upgrade.js";
 import { pref, isBlocked, openSettings } from "./prefs.js";
+import { openRanks } from "./playerranks.js";
 
 const maxHomes = () => setting("maxHomes");
 
@@ -305,6 +306,7 @@ export function openMenu(player) {
     // ⚙ YOU
     [
       { icon: I("minecraft:comparator"), name: "§f§l⚙ Settings", lore: ["Teleport requests, block a", "player, payments, clan", "invites, messages...", "", "§e/settings"], onClick: (p) => openSettings(p) },
+      { icon: "textures/smp/ranks/legend", name: "§6§l👑 Ranks", lore: ["Silver to Legend:", "cheaper buying, more", "money when you sell", "", "§e/ranks"], onClick: (p) => openRanks(p, openMenu) },
       { icon: I("minecraft:filled_map"), name: "§d§lDashboard", lore: ["Show / hide / move the", "side panel, leaderboards", "", "§e/dashboard"], onClick: (p) => openDashboard(p) },
       {
         icon: cOff ? "textures/smp/pane_red" : "textures/smp/crowns/owner_icon",
@@ -339,6 +341,8 @@ export function openMenu(player) {
   place(3, FIVE, [byName(travel, "Back"), byName(travel, "Clan"), byName(travel, "Death Fight"), byName(money, "Top Balances"), byName(rewards, "Crowns")]);
   place(4, FOUR, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Mining"), byName(rewards, "Upgrade")]);
   place(5, [0, 2, 6, 8], [byName(you, "Settings"), byName(rewards, "Night Vision"), byName(you, "Dashboard"), byName(you, "Commands")]);
+  f.set(2, byName(you, "Ranks")); // top row: ranks · your head · crown on / off
+  f.set(6, you.find((x) => x.name.includes("Crown:")));
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
 }

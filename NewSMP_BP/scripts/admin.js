@@ -27,6 +27,7 @@ import { openToolsAdmin } from "./tools.js";
 import { openRtpAdmin } from "./rtp.js";
 import { openClanAdmin } from "./clans.js";
 import { ccfg } from "./combat.js";
+import { RANKS, playerRank, setRank } from "./playerranks.js";
 import { isOp, isOwner, ownerInfo, transferOwner, rankDefaults, refreshTags } from "./ranks.js";
 import { dcfg, dfDefaults, eventState, openLobby, closeLobby, adminAdd, adminRemove, startEvent, endEvent, saveKitFromView } from "./events.js";
 import { EFFECTS, TITLE_TEXT, crownCfg, crownKeys, saveCrown, holders, crownLore, giveAdminCrown, resetHolder, setHolder, adminTag } from "./crowns.js";
@@ -81,7 +82,13 @@ export function openAdmin(player) {
     onClick: (p) => openEdit(p),
   });
   const b = borderInfo();
-  f.set(31, {
+  f.set(32, {
+    icon: "textures/smp/ranks/legend",
+    name: "§6§l👑 Player Ranks",
+    lore: ["§7Give or remove a rank:", ...RANKS.map((r) => `${r.glyph} ${r.text} §r§8(-${r.pct}%)`), "", "§eClick to choose a player"],
+    onClick: (p) => pickOnline(p, "§8§lGive a rank to...", (a, t) => openGiveRank(a, t), openAdmin),
+  });
+  f.set(30, {
     icon: icon("minecraft:barrier") ,
     name: "§c§lWorld Border",
     lore: [b.on ? `§aON§7: ${fmt(b.radius).replace("$", "")}§7 blocks each side` : "§cOFF", "", "§eClick to set up"],
@@ -95,6 +102,45 @@ export function openAdmin(player) {
   });
   f.set(49, close());
   f.border().show(player);
+}
+
+// ---------------------------------------------------------------- player ranks
+const RANK_SLOTS = [11, 13, 15, 20, 22, 24, 29, 31, 33];
+function openGiveRank(admin, target) {
+  if (!guard(admin)) return;
+  if (!target?.isValid) return fail(admin, "That player left.");
+  const now = playerRank(target);
+  const f = new ChestForm(`§8§lRank » ${target.name}`);
+  f.set(4, { icon: headIcon(target.name), name: `§f§l${target.name}`, lore: [`§7Rank now: ${now ? `${now.glyph} ${now.text}` : "§8none"}`] });
+  RANKS.forEach((r, i) => {
+    const has = now?.id === r.id;
+    f.set(RANK_SLOTS[i], {
+      icon: r.icon,
+      name: `${r.glyph} ${r.text}`,
+      lore: [`§a-${r.pct}% §7buy · §a+${r.pct}% §7sell`, "", has ? "§a✔ Has this rank" : "§eClick to give"],
+      green: has,
+      onClick: (p) => {
+        if (!guard(p)) return;
+        if (target.isValid) setRank(p, target, r.id);
+        openGiveRank(p, target);
+      },
+    });
+  });
+  if (now) {
+    f.set(40, {
+      icon: "textures/smp/pane_red",
+      name: "§c§lRemove rank",
+      lore: [`§7Takes ${now.text}§r§7 away`, "", "§eClick to remove"],
+      onClick: (p) => {
+        if (!guard(p)) return;
+        if (target.isValid) setRank(p, target, null);
+        openGiveRank(p, target);
+      },
+    });
+  }
+  f.set(45, back((p) => pickOnline(p, "§8§lGive a rank to...", (a, t) => openGiveRank(a, t), openAdmin)));
+  f.set(49, close());
+  f.show(admin);
 }
 
 // ---------------------------------------------------------------- events

@@ -1,3 +1,4 @@
+import { discounted } from "./playerranks.js";
 import { ItemStack, system, world } from "@minecraft/server";
 import { ChestForm, PAGE_SLOTS } from "./chestui.js";
 import { SPAWNERS } from "./spawnerdata.js";
@@ -364,7 +365,7 @@ export function openGenerator(player, key) {
     ].filter((l) => l !== ""),
   });
   if (level < c.maxLevel) {
-    const cost = upgradeCost(def, level);
+    const cost = discounted(player, upgradeCost(def, level));
     f.set(46, {
       icon: getIcon("minecraft:experience_bottle") ?? "textures/items/experience_bottle",
       name: `§d§lUpgrade to Lv ${level + 1}`,
@@ -373,7 +374,7 @@ export function openGenerator(player, key) {
       onClick: (p) => {
         const rr = registry();
         const lv = rr[key]?.l ?? 1;
-        const cc = upgradeCost(def, lv);
+        const cc = discounted(p, upgradeCost(def, lv));
         if (lv >= cfg().maxLevel) fail(p, "Already max level.");
         else if (!takeMoney(p, cc)) fail(p, `You need ${fmt(cc)}`);
         else {

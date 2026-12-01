@@ -1,3 +1,4 @@
+import { discounted } from "./playerranks.js";
 import { system, world, Player } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced, GLASS_DARK } from "./chestui.js";
@@ -111,7 +112,7 @@ function noClan(player) {
   f.set(20, {
     icon: getIcon("minecraft:writable_book"),
     name: "§a§lCreate a Clan",
-    lore: [`Price: ${fmt(cfg.clanPrice)}`, `Up to ${cfg.clanMax} members`, "", getMoney(player) >= cfg.clanPrice ? "§eClick to create" : "§cNot enough money"],
+    lore: [`Price: ${fmt(discounted(player, cfg.clanPrice))}`, `Up to ${cfg.clanMax} members`, "", getMoney(player) >= discounted(player, cfg.clanPrice) ? "§eClick to create" : "§cNot enough money"],
     onClick: (p) => createClan(p),
   });
   f.set(22, {
@@ -130,7 +131,7 @@ function noClan(player) {
 async function createClan(player) {
   const cfg = clcfg();
   if (clanOf(player)) return openClan(player);
-  if (getMoney(player) < cfg.clanPrice) return fail(player, `Creating a clan costs ${fmt(cfg.clanPrice)}`);
+  if (getMoney(player) < discounted(player, cfg.clanPrice)) return fail(player, `Creating a clan costs ${fmt(discounted(player, cfg.clanPrice))}`);
   const res = await showForced(player, new ModalFormData().title("Create a Clan")
     .textField("Clan name (3-16 letters)", "e.g. Shadow Wolves")
     .textField("TAG above names (2-4 letters / numbers)", "e.g. WOLF")
@@ -145,14 +146,15 @@ async function createClan(player) {
     if (c.tag === tag) return fail(player, `The TAG §e${tag}§r is taken.`), createClan(player);
     if (c.name.toLowerCase() === name.toLowerCase()) return fail(player, `The name §e${name}§r is taken.`), createClan(player);
   }
-  if (!takeMoney(player, cfg.clanPrice)) return fail(player, `Creating a clan costs ${fmt(cfg.clanPrice)}`);
+  const clanPrice = discounted(player, cfg.clanPrice);
+  if (!takeMoney(player, clanPrice)) return fail(player, `Creating a clan costs ${fmt(clanPrice)}`);
   const c = { id: Date.now().toString(36), name, tag, color: COLORS[col][0], ff: false, bank: 0, home: null, created: Date.now(),
     members: { [player.id]: { n: player.name, r: "leader", j: Date.now() } } };
   store(c);
   player.setDynamicProperty("smp:clan", c.id);
   player.playSound("random.levelup");
   world.sendMessage(`§9⚑ §e${player.name}§7 created the clan ${c.color}[${tag}] §l${name}§r§7!`);
-  log("PAY", player.name, `created clan [${tag}] ${name} for $${cfg.clanPrice}`);
+  log("PAY", player.name, `created clan [${tag}] ${name} for $${clanPrice}`);
   openClan(player);
 }
 

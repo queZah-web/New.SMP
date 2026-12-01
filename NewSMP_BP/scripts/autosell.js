@@ -132,7 +132,7 @@ export function openAutoSell(player, page = 0) {
     f.set(PAGE_SLOTS[i], {
       icon: def.icon,
       name: `§a✔ §f${def.name}`,
-      lore: [`§c§lSell §r${fmtSell(def.sell)} §7each`, "", "§cClick to remove"],
+      lore: [`§c§lSell §r${fmtSell(sellPriceFor(player, def))} §7each`, "", "§cClick to remove"],
       onClick: (p) => {
         toggleItem(p, def.id);
         openAutoSell(p, page);
@@ -237,7 +237,7 @@ function pickItems(player, cat, page) {
     f.set(PAGE_SLOTS[i], {
       icon: def.icon,
       name: on ? `§a✔ §f${def.name}` : `§f${def.name}`,
-      lore: [`§c§lSell §r${fmtSell(def.sell)} §7each`, on ? "§aAuto sell: ON" : "§7Auto sell: OFF", "", on ? "§cClick to remove" : "§eClick to add"],
+      lore: [`§c§lSell §r${fmtSell(sellPriceFor(player, def))} §7each`, on ? "§aAuto sell: ON" : "§7Auto sell: OFF", "", on ? "§cClick to remove" : "§eClick to add"],
       onClick: (p) => {
         toggleItem(p, def.id);
         pickItems(p, cat, page);

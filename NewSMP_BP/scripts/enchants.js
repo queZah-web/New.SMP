@@ -1,3 +1,4 @@
+import { discounted, discountLore } from "./playerranks.js";
 import { ItemStack, EnchantmentTypes } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced, centerSlots } from "./chestui.js";
@@ -183,7 +184,7 @@ export function openEnchantShop(player, groupId = "armor", goBack) {
         icon: getIcon("minecraft:enchanted_book"),
         roman: roman(x.max),
         name: `${curse(id) ? "§c" : "§d"}§l${x.name}`,
-        lore: [`Levels: §fI${x.max > 1 ? ` - ${roman(x.max)}` : ""}`, ...Array.from({ length: x.max }, (_, k) => `§7${roman(k + 1)}: ${fmt(enchPrice(id, k + 1))}`), "", "§eClick to buy a book"],
+        lore: [`Levels: §fI${x.max > 1 ? ` - ${roman(x.max)}` : ""}`, ...Array.from({ length: x.max }, (_, k) => `§7${roman(k + 1)}: ${fmt(discounted(player, enchPrice(id, k + 1)))}`), ...discountLore(player), "", "§eClick to buy a book"],
         onClick: (p) => openBookLevels(p, id, () => openEnchantShop(p, g.id, goBack)),
       });
     });
@@ -206,7 +207,7 @@ function openBookLevels(player, id, goBack) {
   f.set(4, balanceItem(player));
   const start = 22 - Math.floor(x.max / 2);
   for (let lv = 1; lv <= x.max; lv++) {
-    const price = enchPrice(id, lv);
+    const price = discounted(player, enchPrice(id, lv));
     f.set(start + lv - 1, {
       icon: getIcon("minecraft:enchanted_book"),
       roman: roman(lv),
@@ -226,7 +227,7 @@ function openBookLevels(player, id, goBack) {
 function buyBook(player, id, lv) {
   if (!enchEnabled(id)) return fail(player, "This enchantment is not for sale.");
   const x = enchList().get(id);
-  const price = enchPrice(id, lv);
+  const price = discounted(player, enchPrice(id, lv));
   if (freeSlots(player) < 1) return fail(player, "Your inventory is full!");
   const book = makeBook(id, lv);
   if (!book) return fail(player, "This book can't be made in this game version.");
@@ -250,7 +251,7 @@ function builder(player, { title, base, have, sel, extraCost, buyName, buyLore, 
   applyAll(test, sel);
   const e = enchantable(test);
   const cost = Object.entries(sel).reduce((s, [id, lv]) => s + Math.max(0, enchPrice(id, lv) - enchPrice(id, have[id] ?? 0)), 0);
-  const total = cost + extraCost;
+  const total = discounted(player, cost) + extraCost; // rank discount on the enchantments (the item price has it already)
 
   const shown = [];
   for (const x of enchList().values()) {
@@ -313,7 +314,7 @@ function builder(player, { title, base, have, sel, extraCost, buyName, buyLore, 
   f.set(51, {
     icon: "textures/smp/pane_lime",
     name: buyName,
-    lore: [...buyLore, `§fTotal: ${fmt(total)}`, "", getMoney(player) >= total ? "§eClick to buy" : "§cNot enough money"],
+    lore: [...buyLore, ...discountLore(player), `§fTotal: ${fmt(total)}`, "", getMoney(player) >= total ? "§eClick to buy" : "§cNot enough money"],
     onClick: (p) => onBuy(p, sel, total),
   });
   f.set(53, { icon: ICON.close, name: "§cClose", close: true });

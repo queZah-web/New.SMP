@@ -1,3 +1,4 @@
+import { discounted } from "./playerranks.js";
 import { system, world, ItemStack, GameMode } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced, GLASS_DARK, rowCols } from "./chestui.js";
@@ -98,7 +99,7 @@ export function openTools(player) {
     f.set(9 + rcols[i], {
       icon: getIcon(t.icon),
       name: t.name,
-      lore: [...t.how.map((l) => "§7" + l), "", active ? `§fTime left: ${left(r)}` : `§fFrom ${fmt(rentPrice(key, 1))} §7/ hour`, "", "§eClick to rent / add time"],
+      lore: [...t.how.map((l) => "§7" + l), "", active ? `§fTime left: ${left(r)}` : `§fFrom ${fmt(discounted(player, rentPrice(key, 1)))} §7/ hour`, "", "§eClick to rent / add time"],
       onClick: (p) => openRent(p, key),
     });
     f.set(18 + rcols[i], {
@@ -155,7 +156,7 @@ function openRent(player, key) {
   f.set(13, { icon: getIcon(t.icon), name: t.name, lore: [...t.how.map((l) => "§7" + l), "", hasTime(r) ? `§fTime left: ${left(r)}` : "§7Not rented"] });
   const cols = [1, 3, 5, 7];
   RENT_TIMES.forEach(([h], i) => {
-    const price = rentPrice(key, h);
+    const price = discounted(player, rentPrice(key, h));
     const per = Math.round(price / h);
     f.set(27 + cols[i], {
       icon: getIcon("minecraft:clock"),
@@ -179,7 +180,7 @@ function rentTool(player, key, hours) {
   const t = RENTALS[key];
   const s = tstate(player);
   if (s[key].until === -1) return fail(player, `You already have ${t.name}§r forever.`);
-  const price = rentPrice(key, hours);
+  const price = discounted(player, rentPrice(key, hours));
   if (!takeMoney(player, price)) return fail(player, `You need ${fmt(price)}`);
   s[key] = { until: Math.max(Date.now(), s[key].until || 0) + hours * 3600000, off: false, warned: false };
   tsave(player, s);

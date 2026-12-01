@@ -13,6 +13,7 @@ import { log } from "./logs.js";
 import { isBundle } from "./bundles.js";
 import { generatorDefs } from "./generators.js";
 import { crownPerks } from "./crowns.js";
+import { rankPerks, playerRank } from "./playerranks.js";
 import { openEnchantShop, openShopEnchant, isEnchantableId, enchList, ecfg } from "./enchants.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, fmtSell, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer, isPlainItem } from "./utils.js";
@@ -128,16 +129,23 @@ function data() {
   return (cache = { cats, byId });
 }
 
-// ======================= crown perks =======================
-/** price per item for this player, after crown discount */
+// ======================= crown + rank perks =======================
+/** buy discount / sell bonus in %: the server rank and the worn crown together
+ *  (discounts multiply: -70% and -10% = -73%, never free; sell bonuses add up) */
+export function perksOf(player) {
+  const c = crownPerks(player), r = rankPerks(player);
+  const buy = Math.min(90, 100 - (100 - c.buy) * (100 - r.buy) / 100);
+  return { buy, sell: c.sell + r.sell, crown: c, rank: r };
+}
+/** price per item for this player, after the rank / crown discount */
 export function buyPriceFor(player, item) {
-  const d = crownPerks(player).buy;
+  const d = perksOf(player).buy;
   return d > 0 ? Math.max(1, Math.ceil(item.buy * (1 - d / 100))) : item.buy;
 }
 /** sell price per item for this player, after crown bonus — always below what they would pay */
 export function sellPriceFor(player, item) {
   if (!(item?.sell > 0)) return 0;
-  const { sell: b, buy: d } = crownPerks(player);
+  const { sell: b, buy: d } = perksOf(player);
   if (!b && !d) return item.sell;
   // never past the item's recipe margin (with the discount applied to the ingredients too),
   // so even with crown perks no recipe / villager trade can make money
@@ -146,9 +154,12 @@ export function sellPriceFor(player, item) {
   return Math.max(0, Math.min(s, buyPriceFor(player, item) - 1));
 }
 function perkLore(player) {
+  const out = [];
+  const r = playerRank(player);
+  if (r) out.push(`${r.glyph} ${r.text}§r§7: §a-${r.pct}% buy, +${r.pct}% sell`);
   const p = crownPerks(player);
-  if (!p.sell && !p.buy) return [];
-  return [`§6👑 ${p.name}§r§6: ${p.buy ? `-${p.buy}% buy` : ""}${p.buy && p.sell ? ", " : ""}${p.sell ? `+${p.sell}% sell` : ""}`];
+  if (p.sell || p.buy) out.push(`§6👑 ${p.name}§r§6: ${p.buy ? `-${p.buy}% buy` : ""}${p.buy && p.sell ? ", " : ""}${p.sell ? `+${p.sell}% sell` : ""}`);
+  return out;
 }
 
 // ======================= purchase limits =======================

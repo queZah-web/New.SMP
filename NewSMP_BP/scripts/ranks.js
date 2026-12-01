@@ -3,6 +3,7 @@ import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
 import { getMoney } from "./economy.js";
 import { clanTagFor } from "./clans.js";
+import { playerRank, GLYPH, onRankChange } from "./playerranks.js";
 
 // ======================================================================
 //  RANKS
@@ -63,10 +64,21 @@ export function rankOf(p) {
   if (isOp(p) || p.hasTag("smp_admin")) return "admin";
   return "member";
 }
-export function rankLabel(p) {
+/** staff badge with its crown ("" for members) */
+function staffBadge(p) {
   const c = rcfg();
   const r = rankOf(p);
-  return r === "owner" ? c.rankOwner : r === "admin" ? c.rankAdmin : "§7Member";
+  if (!c.ranksOn || r === "member") return "";
+  if (r === "owner") return c.rankOwner === rankDefaults.rankOwner ? `${GLYPH.owner} §d§lOWNER` : c.rankOwner;
+  return c.rankAdmin === rankDefaults.rankAdmin ? `${GLYPH.admin} §c§lADMIN` : c.rankAdmin;
+}
+/** every badge of a player: "OWNER • LEGEND" ("" = none) */
+export function badges(p) {
+  const pr = playerRank(p);
+  return [staffBadge(p), pr ? `${pr.glyph} ${pr.text}` : ""].filter(Boolean).join("§r §8• §r");
+}
+export function rankLabel(p) {
+  return badges(p) || "§7Member";
 }
 
 function setOwner(player) {
@@ -106,8 +118,8 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
 // the rank in chat: the add-on "Zyther SMP Chat" (other pack, needs the Beta APIs
 // experiment) reads this tag and writes "OWNER name: message" in the chat
 const CHAT = "smpchat:";
-function chatTag(p, prefix) {
-  const want = CHAT + encodeURIComponent(prefix);
+function chatTag(p, data) {
+  const want = CHAT + encodeURIComponent(JSON.stringify(data));
   try {
     const tags = p.getTags().filter((t) => t.startsWith(CHAT));
     if (tags.length === 1 && tags[0] === want) return;
@@ -120,11 +132,12 @@ function chatTag(p, prefix) {
 const lastTag = new Map();
 function updateTag(p) {
   const c = rcfg();
-  const r = rankOf(p);
-  const name = clanTagFor(p) + "§f" + p.name; // [TAG] of the clan before the name
-  let tag = !c.ranksOn || r === "member" ? name : `${r === "owner" ? c.rankOwner : c.rankAdmin}§r\n${name}`;
+  const b = badges(p);
+  const color = playerRank(p)?.color ?? "§f"; // the name in the colour of the rank
+  const name = clanTagFor(p) + color + p.name; // [TAG] of the clan before the name
+  let tag = b ? `${b}§r\n${name}` : name;
   if (c.moneyTag) tag += "\n" + moneyLine(getMoney(p)); // the player's money under the name
-  chatTag(p, (!c.ranksOn || r === "member" ? "" : (r === "owner" ? c.rankOwner : c.rankAdmin) + " ") + clanTagFor(p));
+  chatTag(p, { p: (b ? b + "§r " : "") + clanTagFor(p), n: color });
   if (lastTag.get(p.id) === tag && p.nameTag === tag) return;
   try {
     p.nameTag = tag;
@@ -138,3 +151,9 @@ export function refreshTags() {
   lastTag.clear();
   for (const p of world.getAllPlayers()) updateTag(p);
 }
+
+// a new rank shows at once
+onRankChange((p) => {
+  lastTag.delete(p.id);
+  updateTag(p);
+});
