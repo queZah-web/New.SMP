@@ -1163,7 +1163,7 @@ function editWorldRules(admin) {
     lore: [`Area: §f${c.mlRadius} blocks around`, `Max of one animal: §f${c.mlPerType || "no limit"}`, `Max of all animals: §f${c.mlTotal || "no limit"}`, "", "§eClick to change"],
     onClick: async (p) => {
       const res = await showForced(p, new ModalFormData().title("Animal Limit")
-        .slider("Area: blocks around the baby", 10, 100, { valueStep: 5, defaultValue: Math.min(100, Math.max(10, c.mlRadius)) })
+        .slider("Area: blocks around (also the size of the squares checked every 10 s)", 10, 100, { valueStep: 5, defaultValue: Math.min(100, Math.max(10, c.mlRadius)) })
         .slider("Max of ONE kind (cows, pigs...) - 0 = no limit", 0, 200, { valueStep: 5, defaultValue: Math.min(200, c.mlPerType) })
         .slider("Max of ALL animals together - 0 = no limit", 0, 500, { valueStep: 10, defaultValue: Math.min(500, c.mlTotal) }));
       if (res && !res.canceled) {

@@ -14,7 +14,7 @@ import {
   openMenu, openHomes, setHome, delHome, goHome, setSpawn, goSpawn, openPay,
   sendTpa, tpAccept, tpDeny, pay, showMoney, openBaltop,
 } from "./social.js";
-import { fmt, ok } from "./utils.js";
+import { fmt, ok, fail } from "./utils.js";
 import { log } from "./logs.js";
 import "./chests.js";
 import "./bundles.js";
@@ -43,6 +43,18 @@ import "./regen.js";
 import "./punish.js";
 import { crownOff, toggleCrown } from "./crowns.js";
 
+/** an online player from a typed name (exact, else the only one that starts with / contains it) */
+function findPlayer(name) {
+  const n = String(name ?? "").trim().replace(/^@/, "").toLowerCase();
+  if (!n) return undefined;
+  const all = world.getAllPlayers();
+  const exact = all.find((p) => p.name.toLowerCase() === n);
+  if (exact) return exact;
+  const starts = all.filter((p) => p.name.toLowerCase().startsWith(n));
+  if (starts.length === 1) return starts[0];
+  const has = all.filter((p) => p.name.toLowerCase().includes(n));
+  return has.length === 1 ? has[0] : undefined;
+}
 const UI_HINT = "§7Close the chat to open the menu.";
 
 /** Wrap a handler: players only, run outside the read-only command context. */
@@ -176,8 +188,15 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd(
     "pay",
     "Send money to a player (/pay opens the pay menu)",
-    forPlayer((p, targets, amount) => (amount === undefined ? openPay(p, targets?.[0]) : pay(p, targets?.[0], amount)), true),
-    { optional: [P("player"), I("amount")] }
+    // /pay → pay menu, /pay <name> → pay page for that player, /pay <name> <amount> → pays at once.
+    // (the name is plain text, part of the name is enough; an empty / 0 amount opens the menu)
+    forPlayer((p, name, amount) => {
+      const t = findPlayer(name);
+      if (name && !t) return fail(p, `No online player called §e${name}`);
+      if (!(Number(amount) > 0)) return openPay(p, t);
+      pay(p, t, amount);
+    }, true),
+    { optional: [S("player"), I("amount")] }
   );
   cmd("sethome", "Set a home", forPlayer((p, name) => setHome(p, name ?? "home")), { optional: [S("name")] });
   cmd("home", "Teleport home / open homes menu", forPlayer((p, name) => goHome(p, name), true), { optional: [S("name")] });

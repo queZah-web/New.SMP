@@ -154,9 +154,10 @@ system.runInterval(() => {
 export const resetClearLagTimer = () => (next = 0);
 
 // ---------------------------------------------------------------- animal limit (less lag)
-// When animals breed and there are already too many of that animal around
-// (inside mlRadius blocks), the new baby dies at once and drops the meat it
-// would give as an adult. Optional limit for all animals together too.
+// Too many of one animal around (inside mlRadius blocks, default 50 per type):
+//  • a new one (born, spawn egg, natural, dispenser...) dies at once
+//  • every 10 s bigger groups are brought back down to the limit
+// Optional limit for all animals together too (mlTotal).
 const ANIMALS = {
   "minecraft:cow": [["minecraft:beef", 1, 3], ["minecraft:leather", 0, 2]],
   "minecraft:mooshroom": [["minecraft:beef", 1, 3], ["minecraft:leather", 0, 2]],
@@ -173,34 +174,114 @@ const ANIMALS = {
 };
 export const mlcfg = () => ({ ...wrDefaults, ...getSettings() });
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function tooMany(c, dim, loc, type) {
+  const near = { location: loc, maxDistance: c.mlRadius };
+  if (c.mlPerType > 0 && dim.getEntities({ ...near, type }).length > c.mlPerType) return true;
+  if (c.mlTotal > 0) {
+    let all = 0;
+    for (const e of dim.getEntities(near)) if (ANIMALS[e.typeId]) all++;
+    if (all > c.mlTotal) return true;
+  }
+  return false;
+}
+/** an extra animal dies (its normal drops fall), with a little smoke */
+function cull(e) {
+  const loc = e.location, dim = e.dimension;
+  try {
+    dim.spawnParticle("minecraft:basic_smoke_particle", { x: loc.x, y: loc.y + 0.5, z: loc.z });
+  } catch {}
+  try {
+    if (!e.kill()) throw 0;
+  } catch {
+    // could not kill (e.g. invulnerable): drop its meat and remove it
+    for (const [id, lo, hi] of ANIMALS[e.typeId] ?? []) {
+      const n = rnd(lo, hi);
+      if (n > 0) dim.spawnItem(new ItemStack(id, n), loc);
+    }
+    e.remove();
+  }
+}
+// any new animal (born, spawn egg, natural spawn, dispenser, command...): over the limit → it dies
 world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
-  if (cause !== "Born" || !ANIMALS[entity.typeId]) return;
+  if (cause === "Loaded" || !ANIMALS[entity.typeId]) return;
   const c = mlcfg();
   if (!c.mlOn) return;
   const type = entity.typeId, dim = entity.dimension, loc = entity.location;
   system.run(() => {
     try {
-      if (!entity.isValid) return;
-      const near = { location: loc, maxDistance: c.mlRadius };
-      const same = dim.getEntities({ ...near, type }).length;
-      let over = c.mlPerType > 0 && same > c.mlPerType;
-      if (!over && c.mlTotal > 0) {
-        let all = 0;
-        for (const e of dim.getEntities(near)) if (ANIMALS[e.typeId]) all++;
-        over = all > c.mlTotal;
-      }
-      if (!over) return;
-      for (const [id, lo, hi] of ANIMALS[type]) {
-        const n = rnd(lo, hi);
-        if (n > 0) dim.spawnItem(new ItemStack(id, n), loc);
-      }
-      try {
-        dim.spawnParticle("minecraft:basic_smoke_particle", { x: loc.x, y: loc.y + 0.5, z: loc.z });
-      } catch {}
-      entity.remove();
+      if (!entity.isValid || !tooMany(c, dim, loc, type)) return;
+      cull(entity);
       const name = type.replace("minecraft:", "").replace(/_/g, " ");
-      for (const p of dim.getPlayers({ location: loc, maxDistance: 12 }))
-        actionBar(p, `§cToo many animals here §7(max ${c.mlPerType} ${name}s in ${c.mlRadius} blocks)§c — the baby dropped its meat`);
+      for (const p of dim.getPlayers({ location: loc, maxDistance: 16 }))
+        actionBar(p, `§cToo many ${name}s here (max ${c.mlPerType})`);
     } catch {}
   });
 });
+
+// every 10 s: groups that are already too big (old farms, animals pushed together,
+// any other way) go back down to the limit. The world is cut in squares as big as
+// the radius; in each square only the limit of each animal stays (babies and
+// animals without a name tag go first; named / tamed ones stay if possible).
+system.runInterval(() => {
+  const c = mlcfg();
+  if (!c.mlOn || !(c.mlPerType > 0 || c.mlTotal > 0)) return;
+  const size = Math.max(8, c.mlRadius);
+  const dims = new Set(world.getAllPlayers().map((p) => p.dimension.id));
+  for (const id of dims) {
+    let list = [];
+    try {
+      list = world.getDimension(id).getEntities({ excludeTypes: ["minecraft:player", "minecraft:item"] });
+    } catch {
+      continue;
+    }
+    const cells = new Map(); // "x|z" -> { all: [], byType: Map }
+    for (const e of list) {
+      if (!ANIMALS[e.typeId]) continue;
+      const l = e.location;
+      const k = `${Math.floor(l.x / size)}|${Math.floor(l.z / size)}`;
+      let cell = cells.get(k);
+      if (!cell) cells.set(k, (cell = { all: [], byType: new Map() }));
+      cell.all.push(e);
+      const t = cell.byType.get(e.typeId) ?? [];
+      t.push(e);
+      cell.byType.set(e.typeId, t);
+    }
+    // who goes first: babies, then animals without a name tag / not tamed
+    const keepScore = (e) => {
+      let s = 0;
+      try {
+        if (e.nameTag) s += 4;
+        if (e.getComponent("minecraft:is_tamed")) s += 4;
+        if (!e.getComponent("minecraft:is_baby")) s += 1;
+      } catch {}
+      return s;
+    };
+    let culled = 0;
+    for (const cell of cells.values()) {
+      const gone = new Set();
+      if (c.mlPerType > 0) {
+        for (const group of cell.byType.values()) {
+          if (group.length <= c.mlPerType) continue;
+          group.sort((a, b) => keepScore(a) - keepScore(b));
+          for (const e of group.slice(0, group.length - c.mlPerType)) gone.add(e);
+        }
+      }
+      if (c.mlTotal > 0) {
+        const left = cell.all.filter((e) => !gone.has(e));
+        if (left.length > c.mlTotal) {
+          left.sort((a, b) => keepScore(a) - keepScore(b));
+          for (const e of left.slice(0, left.length - c.mlTotal)) gone.add(e);
+        }
+      }
+      for (const e of gone) {
+        if (culled >= 60) break; // at most 60 per sweep (no lag spike), the rest next time
+        try {
+          if (e.isValid) {
+            cull(e);
+            culled++;
+          }
+        } catch {}
+      }
+    }
+  }
+}, 200);
