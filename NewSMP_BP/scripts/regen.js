@@ -14,15 +14,16 @@ import { wcfg } from "./worldrules.js";
 //   add up. Admin: /opr → Edit → World Rules → Java Health Regen.
 //
 //  THE BAR: the HUD can only read text the script sends, so every actionbar
-//  message starts with a hidden code "§j§s§<value>§r" (colour codes = invisible).
-//  The resource pack (tools/gen_hud.py) reads the value and draws the yellow
-//  outlines exactly over the food icons. A message with only the code is never
-//  shown, so normal messages (teleport countdowns, auto sell, kills...) are
-//  NOT cut: every actionbar of the add-on goes through actionBar() below,
-//  which keeps the code in front of the message.
+//  message starts with a code "!js.NN" (NN = saturation + 10). The resource
+//  pack (tools/gen_hud.py) reads it, draws the yellow outlines exactly over the
+//  food icons, and shows the rest of the text as a normal actionbar message.
+//  So messages (teleport countdowns, auto sell, kills...) are NOT cut: every
+//  actionbar of the add-on goes through actionBar() below.
 // ======================================================================
-const CODES = "0123456789abcdefghijk"; // saturation 0..20 (rounded up)
-const code = (v) => `§j§s§${CODES[Math.max(0, Math.min(20, v))]}§r`;
+// "!js." + saturation + 10 (always 2 digits: 10..30), then the message.
+// The resource pack hides the normal actionbar for these and draws the
+// message itself (same place and look), so the code is never seen.
+const code = (v) => `!js.${Math.max(0, Math.min(20, v)) + 10}`;
 const SHOW_MS = 2500; // a message is put back with the code for this long
 
 const last = new Map(); // playerId -> { msg, at, v, sent }

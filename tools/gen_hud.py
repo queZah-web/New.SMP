@@ -101,23 +101,25 @@ ui = {
 }
 
 # ---------------------------------------------------------------- Java saturation bar
-# The script (scripts/regen.js) starts every actionbar message with a hidden code
-# "§j§s§<c>§r" (c = saturation 0..20 as 0-9, a-k). The yellow outlines are drawn
-# exactly over the 10 food icons (each 9x9, 8 px apart, 81 x 9 in total), only in
-# survival. A message that is ONLY the code is never shown, so messages are not cut.
-SAT_CODES = "0123456789abcdefghijk"
-SAT_PREFIX = ["§j§s§" + c + "§r" for c in SAT_CODES]
-def has_value(n):
-    """expression: saturation >= n"""
-    return "(" + " or ".join(f"(not (($atext - '{SAT_PREFIX[v]}') = $atext))" for v in range(n, 21)) + ")"
+# The script (scripts/regen.js) starts every actionbar text with "!js.NN"
+# (NN = saturation + 10, always 2 digits) and puts the message after it.
+#  * the yellow outlines are drawn exactly over the 10 food icons (9x9, 8 px apart,
+#    81 x 9), only in survival
+#  * the normal actionbar is hidden for these texts, and our own copy of it
+#    (same place, same look, same fade) shows only the message part
+# (same reading method as the "Java Saturation" add-on: '%.Ns' cuts the text)
+KEY = "!js."
+is_ours = f"(('%.4s' * $atext) = '{KEY}')"
+value = f"(('%.6s' * $atext) - ('%.4s' * $atext))"      # "10".."30"
+def at_least(n):  # saturation >= n
+    return f"({is_ours} and ({value} > {n + 9}))"
 sat_icons = []
 for k in range(10):                      # k = 0 is the leftmost icon (points 19-20)
-    full_at, half_at = 20 - 2 * k, 19 - 2 * k
     base = {"type": "image", "size": [9, 9], "offset": [8 * k, 0], "anchor_from": "top_left", "anchor_to": "top_left",
             "texture": "textures/smp/saturation", "layer": 3}
-    sat_icons.append({f"full{k}": {**base, "visible": has_value(full_at)}})
+    sat_icons.append({f"full{k}": {**base, "visible": at_least(20 - 2 * k)}})
     sat_icons.append({f"half{k}": {**base, "clip_direction": "right", "clip_ratio": 0.5,
-                                   "visible": f"({has_value(half_at)} and (not {has_value(full_at)}))"}})
+                                   "visible": f"({at_least(19 - 2 * k)} and (not {at_least(20 - 2 * k)}))"}})
 ui["smp_sat_icons"] = {"type": "panel", "size": [81, 9], "$atext": "$actionbar_text", "controls": sat_icons}
 def sat_area(anchor, offset):
     return {"type": "panel", "size": [81, 9], "anchor_from": anchor, "anchor_to": anchor, "offset": offset, "layer": 5,
@@ -130,11 +132,39 @@ for panel, area in [("centered_gui_elements_at_bottom_middle", sat_area("top_lef
                     ("centered_gui_elements_at_bottom_middle_touch", sat_area("top_left", [120, 9])),
                     ("not_centered_gui_elements", sat_area("top_right", [-2, 2]))]:
     ui[panel] = {"modifications": [{"array_name": "controls", "operation": "insert_back", "value": [{"smp_saturation": area}]}]}
-# the normal actionbar: hidden when the text is only the code (no message)
-only_code = "$actionbar_text"
-for pfx in SAT_PREFIX:
-    only_code = f"({only_code} - '{pfx}')"
-ui["hud_actionbar_text"] = {"visible": f"(not ({only_code} = ''))"}
+
+# the normal actionbar is never drawn (its fade goes 0 -> 0, like the Java Saturation
+# add-on); our copy below draws every message instead (ours without the code)
+ui["anim_actionbar_text_alpha_out"] = {"anim_type": "alpha", "easing": "in_expo", "duration": 3, "from": 0, "to": 0,
+                                       "destroy_at_end": "hud_actionbar_text", "end_event": "hud_actionbar_text_complete"}
+ui["anim_actionbar_text_background_alpha_out"] = {"anim_type": "alpha", "easing": "in_expo", "duration": 3, "from": 0, "to": 0,
+                                                  "destroy_at_end": "hud_actionbar_text", "end_event": "hud_actionbar_text_complete"}
+# our fade = the normal one
+ui["smp_ab_text_alpha"] = {"anim_type": "alpha", "easing": "in_expo", "duration": 3, "from": 1.0, "to": 0,
+                           "destroy_at_end": "hud_actionbar_text"}
+ui["smp_ab_bg_alpha"] = {"anim_type": "alpha", "easing": "in_expo", "duration": 3, "from": "$actionbar_text_background_alpha", "to": 0,
+                         "destroy_at_end": "hud_actionbar_text"}
+# our copy of the actionbar (vanilla look): only the message after "!js.NN"
+def ab_label(text, binding=None):
+    lab = {"type": "label", "anchor_from": "center", "anchor_to": "center", "color": "$tool_tip_text", "layer": 31,
+           "text": text, "shadow": True, "localize": False, "alpha": "@hud.smp_ab_text_alpha"}
+    if binding:
+        lab["bindings"] = [{"binding_type": "view", "source_property_name": binding, "target_property_name": "#text"}]
+    return lab
+ab_box = {"type": "image", "size": ["100%c + 12px", "100%c + 5px"], "offset": [0, "50%-68px"],
+          "texture": "textures/ui/hud_tip_text_background", "alpha": "@hud.smp_ab_bg_alpha"}
+ui["smp_actionbar"] = {"type": "panel", "controls": [
+    # our texts: the message after "!js.NN" (nothing when there is no message)
+    {"ours": {**ab_box,
+              "visible": f"((('%.4s' * $actionbar_text) = '{KEY}') and (not ($actionbar_text = ('%.6s' * $actionbar_text))))",
+              "controls": [{"actionbar_message": ab_label("#text", "($actionbar_text - ('%.6s' * $actionbar_text))")}]}},
+    # anything else (commands, other packs): the whole text, like normal
+    {"other": {**ab_box, "visible": f"(not (('%.4s' * $actionbar_text) = '{KEY}'))",
+               "controls": [{"actionbar_message": ab_label("$actionbar_text")}]}},
+]}
+ui["root_panel"]["modifications"][0]["value"].append({"smp_actionbar_area": {
+    "type": "panel", "factory": {"name": "hud_actionbar_text_factory",
+                                 "control_ids": {"hud_actionbar_text": "hud_actionbar_text@hud.smp_actionbar"}}}})
 
 json.dump(ui, open(os.path.join(RP, "ui", "hud_screen.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print("hud ok")

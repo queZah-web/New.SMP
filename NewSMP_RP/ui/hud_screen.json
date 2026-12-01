@@ -8786,6 +8786,17 @@
         }
        ]
       }
+     },
+     {
+      "smp_actionbar_area": {
+       "type": "panel",
+       "factory": {
+        "name": "hud_actionbar_text_factory",
+        "control_ids": {
+         "hud_actionbar_text": "hud_actionbar_text@hud.smp_actionbar"
+        }
+       }
+      }
      }
     ]
    }
@@ -8814,7 +8825,7 @@
      "anchor_to": "top_left",
      "texture": "textures/smp/saturation",
      "layer": 3,
-     "visible": "((not (($atext - '§j§s§k§r') = $atext)))"
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 29))"
     }
    },
    {
@@ -8834,7 +8845,7 @@
      "layer": 3,
      "clip_direction": "right",
      "clip_ratio": 0.5,
-     "visible": "(((not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§k§r') = $atext)))))"
+     "visible": "(((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 28)) and (not ((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 29))))"
     }
    },
    {
@@ -8852,7 +8863,7 @@
      "anchor_to": "top_left",
      "texture": "textures/smp/saturation",
      "layer": 3,
-     "visible": "((not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 27))"
     }
    },
    {
@@ -8872,7 +8883,7 @@
      "layer": 3,
      "clip_direction": "right",
      "clip_ratio": 0.5,
-     "visible": "(((not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+     "visible": "(((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 26)) and (not ((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 27))))"
     }
    },
    {
@@ -8890,7 +8901,7 @@
      "anchor_to": "top_left",
      "texture": "textures/smp/saturation",
      "layer": 3,
-     "visible": "((not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 25))"
     }
    },
    {
@@ -8910,7 +8921,7 @@
      "layer": 3,
      "clip_direction": "right",
      "clip_ratio": 0.5,
-     "visible": "(((not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+     "visible": "(((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 24)) and (not ((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 25))))"
     }
    },
    {
@@ -8928,7 +8939,7 @@
      "anchor_to": "top_left",
      "texture": "textures/smp/saturation",
      "layer": 3,
-     "visible": "((not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 23))"
     }
    },
    {
@@ -8948,7 +8959,7 @@
      "layer": 3,
      "clip_direction": "right",
      "clip_ratio": 0.5,
-     "visible": "(((not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+     "visible": "(((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 22)) and (not ((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 23))))"
     }
    },
    {
@@ -8966,7 +8977,7 @@
      "anchor_to": "top_left",
      "texture": "textures/smp/saturation",
      "layer": 3,
-     "visible": "((not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 21))"
     }
    },
    {
@@ -8986,7 +8997,7 @@
      "layer": 3,
      "clip_direction": "right",
      "clip_ratio": 0.5,
-     "visible": "(((not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+     "visible": "(((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 20)) and (not ((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 21))))"
     }
    },
    {
@@ -9004,7 +9015,7 @@
      "anchor_to": "top_left",
      "texture": "textures/smp/saturation",
      "layer": 3,
-     "visible": "((not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 19))"
     }
    },
    {
@@ -9024,7 +9035,7 @@
      "layer": 3,
      "clip_direction": "right",
      "clip_ratio": 0.5,
-     "visible": "(((not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+     "visible": "(((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 18)) and (not ((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 19))))"
     }
    },
    {
@@ -9042,7 +9053,7 @@
      "anchor_to": "top_left",
      "texture": "textures/smp/saturation",
      "layer": 3,
-     "visible": "((not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 17))"
     }
    },
    {
@@ -9062,7 +9073,7 @@
      "layer": 3,
      "clip_direction": "right",
      "clip_ratio": 0.5,
-     "visible": "(((not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+     "visible": "(((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 16)) and (not ((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 17))))"
     }
    },
    {
@@ -9080,7 +9091,7 @@
      "anchor_to": "top_left",
      "texture": "textures/smp/saturation",
      "layer": 3,
-     "visible": "((not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 15))"
     }
    },
    {
@@ -9100,7 +9111,7 @@
      "layer": 3,
      "clip_direction": "right",
      "clip_ratio": 0.5,
-     "visible": "(((not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+     "visible": "(((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 14)) and (not ((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 15))))"
     }
    },
    {
@@ -9118,7 +9129,7 @@
      "anchor_to": "top_left",
      "texture": "textures/smp/saturation",
      "layer": 3,
-     "visible": "((not (($atext - '§j§s§4§r') = $atext)) or (not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 13))"
     }
    },
    {
@@ -9138,7 +9149,7 @@
      "layer": 3,
      "clip_direction": "right",
      "clip_ratio": 0.5,
-     "visible": "(((not (($atext - '§j§s§3§r') = $atext)) or (not (($atext - '§j§s§4§r') = $atext)) or (not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§4§r') = $atext)) or (not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+     "visible": "(((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 12)) and (not ((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 13))))"
     }
    },
    {
@@ -9156,7 +9167,7 @@
      "anchor_to": "top_left",
      "texture": "textures/smp/saturation",
      "layer": 3,
-     "visible": "((not (($atext - '§j§s§2§r') = $atext)) or (not (($atext - '§j§s§3§r') = $atext)) or (not (($atext - '§j§s§4§r') = $atext)) or (not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))"
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 11))"
     }
    },
    {
@@ -9176,7 +9187,7 @@
      "layer": 3,
      "clip_direction": "right",
      "clip_ratio": 0.5,
-     "visible": "(((not (($atext - '§j§s§1§r') = $atext)) or (not (($atext - '§j§s§2§r') = $atext)) or (not (($atext - '§j§s§3§r') = $atext)) or (not (($atext - '§j§s§4§r') = $atext)) or (not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext))) and (not ((not (($atext - '§j§s§2§r') = $atext)) or (not (($atext - '§j§s§3§r') = $atext)) or (not (($atext - '§j§s§4§r') = $atext)) or (not (($atext - '§j§s§5§r') = $atext)) or (not (($atext - '§j§s§6§r') = $atext)) or (not (($atext - '§j§s§7§r') = $atext)) or (not (($atext - '§j§s§8§r') = $atext)) or (not (($atext - '§j§s§9§r') = $atext)) or (not (($atext - '§j§s§a§r') = $atext)) or (not (($atext - '§j§s§b§r') = $atext)) or (not (($atext - '§j§s§c§r') = $atext)) or (not (($atext - '§j§s§d§r') = $atext)) or (not (($atext - '§j§s§e§r') = $atext)) or (not (($atext - '§j§s§f§r') = $atext)) or (not (($atext - '§j§s§g§r') = $atext)) or (not (($atext - '§j§s§h§r') = $atext)) or (not (($atext - '§j§s§i§r') = $atext)) or (not (($atext - '§j§s§j§r') = $atext)) or (not (($atext - '§j§s§k§r') = $atext)))))"
+     "visible": "(((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 10)) and (not ((('%.4s' * $atext) = '!js.') and ((('%.6s' * $atext) - ('%.4s' * $atext)) > 11))))"
     }
    }
   ]
@@ -9295,7 +9306,112 @@
    }
   ]
  },
- "hud_actionbar_text": {
-  "visible": "(not (((((((((((((((((((((($actionbar_text - '§j§s§0§r') - '§j§s§1§r') - '§j§s§2§r') - '§j§s§3§r') - '§j§s§4§r') - '§j§s§5§r') - '§j§s§6§r') - '§j§s§7§r') - '§j§s§8§r') - '§j§s§9§r') - '§j§s§a§r') - '§j§s§b§r') - '§j§s§c§r') - '§j§s§d§r') - '§j§s§e§r') - '§j§s§f§r') - '§j§s§g§r') - '§j§s§h§r') - '§j§s§i§r') - '§j§s§j§r') - '§j§s§k§r') = ''))"
+ "anim_actionbar_text_alpha_out": {
+  "anim_type": "alpha",
+  "easing": "in_expo",
+  "duration": 3,
+  "from": 0,
+  "to": 0,
+  "destroy_at_end": "hud_actionbar_text",
+  "end_event": "hud_actionbar_text_complete"
+ },
+ "anim_actionbar_text_background_alpha_out": {
+  "anim_type": "alpha",
+  "easing": "in_expo",
+  "duration": 3,
+  "from": 0,
+  "to": 0,
+  "destroy_at_end": "hud_actionbar_text",
+  "end_event": "hud_actionbar_text_complete"
+ },
+ "smp_ab_text_alpha": {
+  "anim_type": "alpha",
+  "easing": "in_expo",
+  "duration": 3,
+  "from": 1.0,
+  "to": 0,
+  "destroy_at_end": "hud_actionbar_text"
+ },
+ "smp_ab_bg_alpha": {
+  "anim_type": "alpha",
+  "easing": "in_expo",
+  "duration": 3,
+  "from": "$actionbar_text_background_alpha",
+  "to": 0,
+  "destroy_at_end": "hud_actionbar_text"
+ },
+ "smp_actionbar": {
+  "type": "panel",
+  "controls": [
+   {
+    "ours": {
+     "type": "image",
+     "size": [
+      "100%c + 12px",
+      "100%c + 5px"
+     ],
+     "offset": [
+      0,
+      "50%-68px"
+     ],
+     "texture": "textures/ui/hud_tip_text_background",
+     "alpha": "@hud.smp_ab_bg_alpha",
+     "visible": "((('%.4s' * $actionbar_text) = '!js.') and (not ($actionbar_text = ('%.6s' * $actionbar_text))))",
+     "controls": [
+      {
+       "actionbar_message": {
+        "type": "label",
+        "anchor_from": "center",
+        "anchor_to": "center",
+        "color": "$tool_tip_text",
+        "layer": 31,
+        "text": "#text",
+        "shadow": true,
+        "localize": false,
+        "alpha": "@hud.smp_ab_text_alpha",
+        "bindings": [
+         {
+          "binding_type": "view",
+          "source_property_name": "($actionbar_text - ('%.6s' * $actionbar_text))",
+          "target_property_name": "#text"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   {
+    "other": {
+     "type": "image",
+     "size": [
+      "100%c + 12px",
+      "100%c + 5px"
+     ],
+     "offset": [
+      0,
+      "50%-68px"
+     ],
+     "texture": "textures/ui/hud_tip_text_background",
+     "alpha": "@hud.smp_ab_bg_alpha",
+     "visible": "(not (('%.4s' * $actionbar_text) = '!js.'))",
+     "controls": [
+      {
+       "actionbar_message": {
+        "type": "label",
+        "anchor_from": "center",
+        "anchor_to": "center",
+        "color": "$tool_tip_text",
+        "layer": 31,
+        "text": "$actionbar_text",
+        "shadow": true,
+        "localize": false,
+        "alpha": "@hud.smp_ab_text_alpha"
+       }
+      }
+     ]
+    }
+   }
+  ]
  }
 }
