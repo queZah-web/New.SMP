@@ -1,7 +1,11 @@
-"""World border wall like Minecraft Java: blue diagonal stripes, see-through,
-slowly moving, stronger when you are close. Panels of 32 x 32 blocks (entity
-smp:border_wall) are put on the border line next to players (border.js).
-Writes the textures, model, client entity, render controller and the entity."""
+"""World border wall like Minecraft Java: blue diagonal lines (still, not moving).
+Panels (entity smp:border_wall) are 16 blocks wide and 32 high; border.js puts them
+on the border line next to players, starting exactly at a corner, and the last one
+is made narrower (entity property smp:w = width in blocks) so the wall stops exactly
+at the next corner: a clean square that never sticks out.
+The lines use a cut-out material (pixels are either solid or empty), so nothing
+behind the wall (water, glass...) can disappear.
+Writes the texture, model, animation, client entity, render controller and the entity."""
 import json, os
 from PIL import Image
 
@@ -9,63 +13,58 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 RP, BP = os.path.join(ROOT, "NewSMP_RP"), os.path.join(ROOT, "NewSMP_BP")
 TEX = os.path.join(RP, "textures", "smp", "border")
 os.makedirs(TEX, exist_ok=True)
-PX = 16          # pixels per block
-BLOCKS = 32      # panel size in blocks
-SIZE = PX * BLOCKS
-COLOR = (32, 160, 255)
-FADES = [70, 120, 190]   # far, middle, near (alpha of the stripes)
-FRAMES = 4
+for f in os.listdir(TEX):  # old animated textures
+    if f.startswith("wall_"): os.remove(os.path.join(TEX, f))
+PX, W, H = 16, 16, 32            # pixels per block, panel width / height in blocks
+COLOR = (70, 165, 255, 255)
+im = Image.new("RGBA", (W * PX, H * PX), (0, 0, 0, 0))
+px = im.load()
+for y in range(H * PX):
+    for x in range(W * PX):
+        if (x + y) % 16 < 3:      # one line per block, 3 px thick
+            px[x, y] = COLOR
+im.save(os.path.join(TEX, "wall.png"), optimize=True)
 
-names = []
-for f, a in enumerate(FADES):
-    for fr in range(FRAMES):
-        im = Image.new("RGBA", (SIZE, SIZE), COLOR + (0,))
-        px = im.load()
-        shift = fr * 2
-        for y in range(SIZE):
-            for x in range(SIZE):
-                d = (x + y + shift) % 8          # thin diagonal lines like Java's force field
-                if d < 2:
-                    px[x, y] = COLOR + (a,)
-                elif d == 2:
-                    px[x, y] = COLOR + (a // 3,)
-        name = f"wall_{f}_{fr}"
-        im.save(os.path.join(TEX, name + ".png"), optimize=True)
-        names.append(name)
-
-H = SIZE // 2
+SX, SY = W * PX, H * PX
 def plane(axis):
-    if axis == "z":  # the panel stands along x (for the north / south border)
-        cube = {"origin": [-H, 0, 0], "size": [SIZE, SIZE, 0],
-                "uv": {"north": {"uv": [0, 0], "uv_size": [SIZE, SIZE]}, "south": {"uv": [0, 0], "uv_size": [SIZE, SIZE]}}}
-    else:            # the panel stands along z (for the east / west border)
-        cube = {"origin": [0, 0, -H], "size": [0, SIZE, SIZE],
-                "uv": {"east": {"uv": [0, 0], "uv_size": [SIZE, SIZE]}, "west": {"uv": [0, 0], "uv_size": [SIZE, SIZE]}}}
-    return {"description": {"identifier": f"geometry.smp_border_{axis}", "texture_width": SIZE, "texture_height": SIZE,
-                            "visible_bounds_width": BLOCKS + 8, "visible_bounds_height": BLOCKS + 8, "visible_bounds_offset": [0, BLOCKS / 2, 0]},
+    if axis == "z":   # along x (north / south border); starts at x = 0
+        cube = {"origin": [0, 0, 0], "size": [SX, SY, 0],
+                "uv": {"north": {"uv": [0, 0], "uv_size": [SX, SY]}, "south": {"uv": [0, 0], "uv_size": [SX, SY]}}}
+    else:             # along z (east / west border); starts at z = 0
+        cube = {"origin": [0, 0, 0], "size": [0, SY, SX],
+                "uv": {"east": {"uv": [0, 0], "uv_size": [SX, SY]}, "west": {"uv": [0, 0], "uv_size": [SX, SY]}}}
+    return {"description": {"identifier": f"geometry.smp_border_{axis}", "texture_width": SX, "texture_height": SY,
+                            "visible_bounds_width": 40, "visible_bounds_height": 40, "visible_bounds_offset": [0, H / 2, 0]},
             "bones": [{"name": "wall", "pivot": [0, 0, 0], "cubes": [cube]}]}
 json.dump({"format_version": "1.12.0", "minecraft:geometry": [plane("z"), plane("x")]},
           open(os.path.join(RP, "models", "entity", "smp_border.geo.json"), "w"), indent=1)
 
+# the last panel before a corner is narrower: scale along the wall = w / 16
+os.makedirs(os.path.join(RP, "animations"), exist_ok=True)
+anim = {"format_version": "1.8.0", "animations": {"animation.smp_border.width": {"loop": True, "bones": {"wall": {"scale": [
+    "q.property('smp:axis') == 1 ? 1 : q.property('smp:w') / 16", 1, "q.property('smp:axis') == 1 ? q.property('smp:w') / 16 : 1"]}}}}}
+json.dump(anim, open(os.path.join(RP, "animations", "smp_border.animation.json"), "w"), indent=1)
+
 client = {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
     "identifier": "smp:border_wall",
-    "materials": {"default": "entity_alphablend"},
-    "textures": {n: f"textures/smp/border/{n}" for n in names},
+    "materials": {"default": "entity_alphatest"},
+    "textures": {"default": "textures/smp/border/wall"},
     "geometry": {"z": "geometry.smp_border_z", "x": "geometry.smp_border_x"},
+    "animations": {"width": "animation.smp_border.width"},
+    "scripts": {"animate": ["width"]},
     "render_controllers": ["controller.render.smp_border"]}}}
 json.dump(client, open(os.path.join(RP, "entity", "border_wall.entity.json"), "w"), indent=1)
 rc = {"format_version": "1.8.0", "render_controllers": {"controller.render.smp_border": {
-    "arrays": {"textures": {"Array.frames": [f"Texture.{n}" for n in names]}},
     "geometry": "q.property('smp:axis') == 1 ? Geometry.x : Geometry.z",
     "materials": [{"*": "Material.default"}],
-    "textures": [f"Array.frames[q.property('smp:fade') * {FRAMES} + math.mod(math.floor(q.life_time * 5), {FRAMES})]"],
+    "textures": ["Texture.default"],
     "ignore_lighting": True}}}
 json.dump(rc, open(os.path.join(RP, "render_controllers", "smp_border.render_controllers.json"), "w"), indent=1)
 
 ent = {"format_version": "1.21.60", "minecraft:entity": {
     "description": {"identifier": "smp:border_wall", "is_spawnable": False, "is_summonable": True,
                     "properties": {"smp:axis": {"type": "int", "range": [0, 1], "default": 0, "client_sync": True},
-                                   "smp:fade": {"type": "int", "range": [0, len(FADES) - 1], "default": 0, "client_sync": True}}},
+                                   "smp:w": {"type": "int", "range": [1, W], "default": W, "client_sync": True}}},
     "components": {
         "minecraft:type_family": {"family": ["inanimate", "smp_border"]},
         "minecraft:collision_box": {"width": 0.01, "height": 0.01},
@@ -79,4 +78,4 @@ ent = {"format_version": "1.21.60", "minecraft:entity": {
         "minecraft:conditional_bandwidth_optimization": {},
     }}}
 json.dump(ent, open(os.path.join(BP, "entities", "border_wall.json"), "w"), indent=1)
-print("border wall ok:", len(names), "textures")
+print("border wall ok")

@@ -2,24 +2,6 @@
  "format_version": "1.8.0",
  "render_controllers": {
   "controller.render.smp_border": {
-   "arrays": {
-    "textures": {
-     "Array.frames": [
-      "Texture.wall_0_0",
-      "Texture.wall_0_1",
-      "Texture.wall_0_2",
-      "Texture.wall_0_3",
-      "Texture.wall_1_0",
-      "Texture.wall_1_1",
-      "Texture.wall_1_2",
-      "Texture.wall_1_3",
-      "Texture.wall_2_0",
-      "Texture.wall_2_1",
-      "Texture.wall_2_2",
-      "Texture.wall_2_3"
-     ]
-    }
-   },
    "geometry": "q.property('smp:axis') == 1 ? Geometry.x : Geometry.z",
    "materials": [
     {
@@ -27,7 +9,7 @@
     }
    ],
    "textures": [
-    "Array.frames[q.property('smp:fade') * 4 + math.mod(math.floor(q.life_time * 5), 4)]"
+    "Texture.default"
    ],
    "ignore_lighting": true
   }

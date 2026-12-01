@@ -4,7 +4,7 @@
   {
    "description": {
     "identifier": "geometry.smp_border_z",
-    "texture_width": 512,
+    "texture_width": 256,
     "texture_height": 512,
     "visible_bounds_width": 40,
     "visible_bounds_height": 40,
@@ -25,12 +25,12 @@
      "cubes": [
       {
        "origin": [
-        -256,
+        0,
         0,
         0
        ],
        "size": [
-        512,
+        256,
         512,
         0
        ],
@@ -41,7 +41,7 @@
           0
          ],
          "uv_size": [
-          512,
+          256,
           512
          ]
         },
@@ -51,7 +51,7 @@
           0
          ],
          "uv_size": [
-          512,
+          256,
           512
          ]
         }
@@ -64,7 +64,7 @@
   {
    "description": {
     "identifier": "geometry.smp_border_x",
-    "texture_width": 512,
+    "texture_width": 256,
     "texture_height": 512,
     "visible_bounds_width": 40,
     "visible_bounds_height": 40,
@@ -87,12 +87,12 @@
        "origin": [
         0,
         0,
-        -256
+        0
        ],
        "size": [
         0,
         512,
-        512
+        256
        ],
        "uv": {
         "east": {
@@ -101,7 +101,7 @@
           0
          ],
          "uv_size": [
-          512,
+          256,
           512
          ]
         },
@@ -111,7 +111,7 @@
           0
          ],
          "uv_size": [
-          512,
+          256,
           512
          ]
         }

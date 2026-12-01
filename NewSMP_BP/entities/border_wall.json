@@ -15,13 +15,13 @@
      "default": 0,
      "client_sync": true
     },
-    "smp:fade": {
+    "smp:w": {
      "type": "int",
      "range": [
-      0,
-      2
+      1,
+      16
      ],
-     "default": 0,
+     "default": 16,
      "client_sync": true
     }
    }

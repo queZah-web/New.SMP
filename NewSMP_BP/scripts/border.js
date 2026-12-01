@@ -114,15 +114,17 @@ system.runInterval(() => {
 }, CHECK_TICKS);
 
 // ---------------------------------------------------------------- the wall
-// panels of 32 x 32 blocks (entity smp:border_wall, tools/gen_border.py) stand on the
-// border line around every player who is close to it; stronger when closer.
-const PANEL = 32;
+// panels 16 wide x 32 high (entity smp:border_wall, tools/gen_border.py) stand on the
+// border line around every player close to it. They start exactly at a corner, and
+// the last one before the next corner is narrower, so the wall is a clean square.
+const PANEL = 16, PANEL_H = 32, AROUND = 3; // AROUND panels each side of the player
 const walls = new Map(); // key -> entity
-let want = new Map(); // key -> { dim, loc, axis, fade }
+let want = new Map(); // key -> { dimId, loc, axis, w }
 function wallsFor(p, L) {
   const { x, y, z } = p.location;
   const dimId = p.dimension.id;
-  const yb0 = Math.floor(y / PANEL) * PANEL - PANEL;
+  const base = Math.floor(y / PANEL_H) * PANEL_H;
+  const ys = y - base < PANEL_H / 2 ? [base - PANEL_H, base] : [base, base + PANEL_H];
   const edges = [
     ["x", L.minX, x - L.minX, z, L.minZ, L.maxZ],
     ["x", L.maxX, L.maxX - x, z, L.minZ, L.maxZ],
@@ -131,16 +133,15 @@ function wallsFor(p, L) {
   ];
   for (const [axis, line, dist, along, lo, hi] of edges) {
     if (dist > SHOW_DISTANCE) continue;
-    const fade = dist < 6 ? 2 : dist < 14 ? 1 : 0;
-    const base = Math.floor(along / PANEL) * PANEL;
-    for (const c of [base - PANEL / 2, base + PANEL / 2, base + (PANEL * 3) / 2]) {
-      if (c + PANEL / 2 <= lo || c - PANEL / 2 >= hi) continue; // past a corner
-      for (let k = 0; k < 3; k++) {
-        const yb = yb0 + k * PANEL;
-        const key = `${dimId}|${axis}|${line}|${c}|${yb}`;
-        const loc = axis === "x" ? { x: line, y: yb, z: c } : { x: c, y: yb, z: line };
-        const w = want.get(key);
-        if (!w || w.fade < fade) want.set(key, { dimId, loc, axis: axis === "x" ? 1 : 0, fade });
+    const k0 = Math.floor((along - lo) / PANEL);
+    for (let k = k0 - AROUND; k <= k0 + AROUND; k++) {
+      const start = lo + k * PANEL;
+      if (start < lo || start >= hi) continue; // never past a corner
+      const w = Math.min(PANEL, hi - start);
+      for (const yb of ys) {
+        const key = `${dimId}|${axis}|${line}|${start}|${yb}|${w}`;
+        const loc = axis === "x" ? { x: line, y: yb, z: start } : { x: start, y: yb, z: line };
+        want.set(key, { dimId, loc, axis: axis === "x" ? 1 : 0, w });
       }
     }
   }
@@ -154,18 +155,12 @@ function syncWalls() {
     walls.delete(key);
   }
   for (const [key, w] of want) {
-    let e = walls.get(key);
+    if (walls.has(key)) continue;
     try {
-      if (!e) {
-        e = world.getDimension(w.dimId).spawnEntity("smp:border_wall", w.loc);
-        e.setProperty("smp:axis", w.axis);
-        walls.set(key, e);
-        e.f = -1;
-      }
-      if (e.f !== w.fade) {
-        e.setProperty("smp:fade", w.fade);
-        e.f = w.fade;
-      }
+      const e = world.getDimension(w.dimId).spawnEntity("smp:border_wall", w.loc);
+      e.setProperty("smp:axis", w.axis);
+      e.setProperty("smp:w", Math.max(1, Math.min(PANEL, Math.round(w.w))));
+      walls.set(key, e);
     } catch {}
   }
   want = new Map();
