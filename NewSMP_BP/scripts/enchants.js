@@ -1,4 +1,4 @@
-import { discounted, discountLore } from "./playerranks.js";
+import { discounted, discountLore, priceFor, was } from "./playerranks.js";
 import { ItemStack, EnchantmentTypes } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced, centerSlots } from "./chestui.js";
@@ -184,7 +184,7 @@ export function openEnchantShop(player, groupId = "armor", goBack) {
         icon: getIcon("minecraft:enchanted_book"),
         roman: roman(x.max),
         name: `${curse(id) ? "§c" : "§d"}§l${x.name}`,
-        lore: [`Levels: §fI${x.max > 1 ? ` - ${roman(x.max)}` : ""}`, ...Array.from({ length: x.max }, (_, k) => `§7${roman(k + 1)}: ${fmt(discounted(player, enchPrice(id, k + 1)))}`), ...discountLore(player), "", "§eClick to buy a book"],
+        lore: [`Levels: §fI${x.max > 1 ? ` - ${roman(x.max)}` : ""}`, ...Array.from({ length: x.max }, (_, k) => `§7${roman(k + 1)}: ${priceFor(player, enchPrice(id, k + 1))}`), ...discountLore(player), "", "§eClick to buy a book"],
         onClick: (p) => openBookLevels(p, id, () => openEnchantShop(p, g.id, goBack)),
       });
     });
@@ -212,7 +212,7 @@ function openBookLevels(player, id, goBack) {
       icon: getIcon("minecraft:enchanted_book"),
       roman: roman(lv),
       name: `§d§l${x.name} ${roman(lv)}`,
-      lore: [`Price: ${fmt(price)}`, getMoney(player) >= price ? "§eClick to buy" : "§cNot enough money"],
+      lore: [`Price: ${was(enchPrice(id, lv), price)}`, getMoney(player) >= price ? "§eClick to buy" : "§cNot enough money"],
       onClick: (p) => {
         buyBook(p, id, lv);
         openBookLevels(p, id, goBack);
@@ -244,7 +244,7 @@ function buyBook(player, id, lv) {
  *   have: {id: level} it already has (hand mode)
  *   sel:  {id: level} picked by the player
  */
-function builder(player, { title, base, have, sel, extraCost, buyName, buyLore, onBuy, reopen, goBack }) {
+function builder(player, { title, base, have, sel, extraCost, fullExtra, buyName, buyLore, onBuy, reopen, goBack }) {
   const f = new ChestForm(title);
   // what fits with the current picks?
   const test = base.clone();
@@ -252,6 +252,7 @@ function builder(player, { title, base, have, sel, extraCost, buyName, buyLore, 
   const e = enchantable(test);
   const cost = Object.entries(sel).reduce((s, [id, lv]) => s + Math.max(0, enchPrice(id, lv) - enchPrice(id, have[id] ?? 0)), 0);
   const total = discounted(player, cost) + extraCost; // rank discount on the enchantments (the item price has it already)
+  const fullTotal = cost + (fullExtra ?? extraCost);
 
   const shown = [];
   for (const x of enchList().values()) {
@@ -314,7 +315,7 @@ function builder(player, { title, base, have, sel, extraCost, buyName, buyLore, 
   f.set(51, {
     icon: "textures/smp/pane_lime",
     name: buyName,
-    lore: [...buyLore, ...discountLore(player), `§fTotal: ${fmt(total)}`, "", getMoney(player) >= total ? "§eClick to buy" : "§cNot enough money"],
+    lore: [...buyLore, ...discountLore(player), `§fTotal: ${was(fullTotal, total)}`, "", getMoney(player) >= total ? "§eClick to buy" : "§cNot enough money"],
     onClick: (p) => onBuy(p, sel, total),
   });
   f.set(53, { icon: ICON.close, name: "§cClose", close: true });
@@ -326,7 +327,7 @@ export function openShopEnchant(player, item, priceEach, sel, goBack, onBought) 
   const base = new ItemStack(item.id, 1);
   builder(player, {
     title: `§8§lEnchant » ${item.name}`,
-    base, have: {}, sel, extraCost: priceEach,
+    base, have: {}, sel, extraCost: priceEach, fullExtra: item.buy,
     buyName: `§a§lBUY ENCHANTED ${item.name.toUpperCase()}`,
     buyLore: [`${item.name}: ${fmt(priceEach)}`, `Enchantments: ${fmt(Object.entries(sel).reduce((s, [id, lv]) => s + enchPrice(id, lv), 0))}`],
     reopen: (p, n) => openShopEnchant(p, item, priceEach, n, goBack, onBought),

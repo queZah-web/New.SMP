@@ -1,4 +1,4 @@
-import { discounted } from "./playerranks.js";
+import { discounted, was } from "./playerranks.js";
 import { system, world, Player } from "@minecraft/server";
 import { ChestForm } from "./chestui.js";
 import { getMoney, takeMoney, addMoney, balanceItem } from "./economy.js";
@@ -131,7 +131,7 @@ export function openNv(player) {
       icon: perm ? "textures/items/nether_star" : getIcon("minecraft:clock"),
       amount: perm ? 1 : Math.min(64, Math.max(1, Math.round(o.min / 60) || 1)),
       name: `§b§l${nvName(o.min)}`,
-      lore: [free ? "§aFree" : `Price: ${fmt(o.price)}`, s.until === -1 ? "§dYou already have it forever" : getMoney(player) >= o.price ? "§eClick to buy" : "§cNot enough money"],
+      lore: [free ? "§aFree" : `Price: ${was(o0.price, o.price)}`, s.until === -1 ? "§dYou already have it forever" : getMoney(player) >= o.price ? "§eClick to buy" : "§cNot enough money"],
       onClick: (p) => {
         buyNv(p, o0);
         openNv(p);

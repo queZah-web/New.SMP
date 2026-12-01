@@ -1,4 +1,4 @@
-import { discounted } from "./playerranks.js";
+import { discounted, was } from "./playerranks.js";
 import { system, world, EnchantmentTypes } from "@minecraft/server";
 import { ChestForm, rowCols } from "./chestui.js";
 import { balanceItem, getMoney, takeMoney, addMoney } from "./economy.js";
@@ -86,7 +86,7 @@ export function openUpgrade(player) {
     f.set(40, {
       icon: ready ? "textures/smp/pane_lime" : "textures/smp/pane_gray",
       name: ready ? `§a§lUPGRADE TO ${"★".repeat(next)}` : "§7§lNot ready",
-      lore: [`§7Efficiency ${ROMAN[4 + next]} §f→ §a${ROMAN[5 + next]}`, `§7Price: ${fmt(price)}`, "", ready ? (getMoney(player) >= price ? "§eClick to upgrade" : "§cNot enough money") : "§cThe tool needs everything above"],
+      lore: [`§7Efficiency ${ROMAN[4 + next]} §f→ §a${ROMAN[5 + next]}`, `§7Price: ${was(cfg.upPrices[ck.stars], price)}`, "", ready ? (getMoney(player) >= price ? "§eClick to upgrade" : "§cNot enough money") : "§cThe tool needs everything above"],
       onClick: ready ? (p) => upgrade(p) : undefined,
     });
   }

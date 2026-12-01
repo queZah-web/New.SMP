@@ -13,7 +13,7 @@ import { log } from "./logs.js";
 import { isBundle } from "./bundles.js";
 import { generatorDefs } from "./generators.js";
 import { crownPerks } from "./crowns.js";
-import { rankPerks, playerRank } from "./playerranks.js";
+import { rankPerks, playerRank, was, wasSell } from "./playerranks.js";
 import { openEnchantShop, openShopEnchant, isEnchantableId, enchList, ecfg } from "./enchants.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, fmtSell, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer, isPlainItem } from "./utils.js";
@@ -322,7 +322,7 @@ function openCategory(player, cat, page) {
       icon: item.icon,
       name: item.name,
       lore: item.gen ? [
-        `Buy: ${fmt(item.buy)}`,
+        `Buy: ${was(item.buy, buyPriceFor(player, item))}`,
         item.gen.kind === "farm" ? "§7Makes:" : "§7Drops:",
         ...item.gen.loot.map(([id, lo, hi, ch]) => `§f ${prettyName(id)} §8${lo === hi ? lo : lo + "-" + hi}${ch < 1 ? ` (${Math.round(ch * 1000) / 10}%)` : ""}`),
         ...(item.gen.xp > 0 ? [`§f ${item.gen.xp} XP §7per cycle`] : []),
@@ -333,8 +333,8 @@ function openCategory(player, cat, page) {
         "",
         "§eClick to buy",
       ] : [
-        `§a§lBuy §r${fmt(item.buy)} §7each`,
-        item.sell > 0 ? `§c§lSell §r${fmtSell(item.sell)} §7each` : "§8Cannot be sold",
+        `§a§lBuy §r${was(item.buy, buyPriceFor(player, item))} §7each`,
+        item.sell > 0 ? `§c§lSell §r${wasSell(item.sell, sellPriceFor(player, item), fmtSell)} §7each` : "§8Cannot be sold",
         ...limitLore(player, item),
         "",
         "§eClick to buy / sell",
@@ -370,7 +370,7 @@ function openTrade(player, item, goBack) {
   f.set(13, {
     icon: item.icon,
     name: `§f§l${item.name}`,
-    lore: [`§a§lBuy §r${fmt(buyPriceFor(player, item))} §7each`, item.sell > 0 ? `§c§lSell §r${fmtSell(sellPriceFor(player, item))} §7each` : "§8Cannot be sold", `You have: §f${have}`, ...limitLore(player, item), ...perkLore(player)],
+    lore: [`§a§lBuy §r${was(item.buy, buyPriceFor(player, item))} §7each`, item.sell > 0 ? `§c§lSell §r${wasSell(item.sell, sellPriceFor(player, item), fmtSell)} §7each` : "§8Cannot be sold", `You have: §f${have}`, ...limitLore(player, item), ...perkLore(player)],
   });
 
   f.set(19, { icon: "textures/smp/pane_lime", name: "§a§lBUY", lore: ["Pick an amount →"] });
@@ -380,7 +380,7 @@ function openTrade(player, item, goBack) {
       icon: item.icon,
       amount: n,
       name: `§aBuy x${n}`,
-      lore: [`Cost: ${fmt(cost)}`, bal >= cost ? "§eClick to buy" : "§cNot enough money"],
+      lore: [`Cost: ${was(item.buy * n, cost)}`, bal >= cost ? "§eClick to buy" : "§cNot enough money"],
       onClick: (p) => {
         buy(p, item, n);
         reopen(p);
@@ -411,7 +411,7 @@ function openTrade(player, item, goBack) {
         icon: item.icon,
         amount: n,
         name: `§6Sell x${n}`,
-        lore: [`Earn: ${fmtSell(sellPriceFor(player, item) * n)}`, have >= n ? "§eClick to sell" : "§cYou don't have enough"],
+        lore: [`Earn: ${wasSell(item.sell * n, sellPriceFor(player, item) * n, fmtSell)}`, have >= n ? "§eClick to sell" : "§cYou don't have enough"],
         onClick: (p) => {
           sell(p, item, n);
           reopen(p);
@@ -533,7 +533,7 @@ export function openSell(player, page = 0) {
       icon: def.icon,
       amount: count,
       name: def.name,
-      lore: [`You have: §f${count}`, `§c§lSell §r${fmtSell(sellPriceFor(player, def))} §7each`, `Total: ${fmtSell(sellPriceFor(player, def) * count)}`, "", "§eClick to choose amount"],
+      lore: [`You have: §f${count}`, `§c§lSell §r${wasSell(def.sell, sellPriceFor(player, def), fmtSell)} §7each`, `Total: ${fmtSell(sellPriceFor(player, def) * count)}`, "", "§eClick to choose amount"],
       onClick: (p) => openTrade(p, def, () => openSell(p, page)),
     });
   });

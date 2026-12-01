@@ -1,6 +1,6 @@
 import { world } from "@minecraft/server";
 import { ChestForm } from "./chestui.js";
-import { ICON, headIcon } from "./utils.js";
+import { ICON, fmt, headIcon } from "./utils.js";
 import { log } from "./logs.js";
 
 // ======================================================================
@@ -55,6 +55,24 @@ export function discounted(p, price) {
   const d = rankPerks(p).buy;
   return d > 0 && price > 0 ? Math.max(1, Math.ceil(price * (1 - d / 100))) : price;
 }
+// struck-through characters (font glyph_E6.png, tools/gen_strike.py): gray with a red line
+const STRIKE_CHARS = "0123456789$,.kmb";
+const STRIKE = new Map([...STRIKE_CHARS].map((c, i) => [c, String.fromCharCode(0xe600 + i)]));
+/** "$1,800" with a red line through it (like a sale price tag) */
+export const strike = (n) => "§r" + [...fmt(n).replace(/§./g, "")].map((c) => STRIKE.get(c) ?? c).join("");
+/** a buy price: "~~$1,800~~ $1,440" when the rank made it cheaper, else "$1,800" */
+export function was(base, now, f = fmt) {
+  base = Math.floor(Number(base) || 0);
+  return now < base ? `${strike(base)} ${f(now)}` : f(now);
+}
+/** a sell price: "~~$430~~ $516" when the rank pays more, else the price */
+export function wasSell(base, now, f = fmt) {
+  base = Math.floor(Number(base) || 0);
+  return now > base && base > 0 ? `${strike(base)} ${f(now)}` : f(now);
+}
+/** price shown to a player: old one struck through if their rank makes it cheaper */
+export const priceFor = (p, base, f = fmt) => was(base, discounted(p, base), f);
+
 /** "§a-20% §7(DIAMOND)" line for menus, or [] */
 export function discountLore(p) {
   const r = playerRank(p);

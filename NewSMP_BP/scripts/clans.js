@@ -1,4 +1,4 @@
-import { discounted } from "./playerranks.js";
+import { discounted, priceFor } from "./playerranks.js";
 import { system, world, Player } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced, GLASS_DARK } from "./chestui.js";
@@ -112,7 +112,7 @@ function noClan(player) {
   f.set(20, {
     icon: getIcon("minecraft:writable_book"),
     name: "§a§lCreate a Clan",
-    lore: [`Price: ${fmt(discounted(player, cfg.clanPrice))}`, `Up to ${cfg.clanMax} members`, "", getMoney(player) >= discounted(player, cfg.clanPrice) ? "§eClick to create" : "§cNot enough money"],
+    lore: [`Price: ${priceFor(player, cfg.clanPrice)}`, `Up to ${cfg.clanMax} members`, "", getMoney(player) >= discounted(player, cfg.clanPrice) ? "§eClick to create" : "§cNot enough money"],
     onClick: (p) => createClan(p),
   });
   f.set(22, {

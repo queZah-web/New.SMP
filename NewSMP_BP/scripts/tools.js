@@ -1,4 +1,4 @@
-import { discounted } from "./playerranks.js";
+import { discounted, priceFor, was } from "./playerranks.js";
 import { system, world, ItemStack, GameMode } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced, GLASS_DARK, rowCols } from "./chestui.js";
@@ -99,7 +99,7 @@ export function openTools(player) {
     f.set(9 + rcols[i], {
       icon: getIcon(t.icon),
       name: t.name,
-      lore: [...t.how.map((l) => "§7" + l), "", active ? `§fTime left: ${left(r)}` : `§fFrom ${fmt(discounted(player, rentPrice(key, 1)))} §7/ hour`, "", "§eClick to rent / add time"],
+      lore: [...t.how.map((l) => "§7" + l), "", active ? `§fTime left: ${left(r)}` : `§fFrom ${priceFor(player, rentPrice(key, 1))} §7/ hour`, "", "§eClick to rent / add time"],
       onClick: (p) => openRent(p, key),
     });
     f.set(18 + rcols[i], {
@@ -162,7 +162,7 @@ function openRent(player, key) {
       icon: getIcon("minecraft:clock"),
       amount: h,
       name: `§e§l${h} hour${h > 1 ? "s" : ""}`,
-      lore: [`§fPrice: ${fmt(price)}`, h > 1 ? `§7(${fmt(per)} §7/ hour)` : "", hasTime(r) && r.until !== -1 ? "§7Adds to the time you have" : "", "",
+      lore: [`§fPrice: ${was(rentPrice(key, h), price)}`, h > 1 ? `§7(${fmt(per)} §7/ hour)` : "", hasTime(r) && r.until !== -1 ? "§7Adds to the time you have" : "", "",
         getMoney(player) >= price ? "§eClick to rent" : "§cNot enough money"].filter((x) => x !== ""),
       onClick: (p) => {
         rentTool(p, key, h);

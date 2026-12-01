@@ -1,4 +1,4 @@
-import { discounted } from "./playerranks.js";
+import { discounted, was } from "./playerranks.js";
 import { ItemStack, system, world } from "@minecraft/server";
 import { ChestForm, PAGE_SLOTS } from "./chestui.js";
 import { SPAWNERS } from "./spawnerdata.js";
@@ -369,7 +369,7 @@ export function openGenerator(player, key) {
     f.set(46, {
       icon: getIcon("minecraft:experience_bottle") ?? "textures/items/experience_bottle",
       name: `§d§lUpgrade to Lv ${level + 1}`,
-      lore: [`Cost: ${fmt(cost)}`, `Speed §f${level}x §7→ §a${level + 1}x`, `Storage §f${capacity(level)} §7→ §a${capacity(level + 1)}`, "",
+      lore: [`Cost: ${was(upgradeCost(def, level), cost)}`, `Speed §f${level}x §7→ §a${level + 1}x`, `Storage §f${capacity(level)} §7→ §a${capacity(level + 1)}`, "",
         getMoney(player) >= cost ? "§eClick to upgrade" : "§cNot enough money"],
       onClick: (p) => {
         const rr = registry();

@@ -1,4 +1,4 @@
-import { discounted } from "./playerranks.js";
+import { discounted, priceFor } from "./playerranks.js";
 import { system, world } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced, GLASS_DARK } from "./chestui.js";
@@ -45,13 +45,13 @@ export function openRtp(player) {
   f.set(20, {
     icon: getIcon("minecraft:grass_block"),
     name: "§a§lSurface",
-    lore: ["§7A random place on the ground,", "§7never in lava or a cactus.", "§7Water only sometimes.", "", c.rtpPrice > 0 ? `Price: ${fmt(discounted(player, c.rtpPrice))}` : "§aFree", "§eClick to teleport"],
+    lore: ["§7A random place on the ground,", "§7never in lava or a cactus.", "§7Water only sometimes.", "", c.rtpPrice > 0 ? `Price: ${priceFor(player, c.rtpPrice)}` : "§aFree", "§eClick to teleport"],
     onClick: (p) => startRtp(p, false),
   });
   f.set(24, {
     icon: getIcon("minecraft:deepslate_diamond_ore") ?? getIcon("minecraft:diamond_ore"),
     name: "§b§lCave",
-    lore: ["§7A random safe cave underground:", "§7solid floor, room to stand,", "§7no lava next to you.", "", c.rtpCavePrice > 0 ? `Price: ${fmt(discounted(player, c.rtpCavePrice))}` : "§aFree", "§eClick to teleport"],
+    lore: ["§7A random safe cave underground:", "§7solid floor, room to stand,", "§7no lava next to you.", "", c.rtpCavePrice > 0 ? `Price: ${priceFor(player, c.rtpCavePrice)}` : "§aFree", "§eClick to teleport"],
     onClick: (p) => startRtp(p, true),
   });
   f.set(22, { icon: getIcon("minecraft:ender_pearl"), name: "§7§lHow it works", lore: ["§7You float high in the air for", "§7a moment while the place loads.", "§7If nothing safe is found you", "§7go back and get your money back."] });
