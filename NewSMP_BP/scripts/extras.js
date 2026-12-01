@@ -1,4 +1,5 @@
 import { discounted, was } from "./playerranks.js";
+import { afterCountdown } from "./tpwait.js";
 import { system, world, Player } from "@minecraft/server";
 import { ChestForm } from "./chestui.js";
 import { getMoney, takeMoney, addMoney, balanceItem } from "./economy.js";
@@ -46,6 +47,23 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
 
 const lastBack = new Map();
 export function goBack(player) {
+  // the quick checks first, then the countdown, then the real /back
+  const c = xcfg();
+  if (!c.backOn) return fail(player, "/back is turned off on this server.");
+  if (blockedByCombat(player)) return;
+  let b;
+  try {
+    b = JSON.parse(player.getDynamicProperty("smp:back") ?? "null");
+  } catch {}
+  if (!b) return fail(player, "There is nowhere to go back to yet.");
+  if (b.why !== "death" && !c.backTeleports) return fail(player, "/back only works after you die.");
+  const wait = c.backCooldown * 1000 - (Date.now() - (lastBack.get(player.id) ?? 0));
+  if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before using /back again.`);
+  const price = discounted(player, c.backPrice);
+  if (price > 0 && getMoney(player) < price) return fail(player, `/back costs ${fmt(price)}`);
+  afterCountdown(player, `your §e§l${b.why === "death" ? "death point" : "last place"}`, () => doBack(player));
+}
+function doBack(player) {
   const c = xcfg();
   if (!c.backOn) return fail(player, "/back is turned off on this server.");
   if (blockedByCombat(player)) return;

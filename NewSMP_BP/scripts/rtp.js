@@ -1,8 +1,9 @@
 import { discounted, priceFor } from "./playerranks.js";
+import { afterCountdown } from "./tpwait.js";
 import { system, world } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced, GLASS_DARK } from "./chestui.js";
-import { addMoney, balanceItem, takeMoney } from "./economy.js";
+import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { getIcon } from "./icons.js";
 import { ICON, fail, fmt, ok } from "./utils.js";
 import { getSettings, saveSettings } from "./settings.js";
@@ -76,6 +77,18 @@ function randomPoint() {
 }
 
 export function startRtp(player, cave) {
+  // quick checks, the countdown, then the search
+  const c = rtcfg();
+  if (!c.rtpOn) return fail(player, "/rtp is turned off.");
+  if (busy.has(player.id)) return fail(player, "Already looking for a place...");
+  if (blockedByCombat(player)) return;
+  const wait = c.rtpCooldown * 1000 - (Date.now() - (last.get(player.id) ?? 0));
+  if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before the next /rtp.`);
+  const price = discounted(player, cave ? c.rtpCavePrice : c.rtpPrice);
+  if (price > 0 && getMoney(player) < price) return fail(player, `/rtp costs ${fmt(price)}`);
+  afterCountdown(player, cave ? "a §a§lrandom cave" : "a §a§lrandom place", () => doRtp(player, cave));
+}
+function doRtp(player, cave) {
   const c = rtcfg();
   if (!c.rtpOn) return fail(player, "/rtp is turned off.");
   if (busy.has(player.id)) return fail(player, "Already looking for a place...");

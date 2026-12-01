@@ -23,6 +23,7 @@ import { pref, isBlocked, openSettings } from "./prefs.js";
 import { openRanks } from "./playerranks.js";
 import { setSpawn, goSpawn, openSpawnAdmin, spawnText, spawnDefaults } from "./spawn.js";
 import { isStaff } from "./ranks.js";
+import { afterCountdown, tpWaitSecs } from "./tpwait.js";
 
 const maxHomes = () => setting("maxHomes");
 
@@ -83,38 +84,73 @@ export function goHome(player, name) {
     if (names.length === 1) name = names[0];
     else return openHomes(player);
   }
-  const h = homes[String(name).toLowerCase()];
-  if (!h) return fail(player, `Home §e${name}§r does not exist.`);
-  if (teleport(player, h)) ok(player, `Teleported to home §e${name}`);
+  const key = String(name).toLowerCase();
+  if (!homes[key]) return fail(player, `Home §e${name}§r does not exist.`);
+  if (blockedByCombat(player)) return;
+  afterCountdown(player, `home §e§l${key}`, () => {
+    const h = getHomes(player)[key];
+    if (h && teleport(player, h)) {
+      ok(player, `Teleported to home §e${key}`);
+      try {
+        player.playSound("mob.endermen.portal");
+      } catch {}
+    }
+  });
 }
 
 export function openHomes(player) {
   const homes = getHomes(player);
-  const f = new ChestForm("§lYour Homes");
-  const slots = [20, 21, 22, 23, 24];
-  for (let i = 0; i < maxHomes(); i++) {
-    const name = Object.keys(homes)[i];
+  const names = Object.keys(homes);
+  const max = maxHomes();
+  const f = new ChestForm("§8§l🏠 Your Homes");
+  // homes in the middle row, a red delete button under each one
+  const cols = rowCols(Math.min(9, max));
+  f.set(4, {
+    icon: "textures/items/bed_red",
+    name: "§b§lYour Homes",
+    lore: [`§7Homes: §f${names.length}§7 / §f${max}`, `§7Teleport wait: §f${tpWaitSecs()}s`, "", "§7Click a bed to go there.", "§7The barrier under it deletes it."],
+  });
+  for (let i = 0; i < Math.min(9, max); i++) {
+    const name = names[i];
+    const slot = 18 + cols[i];
     if (name) {
       const h = homes[name];
-      f.set(slots[i], {
+      f.set(slot, {
         icon: "textures/items/bed_red",
-        name: `§a${name}`,
-        lore: [`${dimName(h.dim)}`, `X: ${Math.floor(h.x)} Y: ${h.y} Z: ${Math.floor(h.z)}`, "", "§eClick to teleport"],
+        name: `§a§l${name}`,
+        lore: [`§7${dimName(h.dim)}`, `§7X: §f${Math.floor(h.x)} §7Y: §f${h.y} §7Z: §f${Math.floor(h.z)}`, "", "§eClick to teleport"],
         onClick: (p) => goHome(p, name),
       });
+      f.set(slot + 9, {
+        icon: getIcon("minecraft:barrier") ?? ICON.close,
+        name: `§c§lDelete §r§e${name}`,
+        lore: ["§7Removes this home", "", "§cClick to delete"],
+        onClick: (p) => confirmDelete(p, name),
+      });
     } else {
-      f.set(slots[i], { icon: "textures/items/bed_white", name: "§7Empty home slot", lore: ["Use §e/sethome <name>"] });
+      f.set(slot, { icon: "textures/items/bed_white", name: "§7Empty home slot", lore: ["§7Stand where you want it", "§7and click §aSet home here", "§7(or §e/sethome <name>§7)"] });
     }
   }
-  f.set(31, {
+  f.set(40, {
     icon: "textures/items/bed_lime",
-    name: "§aSet home here",
-    lore: ["Saves this spot as", "§e\"home\"§7 (or use /sethome <name>)"],
-    onClick: (p) => setHome(p, "home"),
+    name: "§a§lSet home here",
+    lore: names.length >= max && !homes.home ? ["§cAll home slots are used.", "§7Delete one first."] : ["§7Saves this spot as §e\"home\"", "§7(or §e/sethome <name>§7)", "", "§eClick to set"],
+    onClick: (p) => {
+      setHome(p, "home");
+      openHomes(p);
+    },
   });
   f.set(45, { icon: ICON.back, name: "§eBack", onClick: openMenu });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
-  f.border().show(player);
+  f.show(player);
+}
+
+function confirmDelete(player, name) {
+  const f = new ChestForm(`§8§lDelete home "${name}"?`);
+  f.set(13, { icon: "textures/items/bed_red", name: `§e§l${name}`, lore: ["§7This can't be undone."] });
+  f.set(29, { icon: "textures/smp/pane_lime", name: "§a§lYes, delete it", onClick: (p) => { delHome(p, name); openHomes(p); } });
+  f.set(33, { icon: "textures/smp/pane_red", name: "§c§lNo, keep it", onClick: (p) => openHomes(p) });
+  f.show(player);
 }
 
 // ---------- spawn ----------
@@ -146,10 +182,16 @@ export function tpAccept(player) {
   const from = takeRequest(player);
   if (!from) return fail(player, "You have no pending teleport requests.");
   if (blockedByCombat(from)) return fail(player, `§e${from.name}§r is in combat and can't teleport now.`);
-  rememberBack(from, "teleport");
-  from.teleport(player.location, { dimension: player.dimension });
-  ok(from, `Teleported to §e${player.name}`);
   ok(player, `Accepted §e${from.name}§r's request.`);
+  afterCountdown(from, `§e§l${player.name}`, () => {
+    if (!player.isValid || !from.isValid || blockedByCombat(from)) return;
+    rememberBack(from, "teleport");
+    try {
+      from.teleport(player.location, { dimension: player.dimension });
+      from.playSound("mob.endermen.portal");
+    } catch {}
+    ok(from, `Teleported to §e${player.name}`);
+  });
 }
 
 export function tpDeny(player) {
@@ -276,7 +318,7 @@ export function openMenu(player) {
     // 🌍 TRAVEL
     [
       { icon: "textures/items/bed_red", name: "§b§lHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: openHomes },
-      { icon: I("minecraft:beacon"), name: "§d§l✦ Spawn", lore: ["Teleport to the server spawn", `§7${spawnText()}`, `§7Wait: §f${setting("spawnWait") ?? spawnDefaults.spawnWait}s §7(don't move)`, "", "§e/spawn"], onClick: goSpawn },
+      { icon: I("minecraft:beacon"), name: "§d§l✦ Spawn", lore: ["Teleport to the server spawn", `§7${spawnText()}`, `§7Wait: §f${tpWaitSecs()}s §7(don't move)`, "", "§e/spawn"], onClick: goSpawn },
       { icon: I("minecraft:grass_block"), name: "§a§lRandom Teleport", lore: ["A random safe place", "(surface or cave)", "", "§e/rtp"], onClick: (p) => openRtp(p) },
       { icon: I("minecraft:ender_pearl"), name: "§5§lTeleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) },
       { icon: I("minecraft:recovery_compass"), name: "§e§lBack", lore: ["Go back to where you", "died or last teleported", "", "§e/back"], onClick: (p) => goBack(p) },

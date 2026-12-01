@@ -1,3 +1,4 @@
+import { afterCountdown } from "./tpwait.js";
 import { discounted, priceFor } from "./playerranks.js";
 import { system, world, Player } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
@@ -398,28 +399,21 @@ function disband(player) {
 }
 
 // ---------------------------------------------------------------- home, bank, settings
-const homeWait = new Map();
 function goClanHome(player) {
   const c = clanOf(player);
   if (!c?.home) return fail(player, "Your clan has no home yet."), openClan(player);
   if (blockedByCombat(player)) return;
-  const secs = clcfg().clanHomeWait;
-  const start = player.location;
-  player.sendMessage(`§d⚑ Teleporting to the clan home in §e${secs}s§d — don't move!`);
-  const id = system.runTimeout(() => {
-    homeWait.delete(player.id);
+  afterCountdown(player, "the §d§lclan home", () => {
+    if (blockedByCombat(player)) return;
+    const cc = clanOf(player);
+    if (!cc?.home) return;
     try {
-      const l = player.location;
-      if (Math.abs(l.x - start.x) > 1 || Math.abs(l.z - start.z) > 1) return fail(player, "You moved — teleport cancelled.");
-      if (blockedByCombat(player)) return;
-      const cc = clanOf(player);
-      if (!cc?.home) return;
       rememberBack(player, "teleport");
       player.teleport({ x: cc.home.x, y: cc.home.y, z: cc.home.z }, { dimension: world.getDimension(cc.home.dim) });
+      player.playSound("mob.endermen.portal");
       ok(player, "Welcome to the clan home!");
     } catch {}
-  }, secs * 20);
-  homeWait.set(player.id, id);
+  });
 }
 
 async function openBank(player) {
