@@ -55,20 +55,32 @@ export function discounted(p, price) {
   const d = rankPerks(p).buy;
   return d > 0 && price > 0 ? Math.max(1, Math.ceil(price * (1 - d / 100))) : price;
 }
-// struck-through characters (font glyph_E6.png, tools/gen_strike.py): gray with a red line
-const STRIKE_CHARS = "0123456789$,.kmb";
-const STRIKE = new Map([...STRIKE_CHARS].map((c, i) => [c, String.fromCharCode(0xe600 + i)]));
+// struck-through prices (font glyph_E6.png, tools/gen_strike.py): every glyph is TWO
+// characters (the game gives each glyph a wide box), gray with a red line through them
+const STRIKE_CHARS = "0123456789$,. km";
 /** "$1,800" with a red line through it (like a sale price tag) */
-export const strike = (n) => "§r" + [...fmt(n).replace(/§./g, "")].map((c) => STRIKE.get(c) ?? c).join("");
+export function strike(n) {
+  let t = fmt(n).replace(/§./g, "");
+  if (t.length % 2) t += " ";
+  let out = "§r";
+  for (let i = 0; i < t.length; i += 2) {
+    const a = STRIKE_CHARS.indexOf(t[i]), b = STRIKE_CHARS.indexOf(t[i + 1]);
+    if (a < 0 || b < 0) return "§8" + t.trim(); // (never: prices are only digits, $ and ,)
+    out += String.fromCharCode(0xe600 + a * 16 + b);
+  }
+  return out;
+}
+// the struck price + a space (an odd length already ends with a blank half)
+const struck = (n) => strike(n) + (fmt(n).replace(/§./g, "").length % 2 ? "" : " ");
 /** a buy price: "~~$1,800~~ $1,440" when the rank made it cheaper, else "$1,800" */
 export function was(base, now, f = fmt) {
   base = Math.floor(Number(base) || 0);
-  return now < base ? `${strike(base)} ${f(now)}` : f(now);
+  return now < base ? `${struck(base)}${f(now)}` : f(now);
 }
 /** a sell price: "~~$430~~ $516" when the rank pays more, else the price */
 export function wasSell(base, now, f = fmt) {
   base = Math.floor(Number(base) || 0);
-  return now > base && base > 0 ? `${strike(base)} ${f(now)}` : f(now);
+  return now > base && base > 0 ? `${struck(base)}${f(now)}` : f(now);
 }
 /** price shown to a player: old one struck through if their rank makes it cheaper */
 export const priceFor = (p, base, f = fmt) => was(base, discounted(p, base), f);
