@@ -36,6 +36,9 @@ import { openTools, toolCommand, cycleOutline } from "./tools.js";
 import { openRtp, startRtp } from "./rtp.js";
 import { openClan, clanChat } from "./clans.js";
 import { openUpgrade } from "./upgrade.js";
+import { openSettings, setSettingsLinks } from "./prefs.js";
+import { freeOn } from "./tools.js";
+import { crownOff, toggleCrown } from "./crowns.js";
 
 const UI_HINT = "§7Close the chat to open the menu.";
 
@@ -145,6 +148,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   });
   cmd("clan", "Your clan", forPlayer(openClan, true));
   cmd("upgrade", "Upgrade the tool in your hand (5 stars of speed)", forPlayer(openUpgrade, true));
+  cmd("settings", "Your settings: teleport requests, block a player, payments...", forPlayer(openSettings, true));
   // clan chat: every word is its own parameter, so a message works without "quotes"
   cmd("cc", "Clan chat: /cc <message>", forPlayer((p, ...w) => clanChat(p, w.filter((x) => x !== undefined).join(" "))), {
     mandatory: [S("message")],
@@ -197,4 +201,18 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     rememberName(player);
   }
   player.sendMessage("§7Type §e/menu§7, §e/shop§7 or §e/sell");
+});
+
+// /settings: quick switches that live in other files
+setSettingsLinks({
+  vein: (p) => ({ icon: "textures/items/diamond_pickaxe", name: "§b§lVein Miner", lore: [freeOn(p, "vein") ? "§7Sneak + pickaxe on an ore" : "§7Switched off"] }),
+  veinOn: (p) => freeOn(p, "vein"),
+  toggleVein: (p) => toolCommand(p, "vein"),
+  magnet: (p) => ({ icon: "textures/items/iron_ingot", name: "§d§lMagnet", lore: [freeOn(p, "magnet") ? "§7Items come to you" : "§7Switched off"] }),
+  magnetOn: (p) => freeOn(p, "magnet"),
+  toggleMagnet: (p) => toolCommand(p, "magnet"),
+  crown: () => ({ icon: "textures/smp/crowns/owner_icon", name: "§6§l👑 Crown", lore: ["§7Wear your crown or keep it", "§7in your bag"] }),
+  crownOn: (p) => !crownOff(p),
+  toggleCrown: (p) => toggleCrown(p),
+  dashboard: (p) => openDashboard(p),
 });

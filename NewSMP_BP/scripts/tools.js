@@ -188,6 +188,9 @@ function rentTool(player, key, hours) {
   log("BUY", player.name, `rented ${key} for ${hours}h ($${price})`);
 }
 
+/** is a free switch (vein / magnet) on for the player? (for /settings) */
+export const freeOn = (p, k) => tstate(p)[k] === true;
+
 /** /vein, /magnet, /timber, /hammer... quick switch */
 export function toolCommand(player, key) {
   const s = tstate(player);

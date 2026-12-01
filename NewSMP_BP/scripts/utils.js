@@ -61,6 +61,13 @@ export function sameKind(a, b) {
   }
 }
 
+/** a 3D head for a player (real skins can't be read: Steve or Alex, always the same for a name) */
+export function headIcon(name) {
+  let h = 0;
+  for (const ch of String(name ?? "")) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return `textures/smp/heads/${Math.abs(h) % 2 ? "alex" : "steve"}`;
+}
+
 export function fmt(n) {
   return "§a$" + String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }

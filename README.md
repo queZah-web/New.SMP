@@ -251,6 +251,14 @@
 - **اختصارات**: `/mining`، `/timber`، `/vein`، `/hammer`، `/chestsell`، `/smelter`، `/magnet`، و`/auto sell` أو `/as`.
 - الأدمن: `/opr` ← Edit ← Mining Tools (سعر الساعة لكل أداة، تشغيل/إيقاف).
 
+## ⚙ الإعدادات `/settings` (و /menu ← Settings)
+- **Teleport Requests** تشغيل/إيقاف — **Block a Player**: لاعب ما يقدر يرسل لك /tpa لين يطلع من السيرفر.
+- **Payments** (أحد يقدر يرسل لك فلوس أو لا)، **Clan Invites**، **Auto Sell Messages**.
+- أزرار سريعة: Vein Miner، Magnet، التاج، الداش بورد.
+
+## 💸 `/pay` الجديد
+- تختار اللاعب (برأس ثلاثي الأبعاد) ← مبالغ سريعة ($100 / $1,000 / $10,000 / $100,000 / $1,000,000) أو مبلغك أو كل فلوسك ← زر **SEND**.
+
 ## ★ تطوير الأدوات `/upgrade` (و /menu ← Upgrade)
 - 5 نجوم مثل السبونرات. كل نجمة = **Efficiency أعلى من V** (★ = VI … ★★★★★ = X) — سرعة تكسير حقيقية، **مو Haste**.
 - **الشروط**: أداة ألماس أو نذرايت (بيكاكس، فأس، شفل، هو) عليها **Mending** و **Unbreaking III** و **Efficiency V** و (**Fortune III** أو **Silk Touch**).

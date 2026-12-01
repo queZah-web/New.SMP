@@ -8,6 +8,7 @@ import { log } from "./logs.js";
 import { setting } from "./settings.js";
 import { inEvent } from "./events.js";
 import { recordSale } from "./valuables.js";
+import { pref } from "./prefs.js";
 
 const shown = new Map(); // playerId -> { n, m, t } total shown in the action bar
 const SHOW_MS = 3000; // the action bar text stays about 3 s
@@ -104,7 +105,7 @@ system.runInterval(() => {
       const r = shown.get(player.id);
       const sum = r && now - r.t < SHOW_MS ? { n: r.n + count, m: r.m + earned, t: now } : { n: count, m: earned, t: now };
       shown.set(player.id, sum);
-      player.onScreenDisplay.setActionBar(`§6Auto Sell §7» §e${sum.n.toLocaleString()} items §7→ ${fmt(sum.m)}`);
+      if (pref(player, "asMsg")) player.onScreenDisplay.setActionBar(`§6Auto Sell §7» §e${sum.n.toLocaleString()} items §7→ ${fmt(sum.m)}`);
     }
   }
 }, CHECK_TICKS);

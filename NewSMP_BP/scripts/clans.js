@@ -3,11 +3,12 @@ import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced, GLASS_DARK } from "./chestui.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { getIcon } from "./icons.js";
-import { ICON, fail, fmt, ok } from "./utils.js";
+import { headIcon, ICON, fail, fmt, ok } from "./utils.js";
 import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
 import { blockedByCombat } from "./combat.js";
 import { rememberBack } from "./extras.js";
+import { pref } from "./prefs.js";
 
 // ======================================================================
 //  CLANS (/clan, clan chat: /cc <message>)
@@ -249,7 +250,7 @@ function manageMember(player, id) {
   const m = c.members[id];
   const me = role(c, player);
   const f = new ChestForm(`§8§l${m.n}`);
-  f.set(4, { icon: getIcon("minecraft:name_tag"), name: `§f§l${m.n}`, lore: [ROLE[m.r]] });
+  f.set(4, { icon: headIcon(m.n), name: `§f§l${m.n}`, lore: [ROLE[m.r]] });
   if (me === "leader") {
     f.set(20, {
       icon: m.r === "member" ? "textures/smp/pane_lime" : "textures/smp/pane_orange",
@@ -308,7 +309,7 @@ function invitePick(player) {
   const list = world.getAllPlayers().filter((p) => !clanOf(p)).slice(0, 45);
   list.forEach((t, i) => {
     f.set(i, {
-      icon: getIcon("minecraft:player_head") ?? getIcon("minecraft:paper"),
+      icon: headIcon(t.name),
       name: `§f${t.name}`,
       lore: ["§eClick to invite"],
       onClick: (p) => {
@@ -325,6 +326,7 @@ function invitePick(player) {
 function sendInvite(player, target) {
   const c = clanOf(player);
   if (!c || !target.isValid || clanOf(target)) return;
+  if (!pref(target, "clanInv")) return fail(player, `§e${target.name}§r doesn't accept clan invites.`);
   const list = myInvites(target).filter((i) => i.clan !== c.id);
   list.push({ clan: c.id, from: player.name, exp: Date.now() + 5 * 60000 });
   invites.set(target.id, list);

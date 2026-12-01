@@ -4,7 +4,7 @@ import { ChestForm, INNER_SLOTS, showForced, rowCols } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { eventState, joinEvent } from "./events.js";
 import { addMoney, balanceItem, getMoney, takeMoney, topBalances } from "./economy.js";
-import { ICON, fail, fmt, ok } from "./utils.js";
+import { headIcon, ICON, fail, fmt, ok } from "./utils.js";
 import { openSell, openShop } from "./shop.js";
 import { openAutoSell } from "./autosell.js";
 import { openAH } from "./auction.js";
@@ -19,6 +19,7 @@ import { openTools } from "./tools.js";
 import { openRtp } from "./rtp.js";
 import { openClan } from "./clans.js";
 import { openUpgrade } from "./upgrade.js";
+import { pref, isBlocked, openSettings } from "./prefs.js";
 
 const maxHomes = () => setting("maxHomes");
 
@@ -131,6 +132,8 @@ const tpaSeconds = () => setting("tpaSeconds");
 
 export function sendTpa(player, target) {
   if (!target || target.id === player.id) return fail(player, "Choose another player.");
+  if (!pref(target, "tpa")) return fail(player, `§e${target.name}§r doesn't accept teleport requests.`);
+  if (isBlocked(target, player)) return fail(player, `§e${target.name}§r blocked your teleport requests.`);
   requests.set(target.id, { fromId: player.id, expires: Date.now() + tpaSeconds() * 1000 });
   ok(player, `Teleport request sent to §e${target.name}`);
   target.sendMessage(`§e${player.name}§r wants to teleport to you.\n§a/tpaccept §7or §c/tpdeny §7(${tpaSeconds()}s)`);
@@ -166,10 +169,14 @@ export function pay(player, target, amount) {
   amount = Math.floor(amount);
   if (!target || target.id === player.id) return fail(player, "Choose another player.");
   if (!(amount > 0)) return fail(player, "Amount must be more than 0.");
+  if (!pref(target, "pay")) return fail(player, `§e${target.name}§r doesn't accept payments right now.`);
   if (!takeMoney(player, amount)) return fail(player, `You don't have ${fmt(amount)}`);
   addMoney(target, amount);
   ok(player, `Sent ${fmt(amount)}§r to §e${target.name}`);
   ok(target, `You received ${fmt(amount)}§r from §e${player.name}`);
+  try {
+    target.playSound("random.levelup");
+  } catch {}
   log("PAY", player.name, `paid $${amount} to ${target.name}`);
 }
 
@@ -178,13 +185,14 @@ export function showMoney(player) {
 }
 
 export function openBaltop(player) {
-  const f = new ChestForm("§lTop Balances");
-  const icons = ["textures/items/diamond", "textures/items/gold_ingot", "textures/items/iron_ingot"];
+  const f = new ChestForm("§8§l💰 Top Balances");
+  const medal = ["§6§l#1", "§f§l#2", "§c§l#3"];
   topBalances(INNER_SLOTS.length).forEach((e, i) => {
     f.set(INNER_SLOTS[i], {
-      icon: icons[i] ?? "textures/items/paper",
+      icon: headIcon(e.name),
+      green: i < 3,
       amount: i + 1,
-      name: `§e#${i + 1} §f${e.name}`,
+      name: `${medal[i] ?? `§e#${i + 1}`} §f${e.name}`,
       lore: [fmt(e.money)],
     });
   });
@@ -198,20 +206,58 @@ function pickPlayer(player, title, onPick) {
   const others = world.getAllPlayers().filter((p) => p.id !== player.id);
   const f = new ChestForm(title);
   others.slice(0, INNER_SLOTS.length).forEach((o, i) => {
-    f.set(INNER_SLOTS[i], { icon: "textures/items/name_tag", name: `§e${o.name}`, lore: ["§eClick to select"], onClick: (p) => onPick(p, o) });
+    f.set(INNER_SLOTS[i], { icon: headIcon(o.name), name: `§e${o.name}`, lore: [`§7Money: ${fmt(getMoney(o))}`, "", "§eClick to select"], onClick: (p) => onPick(p, o) });
   });
   if (!others.length) f.set(22, { icon: ICON.close, name: "§cNo other players online" });
   f.set(45, { icon: ICON.back, name: "§eBack", onClick: openMenu });
   f.border().show(player);
 }
 
-async function payForm(player, target) {
-  const form = new ModalFormData().title(`Pay ${target.name}`).textField(`Your balance: $${getMoney(player)}\nAmount:`, "100");
-  const res = await showForced(player, form);
-  if (!res || res.canceled) return;
-  const amount = parseInt(String(res.formValues?.[0] ?? ""), 10);
+/** pay page: quick amounts, your own amount, then a confirm button */
+function payForm(player, target, amount = 0) {
   if (!target.isValid) return fail(player, "That player left.");
-  pay(player, target, amount);
+  const bal = getMoney(player);
+  const f = new ChestForm(`§8§lPay » ${target.name}`);
+  f.set(4, { icon: headIcon(target.name), name: `§f§l${target.name}`, lore: [pref(target, "pay") ? "§aAccepts payments" : "§cDoesn't accept payments"] });
+  const quick = [100, 1000, 10000, 100000, 1000000];
+  const cols = rowCols(quick.length + 2);
+  quick.forEach((v, i) => {
+    f.set(18 + cols[i], {
+      icon: getIcon(v >= 100000 ? "minecraft:gold_block" : v >= 10000 ? "minecraft:gold_ingot" : "minecraft:gold_nugget") ?? UNKNOWN_ICON,
+      green: amount === v,
+      name: `§a${fmt(v)}`,
+      lore: [bal >= v ? "§eClick to choose" : "§cYou don't have that much"],
+      onClick: (p) => payForm(p, target, v),
+    });
+  });
+  f.set(18 + cols[quick.length], {
+    icon: "textures/items/name_tag",
+    green: amount > 0 && !quick.includes(amount),
+    name: "§e§lYour Own Amount",
+    lore: [amount > 0 && !quick.includes(amount) ? `§fChosen: ${fmt(amount)}` : "§7Type any amount", "", "§eClick to type"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title(`Pay ${target.name}`).textField(`Your balance: ${fmt(getMoney(p))}\nAmount:`, "100"));
+      const v = parseInt(String(res?.formValues?.[0] ?? "").replace(/[^0-9]/g, ""), 10);
+      payForm(p, target, res && !res.canceled && v > 0 ? v : amount);
+    },
+  });
+  f.set(18 + cols[quick.length + 1], {
+    icon: getIcon("minecraft:emerald_block") ?? UNKNOWN_ICON,
+    green: amount === bal && bal > 0,
+    name: "§a§lAll Your Money",
+    lore: [`§f${fmt(bal)}`, "", "§eClick to choose"],
+    onClick: (p) => payForm(p, target, getMoney(p)),
+  });
+  f.set(40, {
+    icon: amount > 0 ? "textures/smp/pane_lime" : "textures/smp/pane_gray",
+    name: amount > 0 ? `§a§lSEND ${fmt(amount)}` : "§7§lChoose an amount",
+    lore: amount > 0 ? [`§7To §f${target.name}`, `§7You keep: ${fmt(Math.max(0, bal - amount))}`, "", "§eClick to send"] : [],
+    onClick: amount > 0 ? (p) => pay(p, target, amount) : undefined,
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => pickPlayer(p, "§lPay...", (pp, t) => payForm(pp, t)) });
+  f.set(49, balanceItem(player));
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.show(player);
 }
 
 // ---------- main menu ----------
@@ -258,6 +304,7 @@ export function openMenu(player) {
     ],
     // ⚙ YOU
     [
+      { icon: I("minecraft:comparator"), name: "§f§l⚙ Settings", lore: ["Teleport requests, block a", "player, payments, clan", "invites, messages...", "", "§e/settings"], onClick: (p) => openSettings(p) },
       { icon: I("minecraft:filled_map"), name: "§d§lDashboard", lore: ["Show / hide / move the", "side panel, leaderboards", "", "§e/dashboard"], onClick: (p) => openDashboard(p) },
       {
         icon: cOff ? "textures/smp/pane_red" : "textures/smp/crowns/owner_icon",

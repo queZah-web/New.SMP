@@ -2,7 +2,7 @@ import { system, world } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, PAGE_SLOTS, showForced } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
-import { ICON, fmt, ok, prettyName } from "./utils.js";
+import { headIcon, ICON, fmt, ok, prettyName } from "./utils.js";
 import { getSettings, saveSettings } from "./settings.js";
 import { timeAgo } from "./logs.js";
 
@@ -80,7 +80,7 @@ export function openValuables(admin, goBack) {
   list.slice(0, 36).forEach(([n, r], i) => {
     const top = Object.entries(r.items).sort((a, b) => b[1][1] - a[1][1]).slice(0, 5);
     f.set(PAGE_SLOTS[i], {
-      icon: i === 0 ? icon("minecraft:diamond_block") : i < 3 ? icon("minecraft:diamond") : "textures/items/name_tag",
+      icon: headIcon(n),
       amount: Math.min(64, i + 1),
       name: `§e#${i + 1} §f${n}`,
       lore: [`§7Earned: ${fmt(r.money)}`, `§7Items: §f${r.n.toLocaleString()}`, "", ...top.map(([id, [k, m]]) => `§b${k.toLocaleString()}x ${name(id)} §7— ${fmt(m)}`),
@@ -120,7 +120,7 @@ function playerDetails(admin, n, back) {
   const r = load().players[n];
   const f = new ChestForm(`§8§l💎 ${n}`);
   if (!r) return back(admin);
-  f.set(4, { icon: "textures/items/name_tag", name: `§f§l${n}`, lore: [`§7Earned: ${fmt(r.money)}`, `§7Items: §f${r.n.toLocaleString()}`] });
+  f.set(4, { icon: headIcon(n), name: `§f§l${n}`, lore: [`§7Earned: ${fmt(r.money)}`, `§7Items: §f${r.n.toLocaleString()}`] });
   Object.entries(r.items).sort((a, b) => b[1][1] - a[1][1]).slice(0, 27).forEach(([id, [k, m]], i) => {
     f.set(9 + i, { icon: icon(id), amount: Math.min(64, k), name: `§b${name(id)}`, lore: [`§7Sold: §f${k.toLocaleString()}`, `§7For: ${fmt(m)}`] });
   });

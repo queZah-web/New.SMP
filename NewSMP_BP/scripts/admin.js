@@ -2,7 +2,7 @@ import { ItemStack, world, EquipmentSlot } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, PAGE_SLOTS, showForced, itemName, GLASS } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
-import { ICON, fail, fmt, ok, getContainer, prettyName } from "./utils.js";
+import { headIcon, ICON, fail, fmt, ok, getContainer, prettyName } from "./utils.js";
 import { getMoney, setMoney } from "./economy.js";
 import { catalogItem, shopCategories, invalidateShop } from "./shop.js";
 import { getSettings, saveSettings, getPriceEdits, savePriceEdits } from "./settings.js";
@@ -228,7 +228,7 @@ function openDeathFight(admin) {
     onClick: (p) => {
       const ff = new ChestForm("§8§lRemove a player");
       [...s.players.entries()].slice(0, 45).forEach(([id, r], i) => ff.set(i, {
-        icon: "textures/items/name_tag", name: `${r.alive ? "§a" : "§8"}${r.name}`, lore: ["§cClick to remove"],
+        icon: headIcon(r.name), name: `${r.alive ? "§a" : "§8"}${r.name}`, lore: ["§cClick to remove"],
         onClick: (q) => { adminRemove(id); openDeathFight(q); },
       }));
       ff.set(45, back(reopen));
@@ -366,7 +366,7 @@ function pickOnline(admin, title, onPick, goBack) {
   const f = new ChestForm(title);
   world.getAllPlayers().slice(0, 45).forEach((t, i) => {
     f.set(PAGE_SLOTS[i], {
-      icon: "textures/items/name_tag",
+      icon: headIcon(t.name),
       name: `§e${t.name}`,
       lore: [`Balance: ${fmt(getMoney(t))}`, `${DIM[t.dimension.id] ?? t.dimension.id}`, `${Math.floor(t.location.x)} ${Math.floor(t.location.y)} ${Math.floor(t.location.z)}`, "", "§eClick to select"],
       onClick: (p) => onPick(p, t),
@@ -506,7 +506,7 @@ function viewContents(admin, label, getShulker, setShulker, goBack) {
 function playerChoice(admin, target) {
   if (!guard(admin)) return;
   const f = new ChestForm(`§8§l${target.name}`);
-  f.set(4, { icon: "textures/items/name_tag", name: `§e${target.name}`, lore: [`Balance: ${fmt(getMoney(target))}`] });
+  f.set(4, { icon: headIcon(target.name), name: `§e${target.name}`, lore: [`Balance: ${fmt(getMoney(target))}`] });
   f.set(21, {
     icon: icon("minecraft:chest"),
     name: "§a§lInventory",
@@ -633,7 +633,7 @@ function pickOwner(admin) {
   const f = new ChestForm("§8§lPlayer Chests");
   owners.slice(0, 45).forEach((o, i) => {
     f.set(PAGE_SLOTS[i], {
-      icon: "textures/items/name_tag",
+      icon: headIcon(o.name),
       amount: Math.min(o.count, 99),
       name: `§e${o.name}`,
       lore: [`${o.count} containers placed`, "", "§eClick to see them"],
@@ -789,7 +789,7 @@ function pickLogPlayer(admin, filter) {
   const names = [...new Set(getLogs().map((e) => e[2]))].slice(0, 44);
   const f = new ChestForm("§8§lLogs » Player");
   f.set(0, { icon: icon("minecraft:chest"), name: "§aEveryone", onClick: (p) => openLogs(p, 0, { ...filter, name: undefined }) });
-  names.forEach((n, i) => f.set(i + 1, { icon: "textures/items/name_tag", name: `§e${n}`, onClick: (p) => openLogs(p, 0, { ...filter, name: n }) }));
+  names.forEach((n, i) => f.set(i + 1, { icon: headIcon(n), name: `§e${n}`, onClick: (p) => openLogs(p, 0, { ...filter, name: n }) }));
   f.set(45, back((p) => openLogs(p, 0, filter)));
   f.set(53, close());
   f.bottomBar().show(admin);

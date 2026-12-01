@@ -2,7 +2,7 @@ import { system, world, Player } from "@minecraft/server";
 import { ChestForm, PAGE_SLOTS } from "./chestui.js";
 import { getMoney, topBalances } from "./economy.js";
 import { getIcon } from "./icons.js";
-import { ICON, ok } from "./utils.js";
+import { headIcon, ICON, ok } from "./utils.js";
 import { getSettings } from "./settings.js";
 import { rankLabel } from "./ranks.js";
 
@@ -290,7 +290,7 @@ export function openDashboard(player) {
   const c = cfg();
   const f = new ChestForm("§8§lDashboard");
   f.set(4, {
-    icon: "textures/items/name_tag",
+    icon: headIcon(player.name),
     name: `§e§l${player.name}`,
     lore: [
       `§7Money: §a$${compact(getMoney(player))}`,
