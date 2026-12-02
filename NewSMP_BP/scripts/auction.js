@@ -169,6 +169,7 @@ function collectMoney(player) {
 const shopBuy = (id) => shopItem(id)?.buy;
 function fairValue(l) {
   if (l.kind === "xp") return l.xp * XP_PRICE;
+  if (l.item.id === "smp:heart") return undefined; // the market never buys / prices hearts
   const b = shopBuy(l.item.id);
   return b ? b * l.item.n : undefined;
 }

@@ -19,6 +19,9 @@
   },
   "smp_crown_mod": {
    "textures": "textures/smp/crowns/mod_icon"
+  },
+  "smp_heart": {
+   "textures": "textures/items/smp_heart"
   }
  }
 }

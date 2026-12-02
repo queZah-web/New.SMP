@@ -1,3 +1,4 @@
+import { openLifestealAdmin } from "./lifesteal.js";
 import { oneMaceOn, openMaceAdmin, openNethAdmin, nethLocked, lockText } from "./special.js";
 import { openRouletteAdmin } from "./roulette.js";
 import { openLagGuard, serverTps } from "./lagguard.js";
@@ -99,19 +100,19 @@ export function openAdmin(player) {
     lore: [b.on ? `§aON§7: ${fmt(b.radius).replace("$", "")}§7 blocks each side` : "§cOFF", "", "§eClick to set up"],
     onClick: (p) => openBorder(p),
   });
-  f.set(38, {
+  f.set(37, {
     icon: icon("minecraft:beacon"),
     name: "§d§l✦ Spawn",
     lore: [`§7Spawn: ${spawnText()}`, "", "§7Set it where you stand,", "§7go there, wait time,", "§7new players at spawn", "", "§eClick to open"],
     onClick: (p) => openSpawnAdmin(p, openAdmin),
   });
-  f.set(42, {
+  f.set(41, {
     icon: "textures/items/diamond_sword",
     name: "§c§l⚔ Events",
     lore: [`Death Fight: §f${eventState().phase}`, "", "§eClick to open"],
     onClick: (p) => openEvents(p),
   });
-  f.set(40, {
+  f.set(39, {
     icon: icon("minecraft:iron_sword"),
     name: "§4§l⚖ Punishments",
     lore: ["§7Ban, mute, kick, warn,", "§7freeze, reset money / stats /", "§7inventory / ender chest...", "", "§eClick to open"],
@@ -128,6 +129,12 @@ export function openAdmin(player) {
     name: "§d§l🎰 Roulettes",
     lore: ["§7Tools and armor lucky wheels:", "§7place them at spawn, prizes,", "§7spins per player, give spins", "", "§eClick to open"],
     onClick: (p) => openRouletteAdmin(p, openAdmin),
+  });
+  f.set(43, {
+    icon: "textures/items/smp_heart",
+    name: "§c§l❤ Lifesteal",
+    lore: ["§7Hearts: lose on death,", "§7heart shop, prices,", "§7players' hearts", "", "§eClick to open"],
+    onClick: (p) => openLifestealAdmin(p, openAdmin),
   });
   f.set(49, close());
   f.border().show(player);

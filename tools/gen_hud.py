@@ -159,5 +159,31 @@ ui["root_panel"]["modifications"][0]["value"].append({"smp_notes": {
     "type": "panel", "size": [300, 12], "anchor_from": "bottom_middle", "anchor_to": "bottom_middle", "offset": [0, -62],
     "layer": 45, "controls": notes}})
 
+# ---------------------------------------------------------------- lifesteal hearts: 2 rows at most
+# The health bar is cut to its first 2 rows (20 hearts). Hearts above 20 are
+# shown as a small red number at the top right of the hearts. The number comes
+# with the saturation code on the actionbar: "!js.NN" + "HH" (HH = hearts above 20).
+# (vanilla: the hearts start at x -1, y 9 of the 180 / 200 wide panel; row 2 is 10 px higher)
+def hearts_clip():
+    return {"type": "panel", "size": [86, 20], "anchor_from": "top_left", "anchor_to": "top_left", "offset": [-2, -1],
+            "clips_children": True, "layer": 1,
+            "controls": [{"heart_rend@hud.heart_renderer": {"anchor_from": "top_left", "anchor_to": "top_left", "offset": [1, 10]}}]}
+extra_labels = []
+for h in range(1, 100):
+    extra_labels.append({f"x{h}": {
+        "type": "label", "text": str(h), "color": [1, 0.33, 0.33], "shadow": True, "localize": False,
+        "font_scale_factor": 0.75, "anchor_from": "top_left", "anchor_to": "top_left", "layer": 4,
+        "visible": f"({is_ours} and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '{h:02d}'))"}})
+ui["smp_heart_extra"] = {"type": "panel", "size": [24, 8], "$atext": "$actionbar_text", "controls": extra_labels}
+def extra_area():
+    return {"type": "panel", "size": [24, 8], "anchor_from": "top_left", "anchor_to": "top_left", "offset": [82, -3], "layer": 6,
+            "bindings": [{"binding_name": "#show_survival_ui", "binding_name_override": "#visible"}],
+            "factory": {"name": "hud_actionbar_text_factory", "control_ids": {"hud_actionbar_text": "smp_hx@hud.smp_heart_extra"}}}
+for panel in ("centered_gui_elements_at_bottom_middle", "centered_gui_elements_at_bottom_middle_touch"):
+    ui[panel]["modifications"] += [
+        {"array_name": "controls", "operation": "replace", "control_name": "heart_rend", "value": {"smp_hearts_clip": hearts_clip()}},
+        {"array_name": "controls", "operation": "insert_back", "value": [{"smp_heart_extra": extra_area()}]},
+    ]
+
 json.dump(ui, open(os.path.join(RP, "ui", "hud_screen.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print("hud ok")

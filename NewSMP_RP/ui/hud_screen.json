@@ -11286,6 +11286,74 @@
       }
      }
     ]
+   },
+   {
+    "array_name": "controls",
+    "operation": "replace",
+    "control_name": "heart_rend",
+    "value": {
+     "smp_hearts_clip": {
+      "type": "panel",
+      "size": [
+       86,
+       20
+      ],
+      "anchor_from": "top_left",
+      "anchor_to": "top_left",
+      "offset": [
+       -2,
+       -1
+      ],
+      "clips_children": true,
+      "layer": 1,
+      "controls": [
+       {
+        "heart_rend@hud.heart_renderer": {
+         "anchor_from": "top_left",
+         "anchor_to": "top_left",
+         "offset": [
+          1,
+          10
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "array_name": "controls",
+    "operation": "insert_back",
+    "value": [
+     {
+      "smp_heart_extra": {
+       "type": "panel",
+       "size": [
+        24,
+        8
+       ],
+       "anchor_from": "top_left",
+       "anchor_to": "top_left",
+       "offset": [
+        82,
+        -3
+       ],
+       "layer": 6,
+       "bindings": [
+        {
+         "binding_name": "#show_survival_ui",
+         "binding_name_override": "#visible"
+        }
+       ],
+       "factory": {
+        "name": "hud_actionbar_text_factory",
+        "control_ids": {
+         "hud_actionbar_text": "smp_hx@hud.smp_heart_extra"
+        }
+       }
+      }
+     }
+    ]
    }
   ]
  },
@@ -11319,6 +11387,74 @@
         "name": "hud_actionbar_text_factory",
         "control_ids": {
          "hud_actionbar_text": "smp_sat@hud.smp_sat_icons"
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "array_name": "controls",
+    "operation": "replace",
+    "control_name": "heart_rend",
+    "value": {
+     "smp_hearts_clip": {
+      "type": "panel",
+      "size": [
+       86,
+       20
+      ],
+      "anchor_from": "top_left",
+      "anchor_to": "top_left",
+      "offset": [
+       -2,
+       -1
+      ],
+      "clips_children": true,
+      "layer": 1,
+      "controls": [
+       {
+        "heart_rend@hud.heart_renderer": {
+         "anchor_from": "top_left",
+         "anchor_to": "top_left",
+         "offset": [
+          1,
+          10
+         ]
+        }
+       }
+      ]
+     }
+    }
+   },
+   {
+    "array_name": "controls",
+    "operation": "insert_back",
+    "value": [
+     {
+      "smp_heart_extra": {
+       "type": "panel",
+       "size": [
+        24,
+        8
+       ],
+       "anchor_from": "top_left",
+       "anchor_to": "top_left",
+       "offset": [
+        82,
+        -3
+       ],
+       "layer": 6,
+       "bindings": [
+        {
+         "binding_name": "#show_survival_ui",
+         "binding_name_override": "#visible"
+        }
+       ],
+       "factory": {
+        "name": "hud_actionbar_text_factory",
+        "control_ids": {
+         "hud_actionbar_text": "smp_hx@hud.smp_heart_extra"
         }
        }
       }
@@ -11382,5 +11518,1797 @@
   "to": 0,
   "destroy_at_end": "hud_actionbar_text",
   "end_event": "hud_actionbar_text_complete"
+ },
+ "smp_heart_extra": {
+  "type": "panel",
+  "size": [
+   24,
+   8
+  ],
+  "$atext": "$actionbar_text",
+  "controls": [
+   {
+    "x1": {
+     "type": "label",
+     "text": "1",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '01'))"
+    }
+   },
+   {
+    "x2": {
+     "type": "label",
+     "text": "2",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '02'))"
+    }
+   },
+   {
+    "x3": {
+     "type": "label",
+     "text": "3",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '03'))"
+    }
+   },
+   {
+    "x4": {
+     "type": "label",
+     "text": "4",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '04'))"
+    }
+   },
+   {
+    "x5": {
+     "type": "label",
+     "text": "5",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '05'))"
+    }
+   },
+   {
+    "x6": {
+     "type": "label",
+     "text": "6",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '06'))"
+    }
+   },
+   {
+    "x7": {
+     "type": "label",
+     "text": "7",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '07'))"
+    }
+   },
+   {
+    "x8": {
+     "type": "label",
+     "text": "8",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '08'))"
+    }
+   },
+   {
+    "x9": {
+     "type": "label",
+     "text": "9",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '09'))"
+    }
+   },
+   {
+    "x10": {
+     "type": "label",
+     "text": "10",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '10'))"
+    }
+   },
+   {
+    "x11": {
+     "type": "label",
+     "text": "11",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '11'))"
+    }
+   },
+   {
+    "x12": {
+     "type": "label",
+     "text": "12",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '12'))"
+    }
+   },
+   {
+    "x13": {
+     "type": "label",
+     "text": "13",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '13'))"
+    }
+   },
+   {
+    "x14": {
+     "type": "label",
+     "text": "14",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '14'))"
+    }
+   },
+   {
+    "x15": {
+     "type": "label",
+     "text": "15",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '15'))"
+    }
+   },
+   {
+    "x16": {
+     "type": "label",
+     "text": "16",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '16'))"
+    }
+   },
+   {
+    "x17": {
+     "type": "label",
+     "text": "17",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '17'))"
+    }
+   },
+   {
+    "x18": {
+     "type": "label",
+     "text": "18",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '18'))"
+    }
+   },
+   {
+    "x19": {
+     "type": "label",
+     "text": "19",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '19'))"
+    }
+   },
+   {
+    "x20": {
+     "type": "label",
+     "text": "20",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '20'))"
+    }
+   },
+   {
+    "x21": {
+     "type": "label",
+     "text": "21",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '21'))"
+    }
+   },
+   {
+    "x22": {
+     "type": "label",
+     "text": "22",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '22'))"
+    }
+   },
+   {
+    "x23": {
+     "type": "label",
+     "text": "23",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '23'))"
+    }
+   },
+   {
+    "x24": {
+     "type": "label",
+     "text": "24",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '24'))"
+    }
+   },
+   {
+    "x25": {
+     "type": "label",
+     "text": "25",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '25'))"
+    }
+   },
+   {
+    "x26": {
+     "type": "label",
+     "text": "26",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '26'))"
+    }
+   },
+   {
+    "x27": {
+     "type": "label",
+     "text": "27",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '27'))"
+    }
+   },
+   {
+    "x28": {
+     "type": "label",
+     "text": "28",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '28'))"
+    }
+   },
+   {
+    "x29": {
+     "type": "label",
+     "text": "29",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '29'))"
+    }
+   },
+   {
+    "x30": {
+     "type": "label",
+     "text": "30",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '30'))"
+    }
+   },
+   {
+    "x31": {
+     "type": "label",
+     "text": "31",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '31'))"
+    }
+   },
+   {
+    "x32": {
+     "type": "label",
+     "text": "32",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '32'))"
+    }
+   },
+   {
+    "x33": {
+     "type": "label",
+     "text": "33",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '33'))"
+    }
+   },
+   {
+    "x34": {
+     "type": "label",
+     "text": "34",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '34'))"
+    }
+   },
+   {
+    "x35": {
+     "type": "label",
+     "text": "35",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '35'))"
+    }
+   },
+   {
+    "x36": {
+     "type": "label",
+     "text": "36",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '36'))"
+    }
+   },
+   {
+    "x37": {
+     "type": "label",
+     "text": "37",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '37'))"
+    }
+   },
+   {
+    "x38": {
+     "type": "label",
+     "text": "38",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '38'))"
+    }
+   },
+   {
+    "x39": {
+     "type": "label",
+     "text": "39",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '39'))"
+    }
+   },
+   {
+    "x40": {
+     "type": "label",
+     "text": "40",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '40'))"
+    }
+   },
+   {
+    "x41": {
+     "type": "label",
+     "text": "41",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '41'))"
+    }
+   },
+   {
+    "x42": {
+     "type": "label",
+     "text": "42",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '42'))"
+    }
+   },
+   {
+    "x43": {
+     "type": "label",
+     "text": "43",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '43'))"
+    }
+   },
+   {
+    "x44": {
+     "type": "label",
+     "text": "44",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '44'))"
+    }
+   },
+   {
+    "x45": {
+     "type": "label",
+     "text": "45",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '45'))"
+    }
+   },
+   {
+    "x46": {
+     "type": "label",
+     "text": "46",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '46'))"
+    }
+   },
+   {
+    "x47": {
+     "type": "label",
+     "text": "47",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '47'))"
+    }
+   },
+   {
+    "x48": {
+     "type": "label",
+     "text": "48",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '48'))"
+    }
+   },
+   {
+    "x49": {
+     "type": "label",
+     "text": "49",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '49'))"
+    }
+   },
+   {
+    "x50": {
+     "type": "label",
+     "text": "50",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '50'))"
+    }
+   },
+   {
+    "x51": {
+     "type": "label",
+     "text": "51",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '51'))"
+    }
+   },
+   {
+    "x52": {
+     "type": "label",
+     "text": "52",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '52'))"
+    }
+   },
+   {
+    "x53": {
+     "type": "label",
+     "text": "53",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '53'))"
+    }
+   },
+   {
+    "x54": {
+     "type": "label",
+     "text": "54",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '54'))"
+    }
+   },
+   {
+    "x55": {
+     "type": "label",
+     "text": "55",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '55'))"
+    }
+   },
+   {
+    "x56": {
+     "type": "label",
+     "text": "56",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '56'))"
+    }
+   },
+   {
+    "x57": {
+     "type": "label",
+     "text": "57",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '57'))"
+    }
+   },
+   {
+    "x58": {
+     "type": "label",
+     "text": "58",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '58'))"
+    }
+   },
+   {
+    "x59": {
+     "type": "label",
+     "text": "59",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '59'))"
+    }
+   },
+   {
+    "x60": {
+     "type": "label",
+     "text": "60",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '60'))"
+    }
+   },
+   {
+    "x61": {
+     "type": "label",
+     "text": "61",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '61'))"
+    }
+   },
+   {
+    "x62": {
+     "type": "label",
+     "text": "62",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '62'))"
+    }
+   },
+   {
+    "x63": {
+     "type": "label",
+     "text": "63",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '63'))"
+    }
+   },
+   {
+    "x64": {
+     "type": "label",
+     "text": "64",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '64'))"
+    }
+   },
+   {
+    "x65": {
+     "type": "label",
+     "text": "65",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '65'))"
+    }
+   },
+   {
+    "x66": {
+     "type": "label",
+     "text": "66",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '66'))"
+    }
+   },
+   {
+    "x67": {
+     "type": "label",
+     "text": "67",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '67'))"
+    }
+   },
+   {
+    "x68": {
+     "type": "label",
+     "text": "68",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '68'))"
+    }
+   },
+   {
+    "x69": {
+     "type": "label",
+     "text": "69",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '69'))"
+    }
+   },
+   {
+    "x70": {
+     "type": "label",
+     "text": "70",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '70'))"
+    }
+   },
+   {
+    "x71": {
+     "type": "label",
+     "text": "71",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '71'))"
+    }
+   },
+   {
+    "x72": {
+     "type": "label",
+     "text": "72",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '72'))"
+    }
+   },
+   {
+    "x73": {
+     "type": "label",
+     "text": "73",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '73'))"
+    }
+   },
+   {
+    "x74": {
+     "type": "label",
+     "text": "74",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '74'))"
+    }
+   },
+   {
+    "x75": {
+     "type": "label",
+     "text": "75",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '75'))"
+    }
+   },
+   {
+    "x76": {
+     "type": "label",
+     "text": "76",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '76'))"
+    }
+   },
+   {
+    "x77": {
+     "type": "label",
+     "text": "77",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '77'))"
+    }
+   },
+   {
+    "x78": {
+     "type": "label",
+     "text": "78",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '78'))"
+    }
+   },
+   {
+    "x79": {
+     "type": "label",
+     "text": "79",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '79'))"
+    }
+   },
+   {
+    "x80": {
+     "type": "label",
+     "text": "80",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '80'))"
+    }
+   },
+   {
+    "x81": {
+     "type": "label",
+     "text": "81",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '81'))"
+    }
+   },
+   {
+    "x82": {
+     "type": "label",
+     "text": "82",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '82'))"
+    }
+   },
+   {
+    "x83": {
+     "type": "label",
+     "text": "83",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '83'))"
+    }
+   },
+   {
+    "x84": {
+     "type": "label",
+     "text": "84",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '84'))"
+    }
+   },
+   {
+    "x85": {
+     "type": "label",
+     "text": "85",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '85'))"
+    }
+   },
+   {
+    "x86": {
+     "type": "label",
+     "text": "86",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '86'))"
+    }
+   },
+   {
+    "x87": {
+     "type": "label",
+     "text": "87",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '87'))"
+    }
+   },
+   {
+    "x88": {
+     "type": "label",
+     "text": "88",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '88'))"
+    }
+   },
+   {
+    "x89": {
+     "type": "label",
+     "text": "89",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '89'))"
+    }
+   },
+   {
+    "x90": {
+     "type": "label",
+     "text": "90",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '90'))"
+    }
+   },
+   {
+    "x91": {
+     "type": "label",
+     "text": "91",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '91'))"
+    }
+   },
+   {
+    "x92": {
+     "type": "label",
+     "text": "92",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '92'))"
+    }
+   },
+   {
+    "x93": {
+     "type": "label",
+     "text": "93",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '93'))"
+    }
+   },
+   {
+    "x94": {
+     "type": "label",
+     "text": "94",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '94'))"
+    }
+   },
+   {
+    "x95": {
+     "type": "label",
+     "text": "95",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '95'))"
+    }
+   },
+   {
+    "x96": {
+     "type": "label",
+     "text": "96",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '96'))"
+    }
+   },
+   {
+    "x97": {
+     "type": "label",
+     "text": "97",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '97'))"
+    }
+   },
+   {
+    "x98": {
+     "type": "label",
+     "text": "98",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '98'))"
+    }
+   },
+   {
+    "x99": {
+     "type": "label",
+     "text": "99",
+     "color": [
+      1,
+      0.33,
+      0.33
+     ],
+     "shadow": true,
+     "localize": false,
+     "font_scale_factor": 0.75,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "layer": 4,
+     "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '99'))"
+    }
+   }
+  ]
  }
 }

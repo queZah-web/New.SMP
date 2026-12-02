@@ -1,3 +1,4 @@
+import { openHeartShop, nextPrice } from "./lifesteal.js";
 import { oneMaceOn, openMaceTrade, nethLocked, isNethArmor, lockText } from "./special.js";
 import { moneyFx } from "./notify.js";
 import { ItemStack } from "@minecraft/server";
@@ -10,7 +11,7 @@ import { LAYOUT, PVP_ITEMS, GROUPS, SHOP_SLOTS, bucket, rankIn } from "./shoplay
 import { OVERRIDES, DISABLED } from "./prices.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { openAutoSell } from "./autosell.js";
-import { getPriceEdits } from "./settings.js";
+import { getPriceEdits, getSettings } from "./settings.js";
 import { log } from "./logs.js";
 import { isBundle } from "./bundles.js";
 import { generatorDefs } from "./generators.js";
@@ -147,6 +148,7 @@ export function buyPriceFor(player, item) {
 /** sell price per item for this player, after crown bonus — always below what they would pay */
 export function sellPriceFor(player, item) {
   if (!(item?.sell > 0)) return 0;
+  if (item.isHeart) return item.sell; // hearts: always the same price
   const { sell: b, buy: d } = perksOf(player);
   if (!b && !d) return item.sell;
   // never past the item's recipe margin (with the discount applied to the ingredients too),
@@ -196,7 +198,13 @@ function limitLore(player, item) {
 }
 
 /** shop item (undefined if hidden by an admin) */
+// the Lifesteal Heart (lifesteal.js): sold in /sell at a fixed price (no perks), bought on its own page
+const heartDef = () => ({ id: "smp:heart", name: "§c§l❤ Heart", icon: "textures/items/smp_heart", buy: nextHeartPrice(), sell: getSettings().lsSell ?? 100000, max: 16, margin: 1, isHeart: true });
+function nextHeartPrice() {
+  return getSettings().lsPrice ?? 500000;
+}
 export const shopItem = (id) => {
+  if (id === "smp:heart") return heartDef();
   const it = data().byId.get(id);
   return it && !it.disabled ? it : undefined;
 };
@@ -245,6 +253,13 @@ export function openShop(player) {
   const f = new ChestForm("§8§lSMP Shop");
   const { cats } = data();
   const shown = (c) => (c.special ? ecfg().enchOn : c.items.length) && !c.hidden;
+  // the Lifesteal hearts: in the middle of the second row
+  f.set(13, {
+    icon: "textures/items/smp_heart",
+    name: "§c§l❤ Hearts",
+    lore: ["§7Lifesteal hearts: more max", "§7health for good", "", `§7Next heart: ${fmt(nextPrice(player))}`, "", "§eClick to open"],
+    onClick: (p) => openHeartShop(p, openShop),
+  });
   // every category has its own place (shoplayout.js): PVP in the middle, the rest around it
   const btn = (cat) => ({
     icon: cat.icon,
