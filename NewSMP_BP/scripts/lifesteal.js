@@ -8,13 +8,17 @@ import { getMoney, takeMoney } from "./economy.js";
 import { isStaff } from "./ranks.js";
 import { notify, moneyFx } from "./notify.js";
 import { log } from "./logs.js";
+import { systemBan, systemUnban } from "./punish.js";
+import { isOwner } from "./ranks.js";
 
 // ======================================================================
 //  LIFESTEAL — hearts
 //   • everybody starts with 10 hearts
 //   • dying (killed by a player, a mob, falling, lava...) takes 1 heart, and
-//     a Heart item drops where you died (with a little show). Never below the
-//     minimum (default 3 hearts): then nothing is lost.
+//     a Heart item drops where you died (with a little show).
+//   • ELIMINATION (on by default): losing the LAST heart = banned. Friends can
+//     bring them back at the Revive Beacon at spawn ($1,000,000, they come
+//     back with 3 hearts). Elimination off: nobody goes under the minimum.
 //   • the Heart item: hold use (like eating) = +1 heart (up to the maximum,
 //     default 40). Anybody can pick it up. Sells for $100,000 in /sell, or
 //     any price on /ah.
@@ -27,7 +31,7 @@ import { log } from "./logs.js";
 //  Admin: /opr → Lifesteal.
 // ======================================================================
 export const HEART = "smp:heart";
-export const lsDefaults = { lsOn: true, lsStart: 10, lsMin: 3, lsMax: 40, lsSell: 100000, lsPrice: 500000, lsStep: 250000, lsCap: 4000000, lsDaily: 3, lsShop: true };
+export const lsDefaults = { lsElim: true, reviveOn: true, revivePrice: 1000000, reviveHearts: 3, lsOn: true, lsStart: 10, lsMin: 3, lsMax: 40, lsSell: 100000, lsPrice: 500000, lsStep: 250000, lsCap: 4000000, lsDaily: 3, lsShop: true };
 const cfg = () => ({ ...lsDefaults, ...getSettings() });
 const icon = (id) => getIcon(id) ?? UNKNOWN_ICON;
 const HEART_ICON = "textures/items/smp_heart";
@@ -89,8 +93,9 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
   if (!c.lsOn) return;
   const p = deadEntity;
   const n = heartsOf(p);
-  if (n <= c.lsMin) {
-    p.sendMessage(`§7You are at the lowest hearts (§c${c.lsMin}§7): no heart was lost.`);
+  const floor = c.lsElim ? 0 : c.lsMin;
+  if (n <= floor || (c.lsElim && isOwner(p) && n <= 1)) {
+    p.sendMessage(`§7You are at the lowest hearts (§c${n}§7): no heart was lost.`);
     return;
   }
   p.setDynamicProperty("smp:hearts", n - 1);
@@ -101,10 +106,146 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
       dropHeart(dim, loc);
     } catch {}
   });
-  p.sendMessage(`§c§l❤ You lost a heart! §r§7(${n - 1} left) — it dropped where you died.`);
   const by = killer?.typeId === "minecraft:player" ? killer.name : killer ? killer.typeId.replace("minecraft:", "").replace(/_/g, " ") : "";
   log("ADMIN", "Lifesteal", `${p.name} lost a heart (${n} → ${n - 1})${by ? ` — killed by ${by}` : ""}`);
+  if (n - 1 <= 0 && c.lsElim) return eliminate(p, by);
+  p.sendMessage(`§c§l❤ You lost a heart! §r§7(${n - 1} left) — it dropped where you died.`);
 });
+
+// ---------------------------------------------------------------- elimination & revive
+function elims() {
+  try {
+    return JSON.parse(world.getDynamicProperty("smp:elim") ?? "{}");
+  } catch {
+    return {};
+  }
+}
+const saveElims = (e) => world.setDynamicProperty("smp:elim", JSON.stringify(e));
+const elimText = () => `§4§l☠ ELIMINATED ☠\n§r§7You lost all your hearts.\n§fA friend can revive you at the §cRevive Beacon§f at spawn.`;
+function eliminate(p, by) {
+  const e = elims();
+  e[p.name.toLowerCase()] = { name: p.name, id: p.id, at: Date.now(), by };
+  saveElims(e);
+  world.sendMessage(`§4§l☠ ${p.name}§r§c lost all hearts and is §4§lELIMINATED§r§c! §7Friends can revive them at the Revive Beacon.`);
+  for (const q of world.getAllPlayers()) {
+    try {
+      q.playSound("mob.wither.death", { volume: 0.5 });
+    } catch {}
+  }
+  try {
+    p.onScreenDisplay.setTitle("§4§l☠ ELIMINATED ☠", { subtitle: "§7You lost all your hearts", fadeInDuration: 5, stayDuration: 60, fadeOutDuration: 10 });
+  } catch {}
+  systemBan(p.name, p.id, "Lost all hearts (Lifesteal)", elimText());
+  log("ADMIN", "Lifesteal", `${p.name} was eliminated`);
+}
+/** bring an eliminated player back (paid at the beacon, or by an admin) */
+function revive(name, by) {
+  const e = elims();
+  const key = name.toLowerCase();
+  const r = e[key];
+  if (!r) return false;
+  delete e[key];
+  saveElims(e);
+  systemUnban(r.name, `revived by ${by}`);
+  // their hearts are set when they join (they are offline now)
+  world.setDynamicProperty(`smp:revived:${key}`, cfg().reviveHearts);
+  world.sendMessage(`§a§l✚ ${r.name}§r§a was revived by §e${by}§a!`);
+  log("ADMIN", by, `revived ${r.name}`);
+  return true;
+}
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (!initialSpawn) return;
+  const key = `smp:revived:${player.name.toLowerCase()}`;
+  const h = world.getDynamicProperty(key);
+  if (typeof h !== "number") return;
+  world.setDynamicProperty(key, undefined);
+  system.runTimeout(() => {
+    if (!player.isValid) return;
+    setHearts(player, h);
+    player.sendMessage(`§a§l✚ You were revived! §r§7You have §c${h}§7 hearts. Don't lose them again!`);
+  }, 30);
+});
+
+// the Revive Beacon: a real beacon (with its beam) placed by an admin at spawn
+function beacons() {
+  try {
+    return JSON.parse(world.getDynamicProperty("smp:revive_beacons") ?? "[]");
+  } catch {
+    return [];
+  }
+}
+const saveBeacons = (b) => world.setDynamicProperty("smp:revive_beacons", JSON.stringify(b));
+const beaconAt = (block) => beacons().find((b) => b.dim === block.dimension.id && b.x === block.location.x && b.y === block.location.y && b.z === block.location.z);
+world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
+  if (ev.block?.typeId !== "minecraft:beacon" || !beaconAt(ev.block)) return;
+  ev.cancel = true;
+  const p = ev.player;
+  system.run(() => p.isValid && openRevive(p));
+});
+world.beforeEvents.playerBreakBlock.subscribe((ev) => {
+  if (!beaconAt(ev.block)) return;
+  if (isStaff(ev.player) && ev.player.isSneaking) {
+    system.run(() => saveBeacons(beacons().filter((b) => !(b.x === ev.block.location.x && b.y === ev.block.location.y && b.z === ev.block.location.z))));
+    return;
+  }
+  ev.cancel = true;
+});
+// a little glow over the beacon
+system.runInterval(() => {
+  for (const b of beacons()) {
+    try {
+      world.getDimension(b.dim).spawnParticle("minecraft:totem_particle", { x: b.x + 0.5, y: b.y + 1.3, z: b.z + 0.5 });
+    } catch {}
+  }
+}, 40);
+
+export function openRevive(player, goBack) {
+  const c = cfg();
+  const list = Object.values(elims()).sort((a, b) => b.at - a.at);
+  const f = new ChestForm("§2§l✚ Revive Beacon");
+  f.set(4, {
+    icon: icon("minecraft:beacon"),
+    name: "§a§l✚ Revive Beacon",
+    lore: ["§7Players who lost all their", "§7hearts are banned. Bring a", "§7friend back to the server!", "", `§7Price: §a${fmt(c.revivePrice)}`, `§7They come back with §c${c.reviveHearts}§7 hearts.`],
+  });
+  list.slice(0, 36).forEach((r, i) => {
+    f.set(9 + i, {
+      icon: headIcon(r.name),
+      name: `§f§l${r.name}`,
+      lore: [`§7Eliminated: §f${new Date(r.at).toISOString().slice(0, 10)}`, r.by ? `§7Last hit: §f${r.by}` : "", "", c.reviveOn ? `§aClick to revive §7(${fmt(c.revivePrice)})` : "§cReviving is closed"].filter((x) => x !== ""),
+      onClick: c.reviveOn ? (p) => confirmRevive(p, r.name, goBack) : undefined,
+    });
+  });
+  if (!list.length) f.set(22, { icon: "textures/smp/pane_lime", name: "§aNobody is eliminated", lore: ["§7Everyone is alive!"] });
+  if (goBack) f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
+  f.set(49, { icon: icon("minecraft:gold_ingot"), name: `§6Money: ${fmt(getMoney(player))}` });
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.fillGlass().show(player);
+}
+function confirmRevive(player, name, goBack) {
+  const c = cfg();
+  const f = new ChestForm(`§2§lRevive ${name}?`);
+  f.set(13, { icon: headIcon(name), name: `§f§l${name}`, lore: [`§7Comes back with §c${c.reviveHearts}§7 hearts`] });
+  f.set(29, {
+    icon: "textures/smp/pane_lime",
+    name: `§a§lREVIVE §r§a${fmt(c.revivePrice)}`,
+    lore: [getMoney(player) >= c.revivePrice ? "§eClick to pay and revive" : "§cNot enough money"],
+    onClick: (p) => {
+      if (!cfg().reviveOn) return fail(p, "Reviving is closed.");
+      if (!elims()[name.toLowerCase()]) return fail(p, "They are not eliminated any more."), openRevive(p, goBack);
+      if (!takeMoney(p, c.revivePrice)) return fail(p, `You need ${fmt(c.revivePrice)}`), openRevive(p, goBack);
+      moneyFx(p, c.revivePrice, true);
+      revive(name, p.name);
+      try {
+        p.playSound("random.totem");
+      } catch {}
+      openRevive(p, goBack);
+    },
+  });
+  f.set(33, { icon: "textures/smp/pane_red", name: "§c§lCancel", onClick: (p) => openRevive(p, goBack) });
+  f.fillGlass().show(player);
+}
+
 /** a heart pops out of the ground: totem sparkles, a sound, and it jumps up a little */
 function dropHeart(dim, loc) {
   const at = { x: loc.x, y: loc.y + 0.6, z: loc.z };
@@ -236,8 +377,45 @@ export function openLifestealAdmin(admin, goBack) {
       reopen(p);
     },
   });
-  sw(20, "lsOn", "Lose a heart on death", ["§7OFF: nobody loses hearts"]);
-  sw(22, "lsShop", "Heart shop", ["§7/shop → Hearts"]);
+  sw(19, "lsOn", "Lose a heart on death", ["§7OFF: nobody loses hearts"]);
+  sw(20, "lsElim", "Elimination", ["§7ON: the last heart lost =", "§7banned until a friend revives", "§7them. OFF: nobody goes under", `§7the lowest (${c.lsMin}).`]);
+  sw(21, "lsShop", "Heart shop", ["§7/shop → Hearts"]);
+  sw(22, "reviveOn", "Reviving", ["§7The Revive Beacon works"]);
+  f.set(29, {
+    icon: icon("minecraft:beacon"),
+    name: "§a§lPlace Revive Beacon",
+    lore: ["§7A beacon where you stand,", "§7on 3x3 iron blocks (beam!).", `§7Placed: §f${beacons().length}`, "§7(break it: sneak + break)", "", "§eClick to place"],
+    onClick: (p) => {
+      try {
+        const l = p.location, dim = p.dimension;
+        const x = Math.floor(l.x), y = Math.floor(l.y), z = Math.floor(l.z);
+        for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) dim.getBlock({ x: x + dx, y, z: z + dz })?.setType("minecraft:iron_block");
+        dim.getBlock({ x, y: y + 1, z })?.setType("minecraft:beacon");
+        saveBeacons([...beacons(), { dim: dim.id, x, y: y + 1, z }]);
+        p.teleport({ x: x + 0.5, y: y + 2, z: z + 2.5 });
+        ok(p, "Revive Beacon placed.");
+        log("ADMIN", p.name, `placed a revive beacon at ${x} ${y + 1} ${z}`);
+      } catch {
+        fail(p, "Could not place it here.");
+      }
+      reopen(p);
+    },
+  });
+  f.set(30, { icon: icon("minecraft:player_head"), name: "§c§lEliminated Players", lore: [`§f${Object.keys(elims()).length} §7now`, "§7Revive one for free", "", "§eClick to open"], onClick: (p) => openElimAdmin(p, reopen) });
+  f.set(31, {
+    icon: icon("minecraft:gold_ingot"),
+    name: "§e§lRevive Price & Hearts",
+    lore: [`§7Price: §f${fmt(c.revivePrice)}`, `§7Hearts after: §f${c.reviveHearts}`, "", "§eClick to change"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("Revive").textField("Price ($)", String(c.revivePrice), { defaultValue: String(c.revivePrice) })
+        .slider("Hearts they come back with", 1, 20, { valueStep: 1, defaultValue: c.reviveHearts }));
+      if (res && !res.canceled) {
+        const v = Math.floor(Number(res.formValues[0]));
+        saveSettings({ ...getSettings(), revivePrice: v >= 0 ? v : c.revivePrice, reviveHearts: Number(res.formValues[1]) });
+      }
+      reopen(p);
+    },
+  });
   f.set(24, {
     icon: icon("minecraft:comparator"),
     name: "§e§lNumbers",
@@ -282,4 +460,24 @@ export function openLifestealAdmin(admin, goBack) {
   if (goBack) f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
   f.set(53, { icon: ICON.close, name: "§cClose", close: true });
   f.show(admin);
+}
+
+function openElimAdmin(admin, goBack) {
+  if (!isStaff(admin)) return;
+  const list = Object.values(elims());
+  const f = new ChestForm("§4§lEliminated Players");
+  list.slice(0, 36).forEach((r, i) => {
+    f.set(9 + i, {
+      icon: headIcon(r.name),
+      name: `§f§l${r.name}`,
+      lore: [`§7Eliminated: §f${new Date(r.at).toISOString().slice(0, 10)}`, "", "§aClick to revive for free"],
+      onClick: (p) => {
+        revive(r.name, p.name);
+        openElimAdmin(p, goBack);
+      },
+    });
+  });
+  if (!list.length) f.set(22, { icon: "textures/smp/pane_lime", name: "§aNobody is eliminated" });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
+  f.fillGlass().show(admin);
 }

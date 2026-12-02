@@ -90,6 +90,7 @@ function kick(player, msg) {
   }
 }
 function banText(b) {
+  if (b.text) return b.text;
   return `§c§lYou are banned!\n§r§7Reason: §f${b.reason}\n§7Time left: §f${timeLeft(b.until)}`;
 }
 
@@ -414,4 +415,24 @@ function openList(admin, kind) {
   f.set(45, { icon: ICON.back, name: "§eBack", onClick: (a) => openPunish(a) });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.fillGlass().show(admin);
+}
+
+// ---------------------------------------------------------------- bans from the server itself (lifesteal elimination)
+/** ban by the server (no admin): kicked now if online */
+export function systemBan(name, id, reason, text) {
+  const d = data();
+  d.bans[keyOf(name)] = { name, id, until: -1, reason, by: "Server", at: Date.now(), text };
+  addHistory(d, name, `§4Eliminated §7(${reason})`);
+  save(d);
+  const p = online(name);
+  if (p) system.runTimeout(() => p.isValid && !isOwner(p) && kick(p, text ?? banText(d.bans[keyOf(name)])), 60);
+}
+/** unban by the server (a revive) */
+export function systemUnban(name, why) {
+  const d = data();
+  if (!d.bans[keyOf(name)]) return false;
+  delete d.bans[keyOf(name)];
+  addHistory(d, name, `§aBack: §f${why}`);
+  save(d);
+  return true;
 }
