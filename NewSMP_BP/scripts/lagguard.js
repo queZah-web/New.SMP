@@ -1,3 +1,4 @@
+import { isDeathLoot } from "./worldrules.js";
 import { system, world, Player } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced } from "./chestui.js";
@@ -24,7 +25,7 @@ import { log } from "./logs.js";
 //  Cheap: pistons are only counted (one map entry), entities are scanned
 //  once every 10 s.
 // ======================================================================
-export const lagDefaults = { lgOn: true, lgPistons: 150, lgTnt: 40, lgFalling: 60, noCanePiston: false };
+export const lagDefaults = { lgOn: true, lgPistons: 150, lgTnt: 40, lgFalling: 60, lgItems: 400, lgXp: 200, lgCarts: 40, lgStands: 40, lgArrows: 150, lgSpawnRate: 500, noCanePiston: false };
 const cfg = () => ({ ...lagDefaults, ...getSettings() });
 const icon = (id) => getIcon(id) ?? UNKNOWN_ICON;
 const chunkKey = (dim, x, z) => `${dim}|${Math.floor(x / 16)}|${Math.floor(z / 16)}`;
@@ -106,13 +107,62 @@ world.afterEvents.entitySpawn.subscribe(({ entity }) => {
   } catch {}
 });
 
-// ---------------------------------------------------------------- entities (every 10 s)
+// ---------------------------------------------------------------- lag machines: too many things spawning
+// Dispensers / droppers on a clock, item dupers, sand dupers, arrow spam,
+// over-built farms... all make a LOT of entities in one chunk. More than
+// lgSpawnRate new ones in 10 s in one chunk = a lag machine: new items / XP /
+// arrows / falling blocks / TNT there disappear for the rest of the 10 s,
+// and admins are told where (once a minute).
+const SPAWNY = new Set(["minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:snowball", "minecraft:egg", "minecraft:falling_block",
+  "minecraft:tnt", "minecraft:fireball", "minecraft:small_fireball", "minecraft:splash_potion", "minecraft:thrown_trident", "minecraft:wind_charge_projectile"]);
+let spawns10 = new Map(); // chunk -> spawns in this 10 s window
+let spawnHistory = []; // last 6 windows
+const throttled = new Set();
+world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
+  if (cause === "Loaded" || !SPAWNY.has(entity.typeId)) return;
+  const c = cfg();
+  if (!c.lgOn || !(c.lgSpawnRate > 0)) return;
+  try {
+    const l = entity.location, dim = entity.dimension.id;
+    const k = chunkKey(dim, l.x, l.z);
+    if (throttled.has(k)) {
+      entity.remove();
+      return;
+    }
+    const n = (spawns10.get(k) ?? 0) + 1;
+    spawns10.set(k, n);
+    if (n > c.lgSpawnRate) {
+      throttled.add(k);
+      warnAdmins(k, `${DIM[dim] ?? dim} ${Math.floor(l.x)} ${Math.floor(l.y)} ${Math.floor(l.z)}`, `${n} things spawned in 10 s (dispensers / dupers / a farm on a clock?) — paused for 10 s`);
+    }
+  } catch {}
+});
+system.runInterval(() => {
+  spawnHistory.unshift(spawns10);
+  spawnHistory = spawnHistory.slice(0, 6);
+  spawns10 = new Map();
+  throttled.clear();
+}, 200);
+function warnAdmins(k, where, what) {
+  const now = Date.now();
+  if (now - (warned.get(k) ?? 0) < 60000) return;
+  warned.set(k, now);
+  log("ADMIN", "Lag Guard", `${where}: ${what}`);
+  for (const p of world.getAllPlayers()) if (isStaff(p)) p.sendMessage(`§c§l⚠ Lag Guard:§r§c ${what} at §e${where}`);
+}
+
+// ---------------------------------------------------------------- entity piles (every 10 s)
+// Monsters are NOT counted here: they have their own limit around every
+// player (mobcap.js). Here: things that pile up and freeze the world.
 const WATCH = {
-  "minecraft:item": "Items", "minecraft:xp_orb": "XP orbs", "minecraft:tnt": "Primed TNT", "minecraft:falling_block": "Falling blocks",
-  "minecraft:minecart": "Minecarts", "minecraft:hopper_minecart": "Minecarts", "minecraft:chest_minecart": "Minecarts",
-  "minecraft:armor_stand": "Armor stands", "minecraft:arrow": "Arrows", "minecraft:boat": "Boats", "minecraft:chest_boat": "Boats",
+  "minecraft:item": ["Items", "lgItems"], "minecraft:xp_orb": ["XP orbs", "lgXp"], "minecraft:tnt": ["Primed TNT", "lgTnt"],
+  "minecraft:falling_block": ["Falling blocks", "lgFalling"], "minecraft:minecart": ["Minecarts & boats", "lgCarts"],
+  "minecraft:hopper_minecart": ["Minecarts & boats", "lgCarts"], "minecraft:chest_minecart": ["Minecarts & boats", "lgCarts"],
+  "minecraft:tnt_minecart": ["Minecarts & boats", "lgCarts"], "minecraft:command_block_minecart": ["Minecarts & boats", "lgCarts"],
+  "minecraft:boat": ["Minecarts & boats", "lgCarts"], "minecraft:chest_boat": ["Minecarts & boats", "lgCarts"],
+  "minecraft:armor_stand": ["Armor stands", "lgStands"], "minecraft:arrow": ["Arrows", "lgArrows"],
 };
-let lastScan = []; // [{ key, dim, x, z, total, kinds: {name: n}, pistons }]
+let lastScan = []; // [{ key, dim, x, z, total, kinds: {name: n}, pistons, spawns }]
 system.runInterval(() => {
   const c = cfg();
   if (!c.lgOn) return;
@@ -121,50 +171,63 @@ system.runInterval(() => {
   for (const id of dims) {
     let list = [];
     try {
-      list = world.getDimension(id).getEntities({ excludeTypes: ["minecraft:player"] });
+      list = world.getDimension(id).getEntities({ excludeTypes: ["minecraft:player"], excludeFamilies: ["monster"] });
     } catch {
       continue;
     }
-    const tnt = new Map(), falling = new Map();
+    const piles = new Map(); // "chunk|limitKey" -> [entities]
     for (const e of list) {
+      const w = WATCH[e.typeId];
+      if (!w) continue;
       const l = e.location;
       const k = chunkKey(id, l.x, l.z);
       let ch = chunks.get(k);
       if (!ch) chunks.set(k, (ch = { key: k, dim: id, x: Math.floor(l.x), y: Math.floor(l.y), z: Math.floor(l.z), total: 0, kinds: {} }));
-      const name = WATCH[e.typeId] ?? "Mobs";
-      ch.kinds[name] = (ch.kinds[name] ?? 0) + 1;
+      ch.kinds[w[0]] = (ch.kinds[w[0]] ?? 0) + 1;
       ch.total++;
-      if (e.typeId === "minecraft:tnt") (tnt.get(k) ?? tnt.set(k, []).get(k)).push(e);
-      if (e.typeId === "minecraft:falling_block") (falling.get(k) ?? falling.set(k, []).get(k)).push(e);
+      const pk = `${k}#${w[1]}`;
+      (piles.get(pk) ?? piles.set(pk, []).get(pk)).push(e);
     }
-    // too much primed TNT / falling sand in one chunk: the extra ones go
-    for (const [map, max, what] of [[tnt, c.lgTnt, "primed TNT"], [falling, c.lgFalling, "falling blocks"]]) {
-      if (!(max > 0)) continue;
-      for (const [k, es] of map) {
-        if (es.length <= max) continue;
-        for (const e of es.slice(max)) {
-          try {
-            e.remove();
-          } catch {}
-        }
-        log("ADMIN", "Lag Guard", `removed ${es.length - max} ${what} in chunk ${k}`);
+    // too many of one thing in one chunk: the extra ones go (the newest stay out: the oldest go first)
+    for (const [pk, es] of piles) {
+      const [k, limKey] = pk.split("#");
+      const max = c[limKey];
+      if (!(max > 0) || es.length <= max) continue;
+      for (const e of es.slice(0, es.length - max)) {
+        try {
+          if (!protectedItem(e)) e.remove();
+        } catch {}
       }
+      const ch = chunks.get(k);
+      if (es.length - max >= 50) warnAdmins(k, `${DIM[ch.dim] ?? ch.dim} ${ch.x} ${ch.y} ${ch.z}`, `removed ${es.length - max} ${WATCH[es[0].typeId]?.[0] ?? "things"} (pile)`);
     }
   }
-  // piston moves of the last minute
-  const moves = new Map();
-  for (const w of [window10, ...history]) for (const [k, n] of w) moves.set(k, (moves.get(k) ?? 0) + n);
-  for (const [k, n] of moves) {
-    let ch = chunks.get(k);
-    if (!ch) {
-      const [dim, cx, cz] = k.split("|");
-      chunks.set(k, (ch = { key: k, dim, x: +cx * 16 + 8, y: 64, z: +cz * 16 + 8, total: 0, kinds: {} }));
+  // piston moves and spawns of the last minute
+  const add = (maps, field) => {
+    const sum = new Map();
+    for (const w of maps) for (const [k, n] of w) sum.set(k, (sum.get(k) ?? 0) + n);
+    for (const [k, n] of sum) {
+      let ch = chunks.get(k);
+      if (!ch) {
+        const [dim, cx, cz] = k.split("|");
+        chunks.set(k, (ch = { key: k, dim, x: +cx * 16 + 8, y: 64, z: +cz * 16 + 8, total: 0, kinds: {} }));
+      }
+      ch[field] = n;
     }
-    ch.pistons = n;
-  }
-  const score = (ch) => ch.total + (ch.pistons ?? 0) * 0.5;
-  lastScan = [...chunks.values()].sort((a, b) => score(b) - score(a)).slice(0, 21);
+  };
+  add([window10, ...history], "pistons");
+  add([spawns10, ...spawnHistory], "spawns");
+  const score = (ch) => ch.total + (ch.pistons ?? 0) * 0.5 + (ch.spawns ?? 0) * 0.3;
+  lastScan = [...chunks.values()].filter((ch) => score(ch) >= 10).sort((a, b) => score(b) - score(a)).slice(0, 21);
 }, 200);
+// death loot stays (clear lag keeps it too)
+const protectedItem = (e) => {
+  try {
+    return e.typeId === "minecraft:item" && isDeathLoot(e);
+  } catch {
+    return false;
+  }
+};
 
 // ---------------------------------------------------------------- the page
 export function openLagGuard(admin, goBack) {
@@ -182,13 +245,13 @@ export function openLagGuard(admin, goBack) {
   const slots = [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34];
   lastScan.forEach((ch, i) => {
     const kinds = Object.entries(ch.kinds).sort((a, b) => b[1] - a[1]).map(([n, v]) => `§7${n}: §f${v}`);
-    const hot = ch.total >= 150 || (ch.pistons ?? 0) >= 300;
+    const hot = ch.total >= 150 || (ch.pistons ?? 0) >= 300 || (ch.spawns ?? 0) >= 600;
     f.set(slots[i], {
       icon: (ch.pistons ?? 0) > 60 ? icon("minecraft:piston") : hot ? icon("minecraft:tnt") : icon("minecraft:grass_block"),
       amount: Math.min(64, Math.max(1, ch.total)),
       green: !hot,
       name: `${hot ? "§c" : "§e"}§l${DIM[ch.dim] ?? ch.dim} §r§f${ch.x} ${ch.z}`,
-      lore: [`§7Entities: §f${ch.total}`, ...kinds.slice(0, 6), ch.pistons ? `§7Piston moves (1 min): §c${ch.pistons}` : "", "", "§eClick to teleport there"].filter((x) => x !== ""),
+      lore: [`§7Things here: §f${ch.total}`, ...kinds.slice(0, 6), ch.pistons ? `§7Piston moves (1 min): §c${ch.pistons}` : "", ch.spawns ? `§7Spawned (1 min): §c${ch.spawns}` : "", "", "§eClick to teleport there"].filter((x) => x !== ""),
       onClick: (p) => {
         try {
           p.teleport({ x: ch.x + 0.5, y: Math.max(ch.y, -60) + 1, z: ch.z + 0.5 }, { dimension: world.getDimension(ch.dim) });
@@ -208,20 +271,28 @@ export function openLagGuard(admin, goBack) {
         reopen(p);
       },
     });
-  sw(46, "lgOn", icon("minecraft:observer"), "Lag Guard", ["Stops lag machines, too much", "TNT and falling sand,", "keeps the finder up to date"]);
+  sw(46, "lgOn", icon("minecraft:observer"), "Lag Guard", ["Stops lag machines (piston", "clocks, dispenser / duper /", "farm spam), item / XP / cart /", "TNT / sand piles. Monsters", "have their own limit (World Rules)."]);
   sw(47, "noCanePiston", icon("minecraft:sugar_cane"), "No Piston Sugar Cane", ["Cane broken by a piston", "(or a pushed block / slime /", "honey) drops nothing"]);
   f.set(51, {
     icon: icon("minecraft:comparator"),
     name: "§e§lLimits",
-    lore: [`§7Piston moves / chunk / 10 s: §f${c.lgPistons || "no limit"}`, `§7Primed TNT / chunk: §f${c.lgTnt || "no limit"}`, `§7Falling blocks / chunk: §f${c.lgFalling || "no limit"}`, "", "§eClick to change"],
+    lore: [`§7Piston moves / chunk / 10 s: §f${c.lgPistons || "no limit"}`, `§7Things spawned / chunk / 10 s: §f${c.lgSpawnRate || "no limit"}`,
+      `§7Items: §f${c.lgItems || "-"} §7· XP orbs: §f${c.lgXp || "-"} §7· arrows: §f${c.lgArrows || "-"}`, `§7Minecarts & boats: §f${c.lgCarts || "-"} §7· armor stands: §f${c.lgStands || "-"}`,
+      `§7Primed TNT: §f${c.lgTnt || "-"} §7· falling blocks: §f${c.lgFalling || "-"}`, "§8(per chunk, 0 = no limit)", "", "§eClick to change"],
     onClick: async (p) => {
       const res = await showForced(p, new ModalFormData().title("Lag Guard limits")
         .slider("Piston moves in one chunk per 10 s (0 = no limit)", 0, 500, { valueStep: 10, defaultValue: Math.min(500, c.lgPistons) })
         .slider("Primed TNT in one chunk (0 = no limit)", 0, 200, { valueStep: 5, defaultValue: Math.min(200, c.lgTnt) })
-        .slider("Falling blocks in one chunk (0 = no limit)", 0, 300, { valueStep: 10, defaultValue: Math.min(300, c.lgFalling) }));
+        .slider("Falling blocks in one chunk (0 = no limit)", 0, 300, { valueStep: 10, defaultValue: Math.min(300, c.lgFalling) })
+        .slider("Things spawned in one chunk per 10 s (0 = no limit)", 0, 2000, { valueStep: 50, defaultValue: Math.min(2000, c.lgSpawnRate) })
+        .slider("Items on the ground in one chunk", 0, 2000, { valueStep: 50, defaultValue: Math.min(2000, c.lgItems) })
+        .slider("XP orbs in one chunk", 0, 1000, { valueStep: 25, defaultValue: Math.min(1000, c.lgXp) })
+        .slider("Minecarts & boats in one chunk", 0, 200, { valueStep: 5, defaultValue: Math.min(200, c.lgCarts) })
+        .slider("Armor stands in one chunk", 0, 200, { valueStep: 5, defaultValue: Math.min(200, c.lgStands) })
+        .slider("Arrows in one chunk", 0, 1000, { valueStep: 25, defaultValue: Math.min(1000, c.lgArrows) }));
       if (res && !res.canceled) {
-        const [a, b, d] = res.formValues.map(Number);
-        saveSettings({ ...getSettings(), lgPistons: a, lgTnt: b, lgFalling: d });
+        const [a, b, d, sr, it, xp, ca, st, ar] = res.formValues.map(Number);
+        saveSettings({ ...getSettings(), lgPistons: a, lgTnt: b, lgFalling: d, lgSpawnRate: sr, lgItems: it, lgXp: xp, lgCarts: ca, lgStands: st, lgArrows: ar });
         ok(p, "Lag Guard limits saved.");
         log("ADMIN", p.name, `lag guard limits: pistons ${a}, tnt ${b}, falling ${d}`);
       }

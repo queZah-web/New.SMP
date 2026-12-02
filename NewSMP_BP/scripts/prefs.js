@@ -12,9 +12,10 @@ import { rankOf } from "./ranks.js";
 //   * Payments           ON / OFF (nobody can /pay you)
 //   * Clan invites       ON / OFF
 //   * Auto Sell messages ON / OFF
+//   * Clear Lag messages ON / OFF
 //  plus quick links: Vein Miner, Magnet, Crown, Dashboard
 // ======================================================================
-const DEF = { tpa: true, pay: true, clanInv: true, asMsg: true };
+const DEF = { tpa: true, pay: true, clanInv: true, asMsg: true, clMsg: true };
 export function prefs(p) {
   try {
     return { ...DEF, ...JSON.parse(p.getDynamicProperty("smp:prefs") ?? "{}") };
@@ -66,6 +67,7 @@ export function openSettings(player) {
   top[3].item.icon = "textures/items/banner_pattern";
   const bottom = [
     sw("asMsg", "minecraft:hopper", "§d§lAuto Sell Messages", s.asMsg, ["§7Shows what auto sell sold"], ["§7Auto sell is quiet"]),
+    sw("clMsg", "minecraft:lava_bucket", "§e§lClear Lag Messages", s.clMsg, ["§7Warnings before items on the", "§7ground are cleared"], ["§7No clear lag messages"]),
     links.vein && { item: { ...links.vein(player), onClick: (p) => { links.toggleVein(p); openSettings(p); } }, state: links.veinOn(player) },
     links.magnet && { item: { ...links.magnet(player), onClick: (p) => { links.toggleMagnet(p); openSettings(p); } }, state: links.magnetOn(player) },
     links.crown && { item: { ...links.crown(player), onClick: (p) => { links.toggleCrown(p); openSettings(p); } }, state: links.crownOn(player) },

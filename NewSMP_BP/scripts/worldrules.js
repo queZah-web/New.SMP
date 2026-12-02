@@ -1,3 +1,4 @@
+import { pref } from "./prefs.js";
 import { actionBar } from "./regen.js";
 import { system, world, Player, ItemStack } from "@minecraft/server";
 import { getSettings } from "./settings.js";
@@ -98,6 +99,8 @@ system.runInterval(() => {
 // ---------------------------------------------------------------- clear lag
 const deathSpots = []; // { dim, x, y, z, t }
 const protectedItems = new Set();
+/** a player's death loot (Clear Lag and the Lag Guard never remove it) */
+export const isDeathLoot = (e) => protectedItems.has(e.id);
 world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
   if (!(deadEntity instanceof Player)) return;
   const l = deadEntity.location;
@@ -115,6 +118,14 @@ world.afterEvents.entitySpawn.subscribe(({ entity }) => {
   } catch {}
 });
 
+/** clear lag messages: only to players who want them (/settings → Clear Lag Messages) */
+function clearLagSay(msg) {
+  for (const p of world.getAllPlayers()) {
+    try {
+      if (pref(p, "clMsg") !== false) p.sendMessage(msg);
+    } catch {}
+  }
+}
 export function clearLagNow() {
   const c = wcfg();
   let n = 0;
@@ -133,8 +144,7 @@ export function clearLagNow() {
       } catch {}
     }
   }
-  world.sendMessage(`§e🧹 Clear Lag: §fremoved §e${n}§f items from the ground.`);
-  log("ADMIN", "clear lag", `removed ${n} entities`);
+  clearLagSay(`§e🧹 Clear Lag: §fremoved §e${n}§f items from the ground.`);
   return n;
 }
 
@@ -146,7 +156,7 @@ system.runInterval(() => {
   if (!next) next = now + c.clMinutes * 60000;
   const left = Math.ceil((next - now) / 1000);
   if (c.clWarn && (left === 60 || left === 30 || left === 10 || (left <= 5 && left > 0)))
-    world.sendMessage(`§e🧹 Clear Lag in §c${left}s§e — items on the ground will be removed.`);
+    clearLagSay(`§e🧹 Clear Lag in §c${left}s§e — items on the ground will be removed.`);
   if (now >= next) {
     clearLagNow();
     next = now + c.clMinutes * 60000;

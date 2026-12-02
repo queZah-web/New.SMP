@@ -1,3 +1,4 @@
+import { mobcapDefaults } from "./mobcap.js";
 import { openLifestealAdmin } from "./lifesteal.js";
 import { oneMaceOn, openMaceAdmin, openNethAdmin, nethLocked, lockText } from "./special.js";
 import { openRouletteAdmin } from "./roulette.js";
@@ -1187,6 +1188,25 @@ function editWorldRules(admin) {
         if (res && !res.canceled) {
           saveSettings({ ...getSettings(), ctOn: !!res.formValues[0], ctSeconds: Number(res.formValues[1]) });
           log("ADMIN", p.name, `combat tag ${res.formValues[0] ? "on" : "off"} ${res.formValues[1]}s`);
+        }
+        editWorldRules(p);
+      },
+    });
+  }
+  {
+    const mc = { ...mobcapDefaults, ...getSettings() };
+    f.set(23, {
+      icon: icon("minecraft:zombie_head"),
+      name: `§4§lMonster Limit: ${mc.mcOn ? "§aON" : "§cOFF"}`,
+      lore: [`§7At most §f${mc.mcCap}§7 monsters within`, `§f${mc.mcRadius}§7 blocks of every player.`, "§7More: the farthest disappear", "§7(no drops). Named ones and", "§7bosses stay.", "", "§eClick to change"],
+      onClick: async (p) => {
+        const res = await showForced(p, new ModalFormData().title("Monster Limit").toggle("On", { defaultValue: mc.mcOn })
+          .slider("Monsters around each player", 10, 120, { valueStep: 5, defaultValue: mc.mcCap })
+          .slider("Around (blocks)", 16, 96, { valueStep: 8, defaultValue: mc.mcRadius }));
+        if (res && !res.canceled) {
+          const [on, cap, r] = res.formValues;
+          saveSettings({ ...getSettings(), mcOn: !!on, mcCap: Number(cap), mcRadius: Number(r) });
+          log("ADMIN", p.name, `monster limit ${on ? "on" : "off"} ${cap} / ${r}`);
         }
         editWorldRules(p);
       },
