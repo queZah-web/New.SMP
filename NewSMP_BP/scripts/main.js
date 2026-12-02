@@ -1,3 +1,4 @@
+import { arenaBlocks, leaveArena, openArenas } from "./arenas.js";
 import {
   system,
   world,
@@ -83,6 +84,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   reg.registerEnum("smp:tool", ["timber", "vein", "hammer", "chestsell", "smelter", "magnet"]);
   reg.registerEnum("smp:autoword", ["sell", "on", "off"]);
   reg.registerEnum("smp:rtpmode", ["surface", "cave"]);
+  reg.registerEnum("smp:arenaaction", ["leave", "menu"]);
   reg.registerEnum("smp:rankid", [...RANKS.map((r) => r.id), "none"]);
 
   const cmd = (name, description, handler, { perm = CommandPermissionLevel.Any, mandatory, optional } = {}) => {
@@ -92,6 +94,15 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
       handler = (origin, ...args) => {
         const p = origin.sourceEntity;
         if (p instanceof Player && inEvent(p)) return { status: CustomCommandStatus.Failure, message: "§cYou can't use this during Death Fight." };
+        return inner(origin, ...args);
+      };
+    }
+    {
+      const inner = handler;
+      handler = (origin, ...args) => {
+        const p = origin.sourceEntity;
+        const msg = p instanceof Player ? arenaBlocks(p, def.name) : null;
+        if (msg) return { status: CustomCommandStatus.Failure, message: msg };
         return inner(origin, ...args);
       };
     }
@@ -128,6 +139,9 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("dashboard", "Dashboard: show/hide, move it, leaderboards", forPlayer(openDashboard, true));
   cmd("back", "Go back to where you died / last teleported", forPlayer(goBack));
   cmd("crowns", "Crowns: holders, perks, get yours back", forPlayer(openCrowns, true));
+  cmd("arena", "Fighting arenas (or /arena leave)", forPlayer((p, act) => (act === "leave" ? leaveArena(p) : openArenas(p)), true), {
+    optional: [{ type: CustomCommandParamType.Enum, name: "smp:arenaaction" }],
+  });
   cmd(
     "event",
     "Events: /event join | leave | info",

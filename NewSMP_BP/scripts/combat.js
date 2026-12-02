@@ -17,6 +17,8 @@ export function inCombat(player) {
   if (!ccfg().ctOn) return false;
   return (tagged.get(player.id) ?? 0) > Date.now();
 }
+/** end the combat tag (arena "death") */
+export const untag = (player) => tagged.delete(player.id);
 export const combatLeft = (player) => Math.max(0, Math.ceil(((tagged.get(player.id) ?? 0) - Date.now()) / 1000));
 
 /** true (and a message) when the player may not teleport right now */

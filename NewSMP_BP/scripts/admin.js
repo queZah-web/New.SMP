@@ -1,3 +1,4 @@
+import { openArenaAdmin } from "./arenas.js";
 import { mobcapDefaults } from "./mobcap.js";
 import { openLifestealAdmin } from "./lifesteal.js";
 import { oneMaceOn, openMaceAdmin, openNethAdmin, nethLocked, lockText } from "./special.js";
@@ -136,6 +137,12 @@ export function openAdmin(player) {
     name: "§c§l❤ Lifesteal",
     lore: ["§7Hearts: lose on death,", "§7heart shop, prices,", "§7players' hearts", "", "§eClick to open"],
     onClick: (p) => openLifestealAdmin(p, openAdmin),
+  });
+  f.set(13, {
+    icon: icon("minecraft:iron_sword"),
+    name: "§c§l⚔ Arenas",
+    lore: ["§7Jungle (money), Heart Sky", "§7(hearts), Chaos (random kits):", "§7build, open / close, prices", "", "§eClick to open"],
+    onClick: (p) => openArenaAdmin(p, openAdmin),
   });
   // item rules, each on its own (special.js)
   f.set(11, {

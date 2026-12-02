@@ -1,3 +1,4 @@
+import { openArenas } from "./arenas.js";
 import { world, system } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, INNER_SLOTS, showForced, rowCols } from "./chestui.js";
@@ -325,6 +326,7 @@ export function openMenu(player) {
     [
       { icon: "textures/items/bed_red", name: "§b§lHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: (p) => openHomes(p) },
       { icon: I("minecraft:beacon"), name: "§d§l✦ Spawn", lore: ["Teleport to the server spawn", `§7${spawnText()}`, `§7Wait: §f${tpWaitSecs()}s §7(don't move)`, "", "§e/spawn"], onClick: goSpawn },
+      { icon: I("minecraft:iron_sword"), name: "§c§l⚔ Arenas", lore: ["Jungle (money), Heart Sky", "(hearts), Chaos (random kits)", "", "§e/arena"], onClick: (p) => openArenas(p, openMenu) },
       { icon: I("minecraft:grass_block"), name: "§a§lRandom Teleport", lore: ["A random safe place", "(surface or cave)", "", "§e/rtp"], onClick: (p) => openRtp(p) },
       { icon: I("minecraft:ender_pearl"), name: "§5§lTeleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) },
       { icon: I("minecraft:recovery_compass"), name: "§e§lBack", lore: ["Go back to where you", "died or last teleported", "", "§e/back"], onClick: (p) => goBack(p) },
@@ -379,7 +381,7 @@ export function openMenu(player) {
     lore: [`§7Money: ${fmt(getMoney(player))}`, "", "§7Everything of the server", "§7in one place."],
   });
   place(1, FIVE, [byName(money, "Shop"), byName(money, "Sell"), byName(money, "Auction"), byName(money, "Auto Sell"), byName(money, "Pay")]);
-  place(2, FOUR, [byName(travel, "Homes"), byName(travel, "Spawn"), byName(travel, "Random"), byName(travel, "Teleport Request")]);
+  place(2, FIVE, [byName(travel, "Homes"), byName(travel, "Spawn"), byName(travel, "Arenas"), byName(travel, "Random"), byName(travel, "Teleport Request")]);
   place(3, FIVE, [byName(travel, "Back"), byName(travel, "Clan"), byName(travel, "Death Fight"), byName(money, "Top Balances"), byName(rewards, "Crowns")]);
   place(4, FOUR, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Mining"), byName(rewards, "Upgrade")]);
   place(5, [0, 2, 6, 8], [byName(you, "Settings"), byName(rewards, "Night Vision"), byName(you, "Dashboard"), byName(you, "Commands")]);
@@ -401,7 +403,7 @@ function showCommands(p) {
     "§e/home §7/§e sethome §7/§e homes  §e/spawn  §e/rtp  §e/tpa <player>  §e/back",
     "§e/daily §7reward  §e/kit §7kits  §e/mining §7tools  §e/upgrade §7tool stars  §e/nv",
     "§e/clan  §e/cc <message> §7clan chat  §e/pay <player> <amount>  §e/baltop",
-    "§e/crowns  §e/dashboard  §e/outline  §e/event join",
+    "§e/crowns  §e/dashboard  §e/outline  §e/event join  §e/arena §7fights (§e/arena leave§7)",
   ].join("\n"));
 }
 

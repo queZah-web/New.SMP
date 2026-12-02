@@ -27,7 +27,10 @@ const bar = (left, total) => {
  * Wait, then run done(). label: "Spawn", "home §ebase"...
  * Returns false when it started nothing (instant teleport ran right away).
  */
+let guard = null; // (player) => true when the player may not teleport (a message is sent by it)
+export const setTpGuard = (fn) => (guard = fn);
 export function afterCountdown(player, label, done) {
+  if (guard?.(player)) return false;
   const secs = tpWaitSecs();
   cancelCountdown(player, "§7Previous teleport cancelled.");
   if (secs <= 0) {
@@ -55,6 +58,7 @@ export function afterCountdown(player, label, done) {
     left -= 2;
     if (left <= 0) {
       stop(player);
+      if (guard?.(player)) return;
       try {
         done();
       } catch {}

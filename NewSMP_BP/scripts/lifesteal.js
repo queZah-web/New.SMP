@@ -94,6 +94,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
   const c = cfg();
   if (!c.lsOn) return;
   const p = deadEntity;
+  if (p.getDynamicProperty("smp:arena")) return; // died in an arena: arenas.js decides
   const n = heartsOf(p);
   const floor = c.lsElim ? 0 : c.lsMin;
   if (n <= floor || (c.lsElim && isOwner(p) && n <= 1)) {
@@ -250,7 +251,7 @@ function confirmRevive(player, name, goBack) {
 }
 
 /** a heart pops out of the ground: totem sparkles, a sound, and it jumps up a little */
-function dropHeart(dim, loc) {
+export function dropHeart(dim, loc) {
   const at = { x: loc.x, y: loc.y + 0.6, z: loc.z };
   const e = dim.spawnItem(new ItemStack(HEART, 1), at);
   try {

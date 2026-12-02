@@ -140,6 +140,7 @@ system.runInterval(() => {
   if (!mace && !neth) return;
   for (const p of world.getAllPlayers()) {
     try {
+      if (String(p.getDynamicProperty("smp:arena") ?? "").includes('"a":"chaos"')) continue; // a Chaos Arena kit
       const inv = p.getComponent("minecraft:inventory")?.container;
       const eq = p.getComponent("minecraft:equippable");
       let lostMace = false, reverted = [];
