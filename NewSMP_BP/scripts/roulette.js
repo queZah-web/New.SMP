@@ -611,3 +611,13 @@ function editPrize(admin, wheel, idx, page) {
   f.set(45, { icon: ICON.back, name: "§eBack", onClick: back });
   f.fillGlass().show(admin);
 }
+
+/** the spawn build puts a wheel here (yaw: the way it faces) */
+export function placeWheel(key, dim, loc, yaw) {
+  const w = WHEELS[key];
+  for (const e of dim.getEntities({ type: "smp:roulette", location: loc, maxDistance: 3 })) e.remove();
+  const e = dim.spawnEntity("smp:roulette", loc);
+  e.setProperty("smp:kind", w.kind);
+  e.nameTag = `${w.name}\n§7Click to spin!`;
+  e.setRotation({ x: 0, y: yaw });
+}

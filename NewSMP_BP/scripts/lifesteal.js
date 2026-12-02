@@ -1,3 +1,4 @@
+import { noteHearts } from "./leaderboards.js";
 import { system, world, ItemStack } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced } from "./chestui.js";
@@ -49,6 +50,7 @@ export function setHearts(p, n, { heal = 0 } = {}) {
   const c = cfg();
   n = Math.max(1, Math.min(60, Math.min(c.lsMax, Math.round(n))));
   p.setDynamicProperty("smp:hearts", n);
+  noteHearts(p, n);
   apply(p, heal);
   return n;
 }
@@ -99,6 +101,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
     return;
   }
   p.setDynamicProperty("smp:hearts", n - 1);
+  noteHearts(p, n - 1);
   const loc = { ...p.location }, dim = p.dimension;
   const killer = damageSource?.damagingEntity;
   system.run(() => {
@@ -480,4 +483,12 @@ function openElimAdmin(admin, goBack) {
   if (!list.length) f.set(22, { icon: "textures/smp/pane_lime", name: "§aNobody is eliminated" });
   f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
   f.fillGlass().show(admin);
+}
+
+/** the spawn build puts a Revive Beacon here: iron 3x3 at y, the beacon on top */
+export function placeReviveBeacon(dim, x, y, z) {
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) dim.getBlock({ x: x + dx, y, z: z + dz })?.setType("minecraft:iron_block");
+  dim.getBlock({ x, y: y + 1, z })?.setType("minecraft:beacon");
+  const list = beacons().filter((b) => !(b.dim === dim.id && b.x === x && b.y === y + 1 && b.z === z));
+  saveBeacons([...list, { dim: dim.id, x, y: y + 1, z }]);
 }

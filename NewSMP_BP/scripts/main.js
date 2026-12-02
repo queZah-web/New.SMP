@@ -45,6 +45,8 @@ import "./lagguard.js";
 import "./roulette.js";
 import "./special.js";
 import "./lifesteal.js";
+import "./spawnzone.js";
+import "./leaderboards.js";
 import { crownOff, toggleCrown } from "./crowns.js";
 
 /** an online player from a typed name (exact, else the only one that starts with / contains it) */

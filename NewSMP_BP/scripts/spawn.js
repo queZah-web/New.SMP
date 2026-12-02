@@ -1,6 +1,7 @@
 import { notify } from "./notify.js";
 import { system, world } from "@minecraft/server";
-import { ChestForm } from "./chestui.js";
+import { ChestForm, showForced } from "./chestui.js";
+import { ModalFormData } from "@minecraft/server-ui";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { ICON, fail, ok } from "./utils.js";
 import { getSettings, saveSettings } from "./settings.js";
@@ -9,6 +10,11 @@ import { rememberBack } from "./extras.js";
 import { isStaff } from "./ranks.js";
 import { log } from "./logs.js";
 import { afterCountdown, tpWaitSecs } from "./tpwait.js";
+import { buildSpawn, isBuilding, PLAZA_H } from "./spawnbuild.js";
+import { getZone, setZone } from "./spawnzone.js";
+import { setBoards, clearBoards } from "./leaderboards.js";
+import { placeReviveBeacon } from "./lifesteal.js";
+import { placeWheel } from "./roulette.js";
 
 // ======================================================================
 //  /spawn — teleport to the server spawn
@@ -131,7 +137,7 @@ export function openSpawnAdmin(player, goBack) {
     },
   });
   if (s) {
-    f.set(40, {
+    f.set(22, {
       icon: icon("minecraft:barrier"),
       name: "§c§lRemove Spawn",
       lore: ["§7/spawn stops working until", "§7a new spawn is set.", "", "§eClick to remove"],
@@ -143,7 +149,96 @@ export function openSpawnAdmin(player, goBack) {
       },
     });
   }
+  // the spawn build, protection, leaderboards
+  const z = getZone();
+  f.set(37, {
+    icon: icon("minecraft:ender_eye"),
+    name: "§5§l🏰 Build the Spawn",
+    lore: ["§7Builds the big spawn (the Watcher)", "§7around where you stand (~88x88):", "§7the eye plaza, 4 ways down, the", "§7Revive Beacon, both roulettes,", "§74 leaderboards, protection,", "§7and sets the spawn there.", "", "§7Stand on FLAT open ground.", "", isBuilding() ? "§eBuilding now..." : "§cClick (asks first)"],
+    onClick: (p) => confirmBuild(p, reopen),
+  });
+  f.set(39, {
+    icon: z?.on ? "textures/smp/pane_lime" : "textures/smp/pane_red",
+    name: `§a§l🛡 Spawn Protection: ${z?.on ? "§aON" : "§cOFF"}`,
+    lore: [z ? `§7Around §f${z.x} ${z.z}§7, radius §f${z.r}` : "§7Not set yet", "§7No damage at all, no PvP,", "§7no building / breaking.", "", "§eClick to switch / change"],
+    onClick: async (p) => {
+      const cur = getZone();
+      const res = await showForced(p, new ModalFormData().title("Spawn Protection").toggle("On", { defaultValue: cur?.on ?? true })
+        .slider("Radius (blocks)", 10, 150, { valueStep: 5, defaultValue: cur?.r ?? 50 })
+        .toggle("Centre = where I stand now", { defaultValue: !cur }));
+      if (res && !res.canceled) {
+        const [on, r, here] = res.formValues;
+        const l = p.location;
+        const base = here || !cur ? { dim: p.dimension.id, x: Math.floor(l.x), y: Math.floor(l.y), z: Math.floor(l.z) } : cur;
+        setZone({ ...base, r: Number(r), on: !!on });
+        log("ADMIN", p.name, `spawn protection ${on ? "on" : "off"}, radius ${r}`);
+      }
+      reopen(p);
+    },
+  });
+  f.set(41, {
+    icon: icon("minecraft:oak_sign"),
+    name: "§e§l📊 Leaderboards",
+    lore: ["§7Top kills, hearts, XP, money", "§7floating at the spawn.", "", "§eClick: put them around you", "§7(or remove them)"],
+    onClick: (p) => {
+      const l = p.location;
+      const y = Math.floor(l.y) + 2;
+      const at = (dx, dz, kind) => ({ dim: p.dimension.id, x: Math.floor(l.x) + dx + 0.5, y, z: Math.floor(l.z) + dz + 0.5, kind });
+      const cur = getZone();
+      void cur;
+      setBoards([at(6, -6, "kills"), at(-6, -6, "hearts"), at(6, 6, "xp"), at(-6, 6, "money")]);
+      ok(p, "Leaderboards placed around you (they show in a moment).");
+      reopen(p);
+    },
+  });
+  f.set(43, {
+    icon: icon("minecraft:barrier"),
+    name: "§c§lRemove Leaderboards",
+    onClick: (p) => {
+      clearBoards();
+      ok(p, "Leaderboards removed.");
+      reopen(p);
+    },
+  });
   if (goBack) f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
+}
+
+function confirmBuild(admin, back) {
+  const f = new ChestForm("§5§lBuild the spawn here?");
+  f.set(13, { icon: icon("minecraft:ender_eye"), name: "§5§l🏰 The Watcher", lore: ["§7~88 x 88 blocks around you,", "§7up to ~40 blocks high.", "§7Blocks there are replaced.", "§7Takes about a minute."] });
+  f.set(29, {
+    icon: "textures/smp/pane_lime",
+    name: "§a§lYes, build it",
+    onClick: (p) => {
+      if (isBuilding()) return fail(p, "It is being built already.");
+      buildSpawn(p, (o) => finishSpawn(p, o));
+    },
+  });
+  f.set(33, { icon: "textures/smp/pane_red", name: "§c§lNo", onClick: back });
+  f.show(admin);
+}
+/** after the build: spawn point, protection, beacon, roulettes, leaderboards */
+function finishSpawn(admin, o) {
+  const dim = world.getDimension(o.dim);
+  const py = o.y + PLAZA_H; // the plaza floor
+  world.setDynamicProperty("smp:spawn", JSON.stringify({ x: o.x + 0.5, y: py + 1, z: o.z + 3.5, dim: o.dim, rx: 0, ry: 0 }));
+  setZone({ dim: o.dim, x: o.x, y: o.y, z: o.z, r: 50, on: true });
+  try {
+    placeReviveBeacon(dim, o.x, py, o.z - 10);
+  } catch {}
+  try {
+    placeWheel("tools", dim, { x: o.x + 10.5, y: py + 1, z: o.z + 0.5 }, 90);
+    placeWheel("armor", dim, { x: o.x - 9.5, y: py + 1, z: o.z + 0.5 }, -90);
+  } catch {}
+  const at = (dx, dz, kind) => ({ dim: o.dim, x: o.x + dx + 0.5, y: py + 3.2, z: o.z + dz + 0.5, kind });
+  setBoards([at(8, -8, "kills"), at(-8, -8, "hearts"), at(8, 8, "xp"), at(-8, 8, "money")]);
+  try {
+    if (admin.isValid) {
+      admin.teleport({ x: o.x + 0.5, y: py + 1, z: o.z + 3.5 }, { dimension: dim });
+      admin.sendMessage("§a§l🏰 Spawn ready: §r§7spawn point, protection (50 blocks), Revive Beacon (north), Tools Roulette (east), Armor Roulette (west), leaderboards (corners).");
+    }
+  } catch {}
+  log("ADMIN", admin.name ?? "?", "spawn setup done");
 }
