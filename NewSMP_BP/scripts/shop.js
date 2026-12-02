@@ -15,7 +15,7 @@ import { log } from "./logs.js";
 import { isBundle } from "./bundles.js";
 import { generatorDefs } from "./generators.js";
 import { crownPerks } from "./crowns.js";
-import { rankPerks, playerRank, was, wasSell } from "./playerranks.js";
+import { rankPerks, bestRank, was, wasSell } from "./playerranks.js";
 import { openEnchantShop, openShopEnchant, isEnchantableId, enchList, ecfg } from "./enchants.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, fmtSell, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer, isPlainItem } from "./utils.js";
@@ -157,7 +157,7 @@ export function sellPriceFor(player, item) {
 }
 function perkLore(player) {
   const out = [];
-  const r = playerRank(player);
+  const r = bestRank(player);
   if (r) out.push(`${r.glyph} ${r.text}§r§7: §a-${r.pct}% buy, +${r.pct}% sell`);
   const p = crownPerks(player);
   if (p.sell || p.buy) out.push(`§6👑 ${p.name}§r§6: ${p.buy ? `-${p.buy}% buy` : ""}${p.buy && p.sell ? ", " : ""}${p.sell ? `+${p.sell}% sell` : ""}`);

@@ -20,7 +20,7 @@ import { openRtp } from "./rtp.js";
 import { openClan } from "./clans.js";
 import { openUpgrade } from "./upgrade.js";
 import { pref, isBlocked, openSettings } from "./prefs.js";
-import { openRanks, homesFor, playerRank } from "./playerranks.js";
+import { openRanks, homesFor, bestRank } from "./playerranks.js";
 import { setSpawn, goSpawn, openSpawnAdmin, spawnText, spawnDefaults } from "./spawn.js";
 import { isStaff } from "./ranks.js";
 import { afterCountdown, tpWaitSecs } from "./tpwait.js";
@@ -105,7 +105,7 @@ export function openHomes(player, del = false) {
   const homes = getHomes(player);
   const names = Object.keys(homes);
   const max = Math.min(HOME_SLOTS.length, maxHomes(player));
-  const r = playerRank(player);
+  const r = bestRank(player);
   const f = new ChestForm(del ? "§4§l✘ Delete a Home" : "§8§l🏠 Your Homes");
   f.set(4, {
     icon: "textures/items/bed_red",

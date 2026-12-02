@@ -391,7 +391,7 @@ export function openGenerator(player, key) {
   }
   if (def.xp > 0) {
     f.set(47, {
-      icon: "textures/items/experience_bottle",
+      icon: "textures/smp/xp_orb",
       name: "§a§lCollect XP",
       lore: [`${st.xp} XP stored`, "§7Repairs your §dMending§7 items first", "", st.xp > 0 ? "§eClick to collect" : "§cNo XP yet"],
       onClick: (p) => {
@@ -409,19 +409,17 @@ export function openGenerator(player, key) {
   }
   if (def.xp > 0) {
     f.set(50, {
-      icon: getIcon("minecraft:gold_nugget") ?? "textures/items/gold_nugget",
+      icon: getIcon("minecraft:emerald") ?? "textures/items/emerald",
       name: "§6§lSell XP on the AH",
       lore: [`${st.xp} XP stored`, "§7List it on the auction house", "§7for other players (and buyers)", "", st.xp > 0 ? "§eClick to sell" : "§cNo XP yet"],
-      onClick: async (p) => {
-        await sellXp(p, storage(key).xp, (amount) => {
+      onClick: (p) =>
+        sellXp(p, storage(key).xp, (amount) => {
           const s = storage(key);
           if (s.xp < amount) return false;
           s.xp -= amount;
           saveStorage(key, s);
           return true;
-        });
-        reopen(p);
-      },
+        }, reopen),
     });
   }
   if (def.fuel) {

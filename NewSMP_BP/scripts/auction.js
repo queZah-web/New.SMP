@@ -30,7 +30,7 @@ const cfg = () => {
 };
 const BOT_SELL_MIN = 0.72, BOT_SELL_MAX = 1.05; // bot asking price / shop buy price
 const BOT_BUY_MAX = 0.65, BOT_BUY_FAST = 0.45; // bots pay at most this / shop buy price
-const XP_PRICE = 1; // bots value 1 XP at about $1
+const XP_PRICE = 2; // the market values 1 XP at about $2 (players can't sell under ahXpMin, default $1.5)
 
 // ---------------------------------------------------------------- storage (split across properties: 32k limit each)
 function loadBig(key, def) {
@@ -204,7 +204,7 @@ const CAT_WEIGHT = { ores: 6, food: 4, wood: 4, stone: 3, mobs: 4, farming: 3, r
 // items players sell a lot on SMP servers
 const HOT = ["minecraft:diamond", "minecraft:iron_ingot", "minecraft:gold_ingot", "minecraft:netherite_ingot", "minecraft:netherite_scrap",
   "minecraft:emerald", "minecraft:redstone", "minecraft:lapis_lazuli", "minecraft:coal", "minecraft:obsidian", "minecraft:ender_pearl",
-  "minecraft:blaze_rod", "minecraft:golden_apple", "minecraft:enchanted_golden_apple", "minecraft:totem_of_undying", "minecraft:elytra",
+  "minecraft:blaze_rod", "minecraft:golden_apple", "minecraft:enchanted_golden_apple", "minecraft:totem_of_undying",
   "minecraft:shulker_shell", "minecraft:experience_bottle", "minecraft:cooked_beef", "minecraft:golden_carrot", "minecraft:bread",
   "minecraft:oak_log", "minecraft:spruce_log", "minecraft:cobblestone", "minecraft:stone", "minecraft:glass", "minecraft:sand",
   "minecraft:gunpowder", "minecraft:bone", "minecraft:string", "minecraft:slime_ball", "minecraft:arrow", "minecraft:tnt",
@@ -222,12 +222,13 @@ const GEAR = [
   ["minecraft:netherite_chestplate", { protection: 4, unbreaking: 3, mending: 1 }], ["minecraft:iron_pickaxe", { efficiency: 3, unbreaking: 2 }],
   ["minecraft:bow", { power: 5, unbreaking: 3, infinity: 1 }], ["minecraft:bow", { power: 4, punch: 1 }],
   ["minecraft:trident", { loyalty: 3, impaling: 5, unbreaking: 3 }], ["minecraft:fishing_rod", { lure: 3, luck_of_the_sea: 3, unbreaking: 3 }],
-  ["minecraft:elytra", { unbreaking: 3, mending: 1 }],
 ];
 const BOOKS = [["mending", 1], ["unbreaking", 3], ["sharpness", 5], ["protection", 4], ["efficiency", 5], ["fortune", 3], ["silk_touch", 1],
   ["looting", 3], ["feather_falling", 4], ["power", 5], ["infinity", 1], ["sharpness", 4], ["protection", 3], ["respiration", 3], ["depth_strider", 3], ["fire_aspect", 2]];
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+/** the market never sells: elytra, the mace (one in the world), netherite armor while it is locked */
+const botMaySell = (id) => id !== "minecraft:elytra" && id !== "minecraft:mace" && id !== "minecraft:heavy_core" && !(nethLocked() && isNethArmor(id));
 function weightedCategory(cats) {
   const total = cats.reduce((s, c) => s + (CAT_WEIGHT[c.id] ?? 1), 0);
   let r = Math.random() * total;
@@ -261,8 +262,8 @@ function randomBotListing() {
   if (!cats.length) return null;
   const r = Math.random();
   if (r < 0.04) {
-    const xp = pick([100, 250, 500, 750, 1000, 1500, 2500]);
-    return { kind: "xp", xp, price: human(Math.round(xp * XP_PRICE * (1.2 + Math.random() * 0.8))) };
+    const xp = pick([100, 250, 500, 750, 1000, 1500, 2500, 5000]);
+    return { kind: "xp", xp, price: human(Math.round(xp * XP_PRICE * (0.85 + Math.random() * 0.5))) };
   }
   // enchanted books and enchanted gear
   if (r < 0.14) {
@@ -275,7 +276,7 @@ function randomBotListing() {
     } else {
       const [g, en] = pick(GEAR);
       const it = shopItem(g);
-      if (!it) return null;
+      if (!it || !botMaySell(g)) return null;
       id = g;
       ench = Object.entries(en);
       value = it.buy + ench.reduce((s, [e, lv]) => s + enchPrice(e, lv), 0);
@@ -289,7 +290,7 @@ function randomBotListing() {
     const cat = weightedCategory(cats);
     item = cat.items[Math.floor(Math.random() * cat.items.length)];
   }
-  if (!item || /spawn_egg/.test(item.id)) return null;
+  if (!item || /spawn_egg/.test(item.id) || !botMaySell(item.id)) return null;
   const n = realAmount(item);
   let price = human(Math.ceil(item.buy * n * askRatio()));
   price = Math.max(price, Math.ceil(item.buy * n * BOT_SELL_MIN)); // never below the floor
@@ -301,7 +302,7 @@ system.runInterval(() => {
   const now = Date.now();
   // expire listings
   const before = lists().bots.length;
-  lists().bots = lists().bots.filter((l) => l.end > now);
+  lists().bots = lists().bots.filter((l) => l.end > now && (l.kind === "xp" || botMaySell(l.item.id)));
   const expired = lists().players.filter((l) => l.end <= now);
   if (expired.length) {
     lists().players = lists().players.filter((l) => l.end > now);
@@ -360,95 +361,152 @@ system.runInterval(() => {
 }, 400); // every 20 seconds
 
 // ---------------------------------------------------------------- menus
+const ORB = "textures/smp/xp_orb";
 function describeShort(l) {
-  return l.kind === "xp" ? `${l.xp} XP` : `${l.item.n}x ${l.item.name ? l.item.name : prettyName(l.item.id)}`;
+  return l.kind === "xp" ? `${l.xp.toLocaleString("en-US")} XP` : `${l.item.n}x ${l.item.name ? l.item.name : prettyName(l.item.id)}`;
 }
 function timeLeft(ms) {
   const m = Math.max(0, Math.floor(ms / 60000));
   if (m >= 60) return `${Math.floor(m / 60)}h ${m % 60}m`;
   return `${m}m`;
 }
+const romanLv = (n) => ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][n] ?? String(n);
+/** "▼ 18% under shop price" — how good the deal is */
+function dealLine(l) {
+  const fair = fairValue(l);
+  if (!fair) return "";
+  const pct = Math.round((l.price / fair - 1) * 100);
+  if (pct <= -3) return `§a▼ ${-pct}% under shop price`;
+  if (pct >= 3) return `§c▲ ${pct}% over shop price`;
+  return "§e= shop price";
+}
 function slotFor(l, player, extraLore) {
   const mine = l.sellerId === player.id;
   const base = l.kind === "xp"
-    ? { icon: "textures/items/experience_bottle", amount: 1, name: `§a${l.xp} XP` }
-    : { icon: getIcon(l.item.id) ?? UNKNOWN_ICON, amount: l.item.n, name: l.item.name ? `§o${l.item.name}` : prettyName(l.item.id) };
+    ? { icon: ORB, amount: 1, name: `§a§l${l.xp.toLocaleString("en-US")} XP` }
+    : { icon: getIcon(l.item.id) ?? UNKNOWN_ICON, amount: l.item.n, name: l.item.name ? `§o${l.item.name}` : `§f${prettyName(l.item.id)}` };
   const lore = [];
   if (l.kind === "item") {
-    for (const [e, lv] of l.item.ench ?? []) lore.push(`§b${prettyName(e)} ${lv}`);
-    if (l.item.dmg) lore.push(`§7Damaged`);
+    for (const [e, lv] of l.item.ench ?? []) lore.push(`§b${prettyName(e)} ${romanLv(lv)}`);
+    if (l.item.dmg) lore.push("§8(used)");
+    if (l.item.contents?.length) lore.push(`§7Contains §f${l.item.contents.length} §7stacks`);
   }
-  lore.push(`§7Seller: §f${l.seller}`, `§7Price: ${fmt(l.price)}`);
+  if (lore.length) lore.push("");
+  lore.push(`§7Price: ${fmt(l.price)}`);
   const n = l.kind === "xp" ? l.xp : l.item.n;
-  if (n > 1) lore.push(`§8(${fmt(l.price / n).replace("§a", "")} each)`);
-  lore.push(`§7Ends in: §f${timeLeft(l.end - Date.now())}`, "", ...(extraLore ?? [mine ? "§cYour listing" : "§eClick to buy"]));
-  return { ...base, lore };
+  if (n > 1) lore.push(`§8${fmt(l.price / n).replace("§a", "")} each`);
+  const deal = dealLine(l);
+  if (deal) lore.push(deal);
+  lore.push(`§7Seller: §f${l.seller}`, `§7Ends in: §f${timeLeft(l.end - Date.now())}`, "", ...(extraLore ?? [mine ? "§cYour listing §7(click to manage)" : "§eClick to buy"]));
+  return { ...base, lore, green: !extraLore && !!deal && deal.startsWith("§a") };
 }
 
-const SORTS = ["Lowest Price", "Highest Price", "Newest", "Ending Soon"];
+const SORTS = ["Lowest Price", "Highest Price", "Best Deal", "Newest", "Ending Soon"];
 function sorted(list, sort) {
+  const deal = (l) => {
+    const f = fairValue(l);
+    return f ? l.price / f : 9;
+  };
   const by = [
     (a, b) => a.price - b.price,
     (a, b) => b.price - a.price,
+    (a, b) => deal(a) - deal(b),
     (a, b) => b.t - a.t,
     (a, b) => a.end - b.end,
   ][sort] ?? ((a, b) => a.price - b.price);
   return list.slice().sort(by);
 }
 
-export function openAH(player, page = 0, sort = 0, query = "") {
+// the tabs on top of the auction house
+const GEAR_RE = /_(sword|pickaxe|axe|shovel|hoe|helmet|chestplate|leggings|boots|spear)$|^minecraft:(bow|crossbow|trident|shield|elytra|mace|fishing_rod|shears|turtle_helmet)$/;
+const ORE_RE = /diamond|emerald|_ingot$|^minecraft:(coal|charcoal|redstone|lapis_lazuli|quartz|amethyst_shard|netherite_scrap|raw_\w+)$|_block$|_ore$/;
+const FOOD_RE = /apple|beef|pork|chicken|mutton|rabbit|cod|salmon|bread|carrot|potato|melon_slice|cookie|pie|stew|soup|berries|kelp$/;
+const TABS = [
+  { id: "all", name: "§f§lEverything", icon: "minecraft:chest", test: () => true },
+  { id: "players", name: "§b§lPlayers Only", icon: "minecraft:player_head", test: (l) => !l.bot },
+  { id: "ores", name: "§b§lOres & Minerals", icon: "minecraft:diamond", test: (l) => l.kind === "item" && !l.item.ench?.length && ORE_RE.test(l.item.id) && !GEAR_RE.test(l.item.id) },
+  { id: "gear", name: "§c§lTools & Armor", icon: "minecraft:diamond_sword", test: (l) => l.kind === "item" && GEAR_RE.test(l.item.id) },
+  { id: "books", name: "§d§lEnchanted", icon: "minecraft:enchanted_book", test: (l) => l.kind === "item" && (l.item.ench?.length > 0 || l.item.id === "minecraft:enchanted_book") },
+  { id: "food", name: "§e§lFood & Farming", icon: "minecraft:cooked_beef", test: (l) => l.kind === "item" && FOOD_RE.test(l.item.id) },
+  { id: "blocks", name: "§6§lBlocks & Other", icon: "minecraft:grass_block", test: (l) => l.kind === "item" && !GEAR_RE.test(l.item.id) && !ORE_RE.test(l.item.id) && !FOOD_RE.test(l.item.id) && !l.item.ench?.length },
+  { id: "xp", name: "§a§lXP", icon: ORB, test: (l) => l.kind === "xp" },
+];
+const LIST_SLOTS = Array.from({ length: 36 }, (_, i) => 9 + i);
+
+export function openAH(player, page = 0, sort = 0, query = "", tab = 0) {
   collectMoney(player);
   const now = Date.now();
-  let players = lists().players.filter((l) => l.end > now);
-  let bots = lists().bots.filter((l) => l.end > now);
+  const T = TABS[tab] ?? TABS[0];
+  let players = lists().players.filter((l) => l.end > now && T.test(l));
+  let bots = lists().bots.filter((l) => l.end > now && T.test(l));
   if (query) {
     const q = query.toLowerCase();
-    const match = (l) => (l.kind === "xp" ? "xp experience" : `${prettyName(l.item.id)} ${l.item.id} ${l.item.name ?? ""}`).toLowerCase().includes(q);
+    const match = (l) => (l.kind === "xp" ? "xp experience orb" : `${prettyName(l.item.id)} ${l.item.id} ${l.item.name ?? ""} ${(l.item.ench ?? []).map((e) => e[0]).join(" ")}`).toLowerCase().includes(q);
     players = players.filter(match);
     bots = bots.filter(match);
   }
-  // players' items first, then bots
+  // players' items first, then the rest of the market
   const list = [...sorted(players, sort), ...sorted(bots, sort)];
-  const pages = Math.max(1, Math.ceil(list.length / 45));
+  const pages = Math.max(1, Math.ceil(list.length / LIST_SLOTS.length));
   page = Math.min(Math.max(page, 0), pages - 1);
+  const go = (p, o = {}) => openAH(p, o.page ?? page, o.sort ?? sort, o.query ?? query, o.tab ?? tab);
   const f = new ChestForm(`§8§lAuction House §r§8(${page + 1}/${pages})`);
-  list.slice(page * 45, page * 45 + 45).forEach((l, i) => {
-    f.set(PAGE_SLOTS[i], {
-      ...slotFor(l, player),
-      onClick: (p) => (l.sellerId === p.id ? openMine(p) : confirmBuy(p, l.id, () => openAH(p, page, sort, query))),
+  // row 0: tabs (the 9th place: search)
+  TABS.forEach((t, i) => {
+    const on = i === tab;
+    f.set(i, {
+      icon: t.icon.startsWith("textures/") ? t.icon : getIcon(t.icon) ?? UNKNOWN_ICON,
+      green: on,
+      name: `${t.name}${on ? " §r§a✔" : ""}`,
+      lore: [on ? `§a${list.length} listings` : "§eClick to show"],
+      onClick: (p) => go(p, { tab: i, page: 0 }),
     });
   });
-  if (!list.length) f.set(22, { icon: getIcon("minecraft:barrier") ?? UNKNOWN_ICON, name: "§7No listings" });
+  f.set(8, {
+    icon: getIcon("minecraft:book") ?? UNKNOWN_ICON,
+    name: "§f§lHow it works",
+    lore: ["§7Buy: click a listing.", "§7Sell: click an item in your", "§7inventory below.", "§a▼ green§7 = cheaper than /shop", "", `§7Listings last §f${cfg().hours}h§7, unsold`, "§7items come back in §eMy Listings§7.", `§7XP: at least §f$${xpMin()}§7 per XP.`],
+  });
+  list.slice(page * LIST_SLOTS.length, page * LIST_SLOTS.length + LIST_SLOTS.length).forEach((l, i) => {
+    f.set(LIST_SLOTS[i], {
+      ...slotFor(l, player),
+      onClick: (p) => (l.sellerId === p.id ? openMine(p) : confirmBuy(p, l.id, (q) => go(q))),
+    });
+  });
+  if (!list.length) f.set(22, { icon: getIcon("minecraft:barrier") ?? UNKNOWN_ICON, name: "§7Nothing here", lore: query ? [`§7No match for "${query}"`] : ["§7Try another tab"] });
 
+  const mineN = lists().players.filter((l) => l.sellerId === player.id).length;
+  const back = claims()[player.id]?.items?.length ?? 0;
   f.set(45, {
-    icon: getIcon("minecraft:chest"),
+    icon: getIcon("minecraft:ender_chest") ?? UNKNOWN_ICON,
     name: "§a§lMy Listings",
-    lore: [`${lists().players.filter((l) => l.sellerId === player.id).length}/${cfg().maxListings} listed`, "§7Cancel listings and", "§7collect expired items", "", "§eClick to open"],
+    lore: [`§f${mineN}§7/${cfg().maxListings} listed`, back ? `§e${back} expired item${back > 1 ? "s" : ""} to collect` : "§7Nothing to collect", "", "§eClick to open"],
+    green: back > 0,
     onClick: (p) => openMine(p),
   });
   f.set(46, {
     icon: getIcon("minecraft:hopper"),
     name: `§e§lSort: §f${SORTS[sort]}`,
     lore: [...SORTS.map((s, i) => (i === sort ? "§a» " : "§7  ") + s), "", "§eClick to change"],
-    onClick: (p) => openAH(p, 0, (sort + 1) % SORTS.length, query),
+    onClick: (p) => go(p, { sort: (sort + 1) % SORTS.length, page: 0 }),
   });
-  if (page > 0) f.set(47, { icon: ICON.prev, name: "§ePrevious Page", onClick: (p) => openAH(p, page - 1, sort, query) });
+  if (page > 0) f.set(47, { icon: ICON.prev, name: `§ePrevious Page §7(${page}/${pages})`, onClick: (p) => go(p, { page: page - 1 }) });
   f.set(48, {
     icon: getIcon("minecraft:spyglass"),
     name: query ? `§e§lSearch: §f${query}` : "§e§lSearch",
     lore: [query ? "§eClick to change / clear" : "§eClick to search"],
     onClick: async (p) => {
-      const res = await showForced(p, new ModalFormData().title("Search").textField("Item name (empty = everything)", "diamond", { defaultValue: query }));
-      openAH(p, 0, sort, res && !res.canceled ? String(res.formValues[0]).trim() : query);
+      const res = await showForced(p, new ModalFormData().title("Search").textField("Item or enchantment (empty = everything)", "diamond", { defaultValue: query }));
+      go(p, { page: 0, query: res && !res.canceled ? String(res.formValues[0]).trim() : query });
     },
   });
   f.set(49, {
     icon: getIcon("minecraft:emerald"),
-    name: "§a§lSell an Item",
-    lore: ["§fClick any item in your", "§finventory below to sell it,", "§for type §e/ah sell <price>", "§fwhile holding it."],
+    name: "§a§lSell Something",
+    lore: ["§fClick an item in your", "§finventory below to sell it.", "", "§7XP from farms / spawners:", "§7open the farm → §eSell XP"],
   });
-  if (page < pages - 1) f.set(50, { icon: ICON.next, name: "§eNext Page", onClick: (p) => openAH(p, page + 1, sort, query) });
-  f.set(51, { icon: getIcon("minecraft:clock"), name: "§bRefresh", onClick: (p) => openAH(p, page, sort, query) });
+  if (page < pages - 1) f.set(50, { icon: ICON.next, name: `§eNext Page §7(${page + 2}/${pages})`, onClick: (p) => go(p, { page: page + 1 }) });
+  f.set(51, { icon: getIcon("minecraft:clock"), name: "§b§lRefresh", onClick: (p) => go(p) });
   f.set(52, balanceItem(player));
   f.set(53, { icon: ICON.close, name: "§cClose", close: true });
 
@@ -459,9 +517,9 @@ export function openAH(player, page = 0, sort = 0, query = "") {
       const b = shopBuy(it.typeId);
       return { lore: [b ? `§7Shop price: ${fmt(b * it.amount)}` : "", "§eClick to sell on the AH"].filter(Boolean) };
     },
-    (p, slot) => sellFromSlot(p, slot, () => openAH(p, page, sort, query))
+    (p, slot) => openSellPage(p, slot, (q) => go(q))
   );
-  f.bottomBar().show(player);
+  f.show(player);
 }
 
 function confirmBuy(player, id, goBack) {
@@ -470,19 +528,15 @@ function confirmBuy(player, id, goBack) {
     fail(player, "That listing is gone.");
     return goBack(player);
   }
+  const bal = getMoney(player);
   const f = new ChestForm("§8§lConfirm Purchase");
-  f.set(13, slotFor(l, player, [`§7Your balance: ${fmt(getMoney(player))}`]));
-  f.set(29, {
-    icon: "textures/smp/pane_lime",
-    name: "§a§lBUY",
-    lore: [`Pay ${fmt(l.price)}`],
-    onClick: (p) => {
-      buyListing(p, id);
-      goBack(p);
-    },
-  });
+  f.set(13, slotFor(l, player, []));
+  f.set(4, balanceItem(player));
+  f.set(29, bal >= l.price
+    ? { icon: "textures/smp/pane_lime", name: `§a§lBUY §r§a${fmt(l.price)}`, lore: [`§7Money after: ${fmt(bal - l.price)}`, "", "§eClick to buy"], green: true, onClick: (p) => { buyListing(p, id); goBack(p); } }
+    : { icon: "textures/smp/pane_gray", name: "§c§lNot enough money", lore: [`§7You need ${fmt(l.price - bal)} more`] });
   f.set(33, { icon: "textures/smp/pane_red", name: "§c§lCANCEL", onClick: goBack });
-  f.border().show(player);
+  f.fillGlass().show(player);
 }
 
 function buyListing(player, id) {
@@ -511,22 +565,18 @@ function buyListing(player, id) {
 }
 
 // ---------------------------------------------------------------- selling
-async function askPrice(player, title, suggestion) {
-  const res = await showForced(player, new ModalFormData().title(title)
-    .textField(`Price${suggestion ? ` (shop price: $${suggestion})` : ""}`, "price", { defaultValue: suggestion ? String(suggestion) : "" }));
+const xpMin = () => Math.max(0.1, Number(getSettings().ahXpMin ?? 1.5)); // lowest price for 1 XP
+async function askNumber(player, title, label, def) {
+  const res = await showForced(player, new ModalFormData().title(title).textField(label, "0", { defaultValue: def ? String(def) : "" }));
   if (!res || res.canceled) return 0;
   const v = Math.floor(Number(String(res.formValues[0]).replace(/[$,\s]/g, "")));
-  if (!(v >= 1) || v > 1e9) {
-    fail(player, "Enter a price between 1 and 1,000,000,000.");
-    return 0;
-  }
-  return v;
+  return v >= 1 && v <= 1e9 ? v : -1;
 }
 
 function canAddListing(player) {
   const mine = lists().players.filter((l) => l.sellerId === player.id).length;
   if (mine >= cfg().maxListings) {
-    fail(player, `You can have up to ${cfg().maxListings} lists().`);
+    fail(player, `You can have up to ${cfg().maxListings} listings. Cancel one in §eMy Listings§r.`);
     return false;
   }
   return true;
@@ -537,12 +587,20 @@ function addListing(player, data) {
   const l = { ...data, id: newId(), seller: player.name, sellerId: player.id, bot: false, t: now, end: now + cfg().hours * 3600000 };
   lists().players.push(l);
   saveListings();
-  ok(player, `Listed §e${describeShort(l)}§r for ${fmt(l.price)}`);
+  ok(player, `Listed §e${describeShort(l)}§r for ${fmt(l.price)} §7(${cfg().hours}h)`);
   log("AH", player.name, `listed ${describeShort(l)} for $${l.price}`);
-  for (const p of world.getAllPlayers()) if (p.id !== player.id) p.sendMessage(`§6[AH] §e${player.name}§r is selling §e${describeShort(l)}§r for ${fmt(l.price)} §7(/ah)`);
+  for (const p of world.getAllPlayers()) if (p.id !== player.id) p.sendMessage(`§6[AH] §e${player.name}§r sells §e${describeShort(l)}§r for ${fmt(l.price)} §7(/ah)`);
 }
 
-async function sellFromSlot(player, slot, goBack) {
+// price choices: % of the shop price
+const PRICE_STEPS = [
+  [0.6, "§a§lQuick Sale", "§7Cheap: sells fast", "§7(the market buys it soon)"],
+  [0.8, "§2§lGood Price", "§7A bit under the shop"],
+  [1.0, "§e§lShop Price", "§7The same as /shop"],
+  [1.25, "§6§lHigh Price", "§7Takes longer to sell"],
+];
+/** sell an inventory slot: pick a price, then it is listed */
+function openSellPage(player, slot, goBack) {
   const c = getContainer(player);
   const it = c?.getItem(slot);
   const why = canList(it);
@@ -551,17 +609,41 @@ async function sellFromSlot(player, slot, goBack) {
     return goBack(player);
   }
   if (!canAddListing(player)) return goBack(player);
-  const b = shopBuy(it.typeId);
-  const price = await askPrice(player, `Sell ${it.amount}x ${itemName(it).replace(/§./g, "")}`, b ? b * it.amount : 0);
-  if (!price) return goBack(player);
-  const now = c.getItem(slot);
-  if (!now || now.typeId !== it.typeId || now.amount !== it.amount) {
-    fail(player, "The item moved — try again.");
-    return goBack(player);
+  const fair = (shopBuy(it.typeId) ?? 0) * it.amount;
+  const f = new ChestForm(`§8§lSell » ${itemName(it).replace(/§./g, "")}`);
+  f.set(13, { icon: getIcon(it.typeId) ?? UNKNOWN_ICON, amount: it.amount, name: `§f§l${it.amount}x ${itemName(it).replace(/§./g, "")}`, lore: [fair ? `§7Shop price: ${fmt(fair)}` : "§7Not in the shop", `§7Listed for §f${cfg().hours}h`] });
+  const list = (p, price) => {
+    const now = c.getItem(slot);
+    if (!now || now.typeId !== it.typeId || now.amount !== it.amount) return fail(p, "The item moved — try again."), goBack(p);
+    if (!canAddListing(p)) return goBack(p);
+    c.setItem(slot, undefined);
+    addListing(p, { kind: "item", item: serialize(now), price });
+    goBack(p);
+  };
+  if (fair) {
+    PRICE_STEPS.forEach(([k, name, ...lore], i) => {
+      const price = Math.max(1, human(Math.round(fair * k)));
+      f.set(28 + i * 2 - (i > 1 ? 0 : 0), {
+        icon: ["textures/smp/pane_lime", "textures/smp/pane_cyan", "textures/smp/pane_yellow", "textures/smp/pane_orange"][i],
+        name: `${name} §r${fmt(price)}`,
+        lore: [...lore, "", "§eClick to list"],
+        onClick: (p) => list(p, price),
+      });
+    });
   }
-  c.setItem(slot, undefined);
-  addListing(player, { kind: "item", item: serialize(now), price });
-  goBack(player);
+  f.set(fair ? 40 : 31, {
+    icon: getIcon("minecraft:name_tag") ?? UNKNOWN_ICON,
+    name: "§b§lYour Own Price",
+    lore: ["§7Type any price", "", "§eClick to type"],
+    onClick: async (p) => {
+      const v = await askNumber(p, "Your price", `Price for ${it.amount}x${fair ? ` (shop: $${fair})` : ""}`, fair || "");
+      if (v === -1) fail(p, "Enter a price between 1 and 1,000,000,000.");
+      if (v > 0) return list(p, v);
+      openSellPage(p, slot, goBack);
+    },
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
+  f.fillGlass().show(player);
 }
 
 /** /ah sell <price> — sells the item in hand */
@@ -571,25 +653,75 @@ export function sellHand(player, price) {
   const it = c?.getItem(slot);
   const why = canList(it);
   if (why) return fail(player, why);
-  if (!(price >= 1)) return fail(player, "Usage: /ah sell <price>");
+  if (!(price >= 1)) return openSellPage(player, slot, (p) => openAH(p));
   if (!canAddListing(player)) return;
   c.setItem(slot, undefined);
   addListing(player, { kind: "item", item: serialize(it), price: Math.floor(price) });
 }
 
-/** called from a farm / spawner: list stored XP */
-export async function sellXp(player, maxXp, takeXp) {
-  if (maxXp <= 0) return fail(player, "No XP to sell.");
-  if (!canAddListing(player)) return;
-  const res = await showForced(player, new ModalFormData().title("Sell XP on the AH")
-    .slider("XP to sell", 1, maxXp, { valueStep: 1, defaultValue: maxXp })
-    .textField("Price (bots pay about $1 per XP)", "price", { defaultValue: String(maxXp) }));
-  if (!res || res.canceled) return;
-  const xp = Math.floor(Number(res.formValues[0]));
-  const price = Math.floor(Number(String(res.formValues[1]).replace(/[$,\s]/g, "")));
-  if (!(price >= 1)) return fail(player, "Enter a valid price.");
-  if (!takeXp(xp)) return fail(player, "That XP is no longer there.");
-  addListing(player, { kind: "xp", xp, price });
+/** called from a farm / spawner: list stored XP (amount, then price per XP — never under the minimum) */
+export function sellXp(player, maxXp, takeXp, goBack = () => {}) {
+  if (maxXp <= 0) return fail(player, "No XP to sell."), goBack(player);
+  if (!canAddListing(player)) return goBack(player);
+  const f = new ChestForm("§8§lSell XP » How much?");
+  f.set(13, { icon: ORB, name: `§a§l${maxXp.toLocaleString("en-US")} XP stored`, lore: [`§7Lowest price: §f$${xpMin()} §7per XP`] });
+  const amounts = [...new Set([Math.floor(maxXp / 4), Math.floor(maxXp / 2), Math.floor((maxXp * 3) / 4), maxXp].filter((x) => x >= 1))];
+  amounts.forEach((n, i) => {
+    f.set(29 + i * 2 - (amounts.length < 4 ? 0 : 0) - (i >= 2 ? 0 : 0), {
+      icon: ORB,
+      amount: Math.min(64, Math.max(1, Math.round((n / maxXp) * 4))),
+      name: `§a§l${n.toLocaleString("en-US")} XP`,
+      lore: [n === maxXp ? "§7Everything" : `§7${Math.round((n / maxXp) * 100)}%`, "", "§eClick, then choose the price"],
+      onClick: (p) => xpPrice(p, n, takeXp, goBack),
+    });
+  });
+  f.set(40, {
+    icon: getIcon("minecraft:name_tag") ?? UNKNOWN_ICON,
+    name: "§b§lOther Amount",
+    onClick: async (p) => {
+      const v = await askNumber(p, "XP to sell", `XP (1 - ${maxXp})`, maxXp);
+      if (v > 0 && v <= maxXp) return xpPrice(p, v, takeXp, goBack);
+      if (v !== 0) fail(p, `Enter 1 - ${maxXp}.`);
+      sellXp(p, maxXp, takeXp, goBack);
+    },
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
+  f.fillGlass().show(player);
+}
+function xpPrice(player, xp, takeXp, goBack) {
+  const min = xpMin();
+  const f = new ChestForm(`§8§lSell ${xp.toLocaleString("en-US")} XP » Price`);
+  f.set(13, { icon: ORB, name: `§a§l${xp.toLocaleString("en-US")} XP`, lore: [`§7Lowest price: §f$${min} §7per XP`, `§7= ${fmt(Math.ceil(xp * min))}`] });
+  const list = (p, price) => {
+    if (price < Math.ceil(xp * min)) return fail(p, `XP can't be sold under $${min} per XP (${fmt(Math.ceil(xp * min))}).`), xpPrice(p, xp, takeXp, goBack);
+    if (!canAddListing(p)) return goBack(p);
+    if (!takeXp(xp)) return fail(p, "That XP is no longer there."), goBack(p);
+    addListing(p, { kind: "xp", xp, price });
+    goBack(p);
+  };
+  [[1, "§a§lLowest", "§7Sells fastest"], [1.5, "§e§lNormal", "§7A fair price"], [2.5, "§6§lHigh", "§7Takes longer"]].forEach(([k, name, note], i) => {
+    const per = Math.round(min * k * 100) / 100;
+    const price = Math.ceil(xp * per);
+    f.set(29 + i * 2, {
+      icon: ["textures/smp/pane_lime", "textures/smp/pane_yellow", "textures/smp/pane_orange"][i],
+      name: `${name} §r${fmt(price)}`,
+      lore: [`§7$${per} per XP`, note, "", "§eClick to list"],
+      onClick: (p) => list(p, price),
+    });
+  });
+  f.set(40, {
+    icon: getIcon("minecraft:name_tag") ?? UNKNOWN_ICON,
+    name: "§b§lYour Own Price",
+    lore: [`§7At least ${fmt(Math.ceil(xp * min))}`, "", "§eClick to type"],
+    onClick: async (p) => {
+      const v = await askNumber(p, "XP price", `Total price (at least $${Math.ceil(xp * min)})`, Math.ceil(xp * min * 1.5));
+      if (v > 0) return list(p, v);
+      if (v === -1) fail(p, "Enter a valid price.");
+      xpPrice(p, xp, takeXp, goBack);
+    },
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => goBack(p) });
+  f.fillGlass().show(player);
 }
 
 // ---------------------------------------------------------------- my listings / claims
@@ -618,7 +750,7 @@ function openMine(player) {
   for (let i = 27; i < 36; i++) f.set(i, { icon: "textures/smp/pane_gray", name: back.length ? "§7Expired items below" : "" });
   back.slice(0, 9).forEach((d, i) => {
     f.set(36 + i, {
-      icon: d.xp ? "textures/items/experience_bottle" : getIcon(d.id) ?? UNKNOWN_ICON,
+      icon: d.xp ? ORB : getIcon(d.id) ?? UNKNOWN_ICON,
       amount: d.n ?? 1,
       name: d.xp ? `§a${d.xp} XP` : prettyName(d.id),
       lore: ["§7Expired — not sold", "", "§eClick to take back"],

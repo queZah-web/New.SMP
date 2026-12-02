@@ -32,12 +32,45 @@ export const RANKS = [
 const BY_ID = new Map(RANKS.map((r) => [r.id, r]));
 
 /** the rank of a player (or undefined) */
-export function playerRank(p) {
+// A player can OWN several ranks ("smp:pranks", list of ids). The best one gives
+// the perks; the one they choose in /settings ("smp:prank_show") is shown.
+/** every rank the player owns, lowest first */
+export function ownedRanks(p) {
+  let ids = [];
   try {
-    return BY_ID.get(p.getDynamicProperty("smp:prank"));
-  } catch {
-    return undefined;
-  }
+    ids = JSON.parse(p.getDynamicProperty("smp:pranks") ?? "[]");
+  } catch {}
+  try {
+    const old = p.getDynamicProperty("smp:prank"); // from before (one rank)
+    if (old && !ids.includes(old)) ids.push(old);
+  } catch {}
+  return ids.map((id) => BY_ID.get(id)).filter(Boolean).sort((a, b) => a.tier - b.tier);
+}
+/** the best rank owned (perks, homes) */
+export function bestRank(p) {
+  const o = ownedRanks(p);
+  return o[o.length - 1];
+}
+/** the rank shown above the head / in chat / on the dashboard (the player's choice) */
+export function playerRank(p) {
+  const o = ownedRanks(p);
+  if (!o.length) return undefined;
+  let show;
+  try {
+    show = p.getDynamicProperty("smp:prank_show");
+  } catch {}
+  if (show === "none") return undefined;
+  return o.find((r) => r.id === show) ?? o[o.length - 1];
+}
+export function setShownRank(p, id) {
+  p.setDynamicProperty("smp:prank_show", id);
+  onChange(p);
+}
+/** OWNER / ADMIN badge shown or hidden (the player's choice) */
+export const staffShown = (p) => p.getDynamicProperty("smp:staff_hide") !== true;
+export function setStaffShown(p, on) {
+  p.setDynamicProperty("smp:staff_hide", on ? undefined : true);
+  onChange(p);
 }
 /** crown + name, e.g. "♛ LEGEND" (glyph) — "" without a rank */
 export const rankBadge = (p) => {
@@ -45,10 +78,10 @@ export const rankBadge = (p) => {
   return r ? `${r.glyph} ${r.text}` : "";
 };
 /** how many homes a player may have: the server number, or more with a rank */
-export const homesFor = (p, base) => Math.max(base, playerRank(p)?.homes ?? 0);
+export const homesFor = (p, base) => Math.max(base, bestRank(p)?.homes ?? 0);
 /** % off buy prices and % more sell money */
 export function rankPerks(p) {
-  const r = playerRank(p);
+  const r = bestRank(p);
   return r ? { buy: r.pct, sell: r.pct, name: r.name } : { buy: 0, sell: 0 };
 }
 /** a price after the rank discount (for everything bought with money) */
@@ -89,7 +122,7 @@ export const priceFor = (p, base, f = fmt) => was(base, discounted(p, base), f);
 
 /** "§a-20% §7(DIAMOND)" line for menus, or [] */
 export function discountLore(p) {
-  const r = playerRank(p);
+  const r = bestRank(p);
   return r ? [`${r.glyph} ${r.text}§r§7: §a-${r.pct}%`] : [];
 }
 
@@ -172,10 +205,14 @@ export function animBadge(index, text, step, withCrown) {
 export const animLength = (text, withCrown) => (withCrown ? 3 : 0) + letters(text).length + PAUSE;
 /** the colour of the name in a place (white when the rank is hidden there) */
 export const shownColor = (p, place) => (displayMode(p, place) === "off" ? undefined : playerRank(p)?.color);
+/** give a rank (it is added to the ranks they own and shown), or id = null: take ALL ranks */
 export function setRank(admin, target, id) {
   const r = BY_ID.get(id);
   try {
-    target.setDynamicProperty("smp:prank", r ? r.id : undefined);
+    const ids = r ? [...new Set([...ownedRanks(target).map((x) => x.id), r.id])] : [];
+    target.setDynamicProperty("smp:pranks", ids.length ? JSON.stringify(ids) : undefined);
+    target.setDynamicProperty("smp:prank", undefined);
+    if (r) target.setDynamicProperty("smp:prank_show", r.id);
   } catch {}
   onChange(target);
   if (r) {
@@ -187,12 +224,23 @@ export function setRank(admin, target, id) {
   log("ADMIN", admin?.name ?? "server", `rank of ${target.name}: ${r ? r.name : "none"}`);
 }
 export const rankById = (id) => BY_ID.get(id);
+/** take one rank away (keeps the others) */
+export function takeRank(admin, target, id) {
+  const ids = ownedRanks(target).map((x) => x.id).filter((x) => x !== id);
+  target.setDynamicProperty("smp:pranks", ids.length ? JSON.stringify(ids) : undefined);
+  target.setDynamicProperty("smp:prank", undefined);
+  if (target.getDynamicProperty("smp:prank_show") === id) target.setDynamicProperty("smp:prank_show", undefined);
+  onChange(target);
+  target.sendMessage(`§7The rank ${BY_ID.get(id)?.text ?? id}§r§7 was taken away.`);
+  log("ADMIN", admin?.name ?? "server", `took rank ${id} from ${target.name}`);
+}
 
 // ---------------------------------------------------------------- /ranks
 // the 9 ranks in a 3x3 square in the middle of the chest, like the poster
 const SLOTS = [11, 13, 15, 20, 22, 24, 29, 31, 33];
 export function openRanks(player, goBack) {
-  const mine = playerRank(player);
+  const mine = bestRank(player);
+  const owned = new Set(ownedRanks(player).map((r) => r.id));
   const f = new ChestForm("§8§l✦ §5ZYTHER §8RANKS ✦");
   f.set(4, {
     icon: headIcon(player.name),
@@ -200,7 +248,7 @@ export function openRanks(player, goBack) {
     lore: mine ? [`§7Your rank: ${mine.glyph} ${mine.text}`, `§a-${mine.pct}% §7buy prices`, `§a+${mine.pct}% §7sell money`, `§a${mine.homes} §7homes`] : ["§7You have no rank yet.", "", "§7The higher your rank,", "§7the more you save!"],
   });
   RANKS.forEach((r, i) => {
-    const have = mine?.id === r.id;
+    const have = owned.has(r.id);
     f.set(SLOTS[i], {
       icon: r.icon,
       name: `${r.glyph} ${r.text}`,
@@ -216,7 +264,7 @@ export function openRanks(player, goBack) {
         "",
         `§7Price: §a${r.price} §7Asiacell`,
         "",
-        have ? "§a§l✔ YOUR RANK" : "§eAsk the owner to buy it",
+        have ? (mine?.id === r.id ? "§a§l✔ YOUR RANK" : "§a§l✔ YOU HAVE IT") : "§eAsk the owner to buy it",
       ],
       green: have,
     });

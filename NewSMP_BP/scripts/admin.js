@@ -31,7 +31,7 @@ import { openToolsAdmin } from "./tools.js";
 import { openRtpAdmin } from "./rtp.js";
 import { openClanAdmin } from "./clans.js";
 import { ccfg } from "./combat.js";
-import { RANKS, playerRank, setRank } from "./playerranks.js";
+import { RANKS, playerRank, setRank, takeRank, ownedRanks } from "./playerranks.js";
 import { openSpawnAdmin, spawnText } from "./spawn.js";
 import { isOp, isOwner, ownerInfo, transferOwner, rankDefaults, refreshTags } from "./ranks.js";
 import { dcfg, dfDefaults, eventState, openLobby, closeLobby, adminAdd, adminRemove, startEvent, endEvent, saveKitFromView } from "./events.js";
@@ -138,28 +138,29 @@ const RANK_SLOTS = [11, 13, 15, 20, 22, 24, 29, 31, 33];
 function openGiveRank(admin, target) {
   if (!guard(admin)) return;
   if (!target?.isValid) return fail(admin, "That player left.");
-  const now = playerRank(target);
-  const f = new ChestForm(`§8§lRank » ${target.name}`);
-  f.set(4, { icon: headIcon(target.name), name: `§f§l${target.name}`, lore: [`§7Rank now: ${now ? `${now.glyph} ${now.text}` : "§8none"}`] });
+  const owned = new Set(ownedRanks(target).map((r) => r.id));
+  const shown = playerRank(target);
+  const f = new ChestForm(`§8§lRanks » ${target.name}`);
+  f.set(4, { icon: headIcon(target.name), name: `§f§l${target.name}`, lore: [`§7Owns: ${owned.size ? RANKS.filter((r) => owned.has(r.id)).map((r) => r.text).join("§r§7, ") : "§8none"}`, `§7Shown: ${shown ? shown.text : "§8none"}`, "", "§7A player can own several ranks:", "§7the best one gives the perks,", "§7they choose which one is shown", "§7in /settings."] });
   RANKS.forEach((r, i) => {
-    const has = now?.id === r.id;
+    const has = owned.has(r.id);
     f.set(RANK_SLOTS[i], {
       icon: r.icon,
       name: `${r.glyph} ${r.text}`,
-      lore: [`§a-${r.pct}% §7buy · §a+${r.pct}% §7sell`, `§a${r.homes} §7homes`, "", has ? "§a✔ Has this rank" : "§eClick to give"],
+      lore: [`§a-${r.pct}% §7buy · §a+${r.pct}% §7sell`, `§a${r.homes} §7homes`, "", has ? "§a✔ Owns it §7— §cclick to take away" : "§eClick to give"],
       green: has,
       onClick: (p) => {
         if (!guard(p)) return;
-        if (target.isValid) setRank(p, target, r.id);
+        if (target.isValid) has ? takeRank(p, target, r.id) : setRank(p, target, r.id);
         openGiveRank(p, target);
       },
     });
   });
-  if (now) {
+  if (owned.size) {
     f.set(40, {
       icon: "textures/smp/pane_red",
-      name: "§c§lRemove rank",
-      lore: [`§7Takes ${now.text}§r§7 away`, "", "§eClick to remove"],
+      name: "§c§lTake All Ranks",
+      lore: ["§7Removes every rank", "", "§eClick to remove"],
       onClick: (p) => {
         if (!guard(p)) return;
         if (target.isValid) setRank(p, target, null);
@@ -1534,7 +1535,7 @@ function ahAdmin(admin, page) {
     icon: icon("minecraft:comparator"),
     name: "§b§lAH Settings",
     lore: [`Bots: ${s.ahBots ? "§aON" : "§cOFF"}`, `Bot listings: §f${s.ahBotListings}`, `Bots spend per seller/day: ${fmt(s.ahBotBudget)}`,
-      `Max listings/player: §f${s.ahMaxListings}`, `Listing time: §f${s.ahHours}h`, `Tax: §f${s.ahTax}%`, "", "§eClick to edit"],
+      `Max listings/player: §f${s.ahMaxListings}`, `Listing time: §f${s.ahHours}h`, `Tax: §f${s.ahTax}%`, `XP lowest price: §f$${s.ahXpMin ?? 1.5}§7/XP`, "", "§eClick to edit"],
     onClick: async (p) => {
       const res = await showForced(p, new ModalFormData().title("Auction House Settings")
         .toggle("Bots (random sellers & buyers)", { defaultValue: !!s.ahBots })
@@ -1542,12 +1543,14 @@ function ahAdmin(admin, page) {
         .textField("Max $ bots spend on one seller per day", "25000", { defaultValue: String(s.ahBotBudget) })
         .slider("Max listings per player", 1, 50, { valueStep: 1, defaultValue: s.ahMaxListings })
         .slider("Listing time (hours)", 1, 168, { valueStep: 1, defaultValue: s.ahHours })
-        .slider("Tax on sales (%)", 0, 30, { valueStep: 1, defaultValue: s.ahTax }));
+        .slider("Tax on sales (%)", 0, 30, { valueStep: 1, defaultValue: s.ahTax })
+        .textField("Lowest XP price ($ per 1 XP) - stops cheap XP trading", "1.5", { defaultValue: String(s.ahXpMin ?? 1.5) }));
       if (res && !res.canceled) {
-        const [bots, n, budget, maxL, hours, tax] = res.formValues;
+        const [bots, n, budget, maxL, hours, tax, xpMin] = res.formValues;
+        const xm = Number(xpMin);
         const b = Math.floor(Number(budget));
         saveSettings({ ...getSettings(), ahBots: !!bots, ahBotListings: Number(n), ahBotBudget: b >= 0 ? b : s.ahBotBudget,
-          ahMaxListings: Number(maxL), ahHours: Number(hours), ahTax: Number(tax) });
+          ahMaxListings: Number(maxL), ahHours: Number(hours), ahTax: Number(tax), ahXpMin: xm > 0 ? Math.round(xm * 100) / 100 : s.ahXpMin ?? 1.5 });
         ok(p, "Auction house settings saved.");
         log("ADMIN", p.name, `AH settings: bots ${bots ? "on" : "off"}, ${n} listings, budget ${b}, max ${maxL}, ${hours}h, tax ${tax}%`);
       }

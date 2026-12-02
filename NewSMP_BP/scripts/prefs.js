@@ -2,7 +2,8 @@ import { world } from "@minecraft/server";
 import { ChestForm, rowCols } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { ICON, ok, headIcon } from "./utils.js";
-import { playerRank, PLACES, displayMode, setDisplayMode, GLYPH } from "./playerranks.js";
+import { playerRank, PLACES, displayMode, setDisplayMode, GLYPH, ownedRanks, setShownRank, staffShown, setStaffShown } from "./playerranks.js";
+import { rankOf } from "./ranks.js";
 
 // ======================================================================
 //  /settings — each player's own switches (like DonutSMP)
@@ -71,8 +72,8 @@ export function openSettings(player) {
     {
       item: {
         icon: playerRank(player)?.icon ?? "textures/smp/ranks/silver",
-        name: "§6§l👑 Rank Display",
-        lore: ["§7Show your rank with its crown,", "§7only the rank, or hide it:", ...PLACES.map((x) => `§f${x.name}: ${MODE_NAME[displayMode(player, x.id)]}`), "", "§7Your perks always stay.", "", "§eClick to change"],
+        name: "§6§l👑 My Ranks",
+        lore: ["§7Choose which rank is shown,", "§7with its crown, only the rank,", "§7or hide it:", ...PLACES.map((x) => `§f${x.name}: ${MODE_NAME[displayMode(player, x.id)]}`), "", "§7Your perks always stay.", "", "§eClick to change"],
         onClick: (p) => openRankDisplay(p),
       },
       state: null,
@@ -96,14 +97,41 @@ export function openSettings(player) {
 const MODE_NAME = { full: "§aCrown + Rank", text: "§eRank only", off: "§cHidden" };
 function openRankDisplay(player) {
   const r = playerRank(player);
-  const f = new ChestForm("§8§l👑 Rank Display");
+  const owned = ownedRanks(player);
+  const staff = rankOf(player);
+  const f = new ChestForm("§8§l👑 My Ranks");
   const crown = r ? r.glyph : GLYPH.owner;
   const text = r ? r.text : "§7(your rank)";
-  f.set(4, {
-    icon: r?.icon ?? "textures/smp/ranks/silver",
-    name: r ? `${r.glyph} ${r.text}` : "§7No server rank",
-    lore: ["§7Choose how your rank shows", "§7in each place.", "", "§7Hiding it does not remove", "§7your perks (discounts, sell bonus)."],
-  });
+  // row 0: which of my ranks is shown (or none), and my OWNER / ADMIN badge
+  const choices = [...owned.map((x) => ({ id: x.id, icon: x.icon, name: `${x.glyph} ${x.text}`, on: r?.id === x.id })),
+    { id: "none", icon: "textures/smp/pane_gray", name: "§7§lNo rank shown", on: !r && owned.length > 0 }];
+  if (owned.length) {
+    choices.slice(0, 8).forEach((c, i) => f.set(i, {
+      icon: c.icon,
+      green: c.on,
+      name: `${c.name}${c.on ? " §r§a✔" : ""}`,
+      lore: [c.on ? "§aShown now" : "§eClick to show this one", "", "§7Your perks always come", "§7from your best rank."],
+      onClick: (p) => {
+        setShownRank(p, c.id);
+        openRankDisplay(p);
+      },
+    }));
+  } else {
+    f.set(4, { icon: "textures/smp/ranks/silver", name: "§7No server rank", lore: ["§7Get one: §e/ranks"] });
+  }
+  if (staff !== "member") {
+    const on = staffShown(player);
+    f.set(8, {
+      icon: staff === "owner" ? "textures/smp/ranks/owner" : "textures/smp/ranks/admin",
+      green: on,
+      name: `${staff === "owner" ? "§d§lOWNER" : "§c§lADMIN"} badge: ${on ? "§aON" : "§cOFF"}`,
+      lore: ["§7Show or hide your staff", "§7badge (head, chat, dashboard)", "", "§eClick to switch"],
+      onClick: (p) => {
+        setStaffShown(p, !on);
+        openRankDisplay(p);
+      },
+    });
+  }
   PLACES.forEach((pl, row) => {
     const now = displayMode(player, pl.id);
     const base = 18 + row * 9;

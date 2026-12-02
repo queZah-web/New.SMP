@@ -3,7 +3,7 @@ import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
 import { getMoney } from "./economy.js";
 import { clanTagFor } from "./clans.js";
-import { GLYPH, onRankChange, shownRank, shownColor, displayMode, animBadge } from "./playerranks.js";
+import { GLYPH, onRankChange, shownRank, shownColor, displayMode, animBadge, staffShown } from "./playerranks.js";
 
 // ======================================================================
 //  RANKS
@@ -69,7 +69,7 @@ export function rankOf(p) {
 function staffBadge(p, place, step) {
   const c = rcfg();
   const r = rankOf(p);
-  if (!c.ranksOn || r === "member") return "";
+  if (!c.ranksOn || r === "member" || !staffShown(p)) return "";
   if (r === "owner") {
     if (c.rankOwner !== rankDefaults.rankOwner) return c.rankOwner;
     const crown = displayMode(p, place) === "full";
