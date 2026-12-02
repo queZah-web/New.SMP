@@ -1,8 +1,8 @@
 import { world } from "@minecraft/server";
 import { ChestForm, rowCols } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
-import { ICON, ok, headIcon } from "./utils.js";
-import { playerRank, PLACES, displayMode, setDisplayMode, GLYPH, ownedRanks, setShownRank, staffShown, setStaffShown, rankDisplayChanged } from "./playerranks.js";
+import { ICON, ok, fail, headIcon } from "./utils.js";
+import { playerRank, PLACES, displayMode, setDisplayMode, GLYPH, ownedRanks, setShownRank, staffShown, setStaffShown, rankDisplayChanged, canChatColor } from "./playerranks.js";
 import { rankOf } from "./ranks.js";
 
 // ======================================================================
@@ -71,9 +71,11 @@ export function openSettings(player) {
     {
       item: {
         icon: getIcon("minecraft:magenta_dye") ?? UNKNOWN_ICON,
-        name: "§d§lChat Color",
-        lore: ["§7The colour of your messages", `§7Now: ${colorName(s.chatColor)}`, "", "§eClick to choose"],
-        onClick: (p) => openChatColor(p),
+        name: canChatColor(player) ? "§d§lChat Color" : "§8§lChat Color §r§c🔒",
+        lore: canChatColor(player)
+          ? ["§7The colour of your messages", `§7Now: ${colorName(s.chatColor)}`, "", "§eClick to choose"]
+          : ["§7Coloured chat messages are", "§7for players with a rank.", "", "§eSee the ranks: §6/ranks"],
+        onClick: (p) => (canChatColor(p) ? openChatColor(p) : (fail(p, "Chat colours are for ranks only. §e/ranks"), openSettings(p))),
       },
       state: null,
     },
@@ -178,6 +180,7 @@ export const CHAT_COLORS = [
 const colorName = (c) => (CHAT_COLORS.find((x) => x[0] === (c ?? ""))?.[1] ?? "§fWhite");
 const COLOR_SLOTS = [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 29, 30, 32, 33];
 function openChatColor(player) {
+  if (!canChatColor(player)) return fail(player, "Chat colours are for ranks only. §e/ranks");
   const now = pref(player, "chatColor") ?? "";
   const f = new ChestForm("§8§l🎨 Chat Color");
   f.set(4, { icon: getIcon("minecraft:magenta_dye") ?? UNKNOWN_ICON, name: "§d§lChat Color", lore: ["§7The colour of the messages", "§7you write in the chat.", `§7Now: ${colorName(now)}`] });

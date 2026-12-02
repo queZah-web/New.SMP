@@ -33,7 +33,7 @@ import { openToolsAdmin } from "./tools.js";
 import { openRtpAdmin } from "./rtp.js";
 import { openClanAdmin } from "./clans.js";
 import { ccfg } from "./combat.js";
-import { RANKS, playerRank, setRank, takeRank, ownedRanks } from "./playerranks.js";
+import { RANKS, playerRank, setRank, takeRank, ownedRanks, setChatColorOk } from "./playerranks.js";
 import { openSpawnAdmin, spawnText } from "./spawn.js";
 import { isOp, isOwner, ownerInfo, transferOwner, rankDefaults, refreshTags } from "./ranks.js";
 import { dcfg, dfDefaults, eventState, openLobby, closeLobby, adminAdd, adminRemove, startEvent, endEvent, saveKitFromView } from "./events.js";
@@ -176,6 +176,22 @@ function openGiveRank(admin, target) {
         openGiveRank(p, target);
       },
     });
+  });
+  // chat colours without a rank (for one player)
+  const ccOk = target.getDynamicProperty("smp:chatcolor_ok") === true;
+  f.set(42, {
+    icon: getIcon("minecraft:magenta_dye") ?? UNKNOWN_ICON,
+    green: ccOk,
+    name: `§d§lChat Colors: ${ccOk ? "§aOPEN" : owned.size ? "§7(has a rank)" : "§cLOCKED"}`,
+    lore: ["§7Chat colours are for ranks.", "§7Open them for this player", "§7even without a rank:", "", ccOk ? "§cClick to lock" : "§eClick to open"],
+    onClick: (p) => {
+      if (!guard(p)) return;
+      if (target.isValid) {
+        setChatColorOk(target, !ccOk);
+        log("ADMIN", p.name, `chat colours ${!ccOk ? "opened" : "locked"} for ${target.name}`);
+      }
+      openGiveRank(p, target);
+    },
   });
   if (owned.size) {
     f.set(40, {

@@ -224,6 +224,20 @@ export function setRank(admin, target, id) {
   log("ADMIN", admin?.name ?? "server", `rank of ${target.name}: ${r ? r.name : "none"}`);
 }
 export const rankById = (id) => BY_ID.get(id);
+/** chat colours: players with a rank, staff, or players an admin opened it for */
+export function canChatColor(p) {
+  try {
+    if (ownedRanks(p).length) return true;
+    if (p.hasTag("smp_admin") || p.hasTag("smp_owner")) return true;
+    return p.getDynamicProperty("smp:chatcolor_ok") === true;
+  } catch {
+    return false;
+  }
+}
+export function setChatColorOk(p, on) {
+  p.setDynamicProperty("smp:chatcolor_ok", on ? true : undefined);
+  onChange(p);
+}
 /** take one rank away (keeps the others) */
 export function takeRank(admin, target, id) {
   const ids = ownedRanks(target).map((x) => x.id).filter((x) => x !== id);

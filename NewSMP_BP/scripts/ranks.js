@@ -4,7 +4,7 @@ import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
 import { getMoney } from "./economy.js";
 import { clanTagFor } from "./clans.js";
-import { GLYPH, onRankChange, shownRank, shownColor, displayMode, animBadge, staffShown } from "./playerranks.js";
+import { GLYPH, onRankChange, shownRank, shownColor, displayMode, animBadge, staffShown, canChatColor } from "./playerranks.js";
 
 // ======================================================================
 //  RANKS
@@ -146,7 +146,7 @@ function chatStyle(p) {
   // m: the colour of the message (/settings → Chat Color): "§b", "rank", "rainbow" ("" = normal white)
   let m = "";
   try {
-    m = pref(p, "chatColor") ?? "";
+    if (canChatColor(p)) m = pref(p, "chatColor") ?? "";
   } catch {}
   if (m === "rank") m = shownColor(p, "chat") ?? "";
   return { p: (cb ? cb + "§r " : "") + clanTagFor(p), n: shownColor(p, "chat") ?? "§f", m };
