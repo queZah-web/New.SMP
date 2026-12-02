@@ -98,7 +98,9 @@ geo = {"format_version": "1.12.0", "minecraft:geometry": [{
         {"name": "wheel", "parent": "root", "pivot": [0, 32, 0], "cubes": [
             {"origin": [-16, 16, -1], "size": [32, 32, 2], "uv": {
                 "north": face(0, 0, 64, 64), "south": face(0, 0, 64, 64),
-                "east": SOLID_DARK, "west": SOLID_DARK, "up": SOLID_DARK, "down": SOLID_DARK}},
+                # the edges of the disc: a see-through corner of the texture (a square
+                # box edge turning around the round wheel looked like a frame)
+                "east": face(0, 0, 1, 1), "west": face(0, 0, 1, 1), "up": face(0, 0, 1, 1), "down": face(0, 0, 1, 1)}},
         ]},
     ]}]}
 json.dump(geo, open(os.path.join(RP, "models", "entity", "smp_roulette.geo.json"), "w"), indent=1)

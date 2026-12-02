@@ -8,6 +8,7 @@ import { enchList, applyAll, roman } from "./enchants.js";
 import { isStaff } from "./ranks.js";
 import { notify } from "./notify.js";
 import { log } from "./logs.js";
+import { addMoney } from "./economy.js";
 
 // ======================================================================
 //  ROULETTES — two lucky wheels at spawn (entity smp:roulette):
@@ -45,61 +46,88 @@ function rng(seed) {
   let s = seed >>> 0;
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
+// mats: made of iron / diamond ("" = one item, e.g. bow). min: lowest rarity it can be.
 const TOOL_POOL = {
-  sword: { main: [["sharpness", 5], ["unbreaking", 3]], extra: [["fire_aspect", 2], ["looting", 3], ["knockback", 2], ["mending", 1]] },
-  pickaxe: { main: [["efficiency", 5], ["unbreaking", 3]], extra: [["fortune", 3], ["mending", 1]], alt: ["silk_touch", 1] },
-  axe: { main: [["efficiency", 5], ["unbreaking", 3]], extra: [["sharpness", 5], ["fortune", 3], ["mending", 1]], alt: ["silk_touch", 1] },
-  shovel: { main: [["efficiency", 5], ["unbreaking", 3]], extra: [["fortune", 3], ["mending", 1]], alt: ["silk_touch", 1] },
-  hoe: { main: [["efficiency", 5], ["unbreaking", 3]], extra: [["fortune", 3], ["mending", 1]], alt: ["silk_touch", 1] },
+  sword: { mats: true, main: [["sharpness", 5], ["unbreaking", 3]], extra: [["fire_aspect", 2], ["looting", 3], ["knockback", 2], ["smite", 5], ["bane_of_arthropods", 5], ["mending", 1]] },
+  pickaxe: { mats: true, main: [["efficiency", 5], ["unbreaking", 3]], extra: [["fortune", 3], ["silk_touch", 1], ["mending", 1]] },
+  axe: { mats: true, main: [["efficiency", 5], ["unbreaking", 3]], extra: [["sharpness", 5], ["fortune", 3], ["silk_touch", 1], ["smite", 5], ["mending", 1]] },
+  shovel: { mats: true, main: [["efficiency", 5], ["unbreaking", 3]], extra: [["fortune", 3], ["silk_touch", 1], ["mending", 1]] },
+  hoe: { mats: true, max: 2, main: [["efficiency", 5], ["unbreaking", 3]], extra: [["fortune", 3], ["silk_touch", 1], ["mending", 1]] },
+  spear: { mats: true, main: [["lunge", 3], ["unbreaking", 3]], extra: [["sharpness", 5], ["fire_aspect", 2], ["knockback", 2], ["looting", 3], ["mending", 1]] },
+  bow: { id: "minecraft:bow", main: [["power", 5], ["unbreaking", 3]], extra: [["punch", 2], ["flame", 1], ["infinity", 1], ["mending", 1]] },
+  crossbow: { id: "minecraft:crossbow", main: [["quick_charge", 3], ["unbreaking", 3]], extra: [["multishot", 1], ["piercing", 4], ["mending", 1]] },
+  trident: { id: "minecraft:trident", min: 1, main: [["impaling", 5], ["unbreaking", 3]], extra: [["loyalty", 3], ["channeling", 1], ["riptide", 3], ["mending", 1]] },
+  mace: { id: "minecraft:mace", min: 2, main: [["density", 5], ["unbreaking", 3]], extra: [["wind_burst", 3], ["fire_aspect", 2], ["breach", 4], ["mending", 1]] },
+  fishing_rod: { id: "minecraft:fishing_rod", max: 2, main: [["luck_of_the_sea", 3], ["lure", 3]], extra: [["unbreaking", 3], ["mending", 1]] },
+  shears: { id: "minecraft:shears", max: 1, main: [["efficiency", 5], ["unbreaking", 3]], extra: [["mending", 1]] },
 };
 const ARMOR_POOL = {
-  helmet: { main: [["protection", 4], ["unbreaking", 3]], extra: [["respiration", 3], ["aqua_affinity", 1], ["thorns", 3], ["mending", 1]] },
-  chestplate: { main: [["protection", 4], ["unbreaking", 3]], extra: [["thorns", 3], ["mending", 1]] },
-  leggings: { main: [["protection", 4], ["unbreaking", 3]], extra: [["swift_sneak", 3], ["thorns", 3], ["mending", 1]] },
-  boots: { main: [["protection", 4], ["unbreaking", 3]], extra: [["feather_falling", 4], ["depth_strider", 3], ["soul_speed", 3], ["mending", 1]] },
+  helmet: { mats: true, main: [["protection", 4], ["unbreaking", 3]], extra: [["respiration", 3], ["aqua_affinity", 1], ["thorns", 3], ["mending", 1]] },
+  chestplate: { mats: true, main: [["protection", 4], ["unbreaking", 3]], extra: [["thorns", 3], ["mending", 1]] },
+  leggings: { mats: true, main: [["protection", 4], ["unbreaking", 3]], extra: [["swift_sneak", 3], ["thorns", 3], ["mending", 1]] },
+  boots: { mats: true, main: [["protection", 4], ["unbreaking", 3]], extra: [["feather_falling", 4], ["depth_strider", 3], ["frost_walker", 2], ["soul_speed", 3], ["mending", 1]] },
+  turtle: { id: "minecraft:turtle_helmet", max: 2, main: [["protection", 4], ["unbreaking", 3]], extra: [["respiration", 3], ["aqua_affinity", 1], ["mending", 1]] },
+  shield: { id: "minecraft:shield", max: 2, main: [["unbreaking", 3]], extra: [["mending", 1]] },
+  elytra: { id: "minecraft:elytra", min: 2, main: [["unbreaking", 3]], extra: [["mending", 1]] },
 };
 const PROT_ALT = ["fire_protection", "blast_protection", "projectile_protection"];
+// enchantments that can't be on the same item
+const CLASH = [["infinity", "mending"], ["multishot", "piercing"], ["loyalty", "riptide"], ["riptide", "channeling"], ["density", "breach"],
+  ["silk_touch", "fortune"], ["silk_touch", "looting"], ["sharpness", "smite", "bane_of_arthropods"], ["depth_strider", "frost_walker"],
+  ["protection", "fire_protection", "blast_protection", "projectile_protection"]];
+const clashes = (e, id) => CLASH.some((g) => g.includes(id) && g.some((x) => x !== id && e[x]));
 // how many of each rarity, and how strong
 const SHAPE = [
-  { n: 40, mats: ["iron"], picks: 1, lv: [0.25, 0.5] },
-  { n: 30, mats: ["iron", "diamond"], picks: 2, lv: [0.4, 0.75] },
-  { n: 18, mats: ["diamond", "iron"], picks: 3, lv: [0.6, 0.9] },
-  { n: 9, mats: ["diamond"], picks: 4, lv: [0.85, 1] },
-  { n: 3, mats: ["diamond"], picks: 99, lv: [1, 1] },
+  { n: 46, mats: ["iron"], picks: 1, lv: [0.25, 0.5] },
+  { n: 34, mats: ["iron", "diamond"], picks: 2, lv: [0.4, 0.75] },
+  { n: 21, mats: ["diamond", "iron"], picks: 3, lv: [0.6, 0.9] },
+  { n: 11, mats: ["diamond"], picks: 4, lv: [0.85, 1] },
+  { n: 5, mats: ["diamond"], picks: 99, lv: [1, 1] },
 ];
+// money and free spins on both wheels
+const BONUS = [
+  { t: 0, money: 500 }, { t: 0, money: 1000 }, { t: 0, money: 1500 },
+  { t: 1, money: 2500 }, { t: 1, money: 5000 }, { t: 1, spin: 1 },
+  { t: 2, money: 10000 }, { t: 2, money: 15000 }, { t: 2, spin: 1 },
+  { t: 3, money: 25000 }, { t: 3, spin: 2 }, { t: 3, money: 50000 },
+  { t: 4, money: 100000 }, { t: 4, spin: 3 },
+];
+const exists = (id) => {
+  try {
+    new ItemStack(id, 1);
+    return true;
+  } catch {
+    return false;
+  }
+};
 export function defaultPrizes(wheel) {
-  const r = rng(wheel === "tools" ? 1234 : 5678);
+  const r = rng(wheel === "tools" ? 4321 : 8765);
   const pool = wheel === "tools" ? TOOL_POOL : ARMOR_POOL;
-  const kinds = Object.keys(pool);
   const out = [];
   const seen = new Set();
   SHAPE.forEach((sh, tier) => {
+    const kinds = Object.keys(pool).filter((k) => (pool[k].min ?? 0) <= tier && (pool[k].max ?? 4) >= tier);
     let made = 0, tries = 0;
-    while (made < sh.n && tries++ < sh.n * 30) {
-      let kind = kinds[Math.floor(r() * kinds.length)];
-      if (kind === "hoe" && tier >= 3) kind = "pickaxe"; // no legendary hoes
-      const mat = sh.mats[Math.floor(r() * sh.mats.length)];
+    while (made < sh.n && tries++ < sh.n * 40) {
+      const kind = kinds[Math.floor(r() * kinds.length)];
       const p = pool[kind];
+      const id = p.id ?? `minecraft:${sh.mats[Math.floor(r() * sh.mats.length)]}_${kind}`;
+      if (!exists(id)) continue; // not in this game version
       const e = {};
       const lv = (max) => Math.max(1, Math.min(max, Math.round(max * (sh.lv[0] + r() * (sh.lv[1] - sh.lv[0])))));
-      // strong prizes: the main enchantments first, then extras.
-      // common / rare: any mix (more different prizes)
+      // strong prizes: the main enchantments first, then extras. common / rare: any mix
       const list = tier >= 2 ? [...p.main, ...p.extra.slice().sort(() => r() - 0.5)] : [...p.main, ...p.extra].sort(() => r() - 0.5);
       const picks = tier === 0 ? 1 + (r() < 0.45 ? 1 : 0) : sh.picks;
-      for (const [id, max] of list.filter(([id]) => tier > 0 || id !== "mending").slice(0, picks)) e[id] = lv(max);
+      for (const [en, max] of list) {
+        if (Object.keys(e).length >= picks) break;
+        if ((tier === 0 && en === "mending") || clashes(e, en)) continue;
+        e[en] = lv(max);
+      }
       // armor: sometimes another protection
-      if (wheel === "armor" && e.protection && r() < 0.3 && tier < 4) {
-        const alt = PROT_ALT[Math.floor(r() * PROT_ALT.length)];
-        e[alt] = e.protection;
+      if (e.protection && kind !== "turtle" && r() < 0.3 && tier < 4) {
+        e[PROT_ALT[Math.floor(r() * PROT_ALT.length)]] = e.protection;
         delete e.protection;
       }
-      // tools: silk touch instead of fortune sometimes
-      if (p.alt && e.fortune && r() < 0.35) {
-        delete e.fortune;
-        e[p.alt[0]] = 1;
-      }
-      if (kind === "boots" && e.depth_strider && e.soul_speed && tier < 4) delete e.soul_speed;
-      const id = `minecraft:${mat}_${kind}`;
       const key = id + JSON.stringify(Object.entries(e).sort());
       if (seen.has(key)) continue;
       seen.add(key);
@@ -107,14 +135,16 @@ export function defaultPrizes(wheel) {
       made++;
     }
   });
-  return out;
+  for (const b of BONUS) out.push({ ...b, e: {} });
+  return out.sort((a, b) => b.t - a.t);
 }
 
 // ---------------------------------------------------------------- prize lists (saved in the world)
+const PRIZE_VERSION = 2; // bigger default list (v1.77): made once again
 export function prizes(wheel) {
   try {
     const raw = world.getDynamicProperty(`smp:roul:${wheel}`);
-    if (raw) return JSON.parse(raw);
+    if (raw && world.getDynamicProperty(`smp:roul:${wheel}:v`) === PRIZE_VERSION) return JSON.parse(raw);
   } catch {}
   const d = defaultPrizes(wheel);
   savePrizes(wheel, d);
@@ -122,14 +152,23 @@ export function prizes(wheel) {
 }
 function savePrizes(wheel, list) {
   world.setDynamicProperty(`smp:roul:${wheel}`, JSON.stringify(list));
+  world.setDynamicProperty(`smp:roul:${wheel}:v`, PRIZE_VERSION);
 }
 
 /** "Sharpness V, Unbreaking III" */
 function enchText(e) {
   return Object.entries(e).map(([id, lv]) => `${enchList().get(id)?.name ?? prettyName(id)}${(enchList().get(id)?.max ?? 2) > 1 ? " " + roman(lv) : ""}`);
 }
+const money = (n) => "$" + Number(n).toLocaleString("en-US");
+/** what the prize is called: "Diamond Sword", "$10,000", "+2 Free Spins" */
+function title(p) {
+  if (p.money) return money(p.money);
+  if (p.spin) return `+${p.spin} Free Spin${p.spin > 1 ? "s" : ""}`;
+  return prettyName(p.id);
+}
+const prizeIcon = (p) => (p.money ? icon(p.money >= 25000 ? "minecraft:gold_block" : "minecraft:gold_ingot") : p.spin ? icon("minecraft:clock") : icon(p.id));
 function prizeName(p) {
-  return `${TIERS[p.t].color}${prettyName(p.id)}`;
+  return `${TIERS[p.t].color}${p.money ? "§l" : ""}${title(p)}`;
 }
 function prizeLore(p, extra = []) {
   return [`${TIERS[p.t].color}§l${TIERS[p.t].name.toUpperCase()}`, ...enchText(p.e).map((l) => "§7" + l), ...extra];
@@ -143,7 +182,7 @@ function makeItem(p) {
 function tickerText(p) {
   const first = Object.entries(p.e)[0];
   const e = first ? ` - ${(enchList().get(first[0])?.name ?? first[0]).slice(0, 12)} ${roman(first[1])}` : "";
-  return (prettyName(p.id) + e).slice(0, 40);
+  return (title(p) + e).slice(0, 40);
 }
 
 // ---------------------------------------------------------------- spins
@@ -186,6 +225,16 @@ function setPending(player, won) {
   player.setDynamicProperty("smp:roul_pending", list.length ? JSON.stringify(list) : undefined);
 }
 function give(player, p) {
+  if (p.money) {
+    addMoney(player, p.money);
+    return;
+  }
+  if (p.spin) {
+    const d = spinData(player);
+    d[p.w ?? "tools"].extra = (d[p.w ?? "tools"].extra ?? 0) + p.spin;
+    saveSpins(player, d);
+    return;
+  }
   const st = makeItem(p);
   const c = player.getComponent("minecraft:inventory")?.container;
   const left = c?.addItem(st);
@@ -235,7 +284,7 @@ function spin(player, wheel) {
   const list = prizes(wheel);
   if (!list.length) return fail(player, "This roulette has no prizes yet.");
   // the result is decided now and the spin is used now (leaving can't cheat)
-  const won = pick(list);
+  const won = { ...pick(list), w: wheel };
   const d = spinData(player);
   d[wheel].used++;
   saveSpins(player, d);
@@ -246,7 +295,7 @@ function spin(player, wheel) {
     st?.setProperty("smp:spin", true);
   } catch {}
   // the ticker: names roll by, slower and slower, with clicks
-  const steps = 26;
+  const steps = 52; // about 11 seconds in total
   let i = 0, wait = 0, next = 1;
   const id = system.runInterval(() => {
     if (++wait < next) return;
@@ -266,7 +315,7 @@ function spin(player, wheel) {
     try {
       player.playSound(last ? "random.levelup" : "note.hat", { pitch: last ? 1 : 0.8 + (i / steps) * 0.8, volume: 0.8 });
     } catch {}
-    next = 1 + Math.floor((i / steps) ** 2 * 9); // 1 tick ... 10 ticks between names
+    next = 1 + Math.floor((i / steps) ** 2.2 * 11); // fast at first (1 tick), slow at the end (12 ticks)
     if (!last) return;
     system.clearRun(id);
     spinning.delete(player.id);
@@ -281,14 +330,14 @@ function finish(player, wheel, won) {
   setPending(player, undefined);
   give(player, won);
   const T = TIERS[won.t];
-  player.sendMessage(`§8[§r${WHEELS[wheel].name}§r§8] §fYou won ${T.color}§l${T.name}§r §f${prettyName(won.id)}§7: ${enchText(won.e).join(", ")}`);
+  player.sendMessage(`§8[§r${WHEELS[wheel].name}§r§8] §fYou won ${T.color}§l${T.name}§r §f${title(won)}${won.e && Object.keys(won.e).length ? `§7: ${enchText(won.e).join(", ")}` : ""}`);
   if (won.t >= 3) {
-    world.sendMessage(`§6§l🎰 ${player.name}§r§e won a ${T.color}§l${T.name.toUpperCase()}§r§e ${prettyName(won.id)} on the ${WHEELS[wheel].short}!`);
+    world.sendMessage(`§6§l🎰 ${player.name}§r§e won a ${T.color}§l${T.name.toUpperCase()}§r§e ${title(won)} on the ${WHEELS[wheel].short}!`);
     try {
       player.playSound("ui.toast.challenge_complete");
     } catch {}
   }
-  log("BUY", player.name, `roulette ${wheel}: ${T.name} ${prettyName(won.id)} (${enchText(won.e).join(", ")})`);
+  log("BUY", player.name, `roulette ${wheel}: ${T.name} ${title(won)} (${enchText(won.e).join(", ")})`);
   system.runTimeout(() => player.isValid && openWheel(player, wheel), 30);
 }
 
@@ -302,7 +351,7 @@ export function openWheel(player, wheel) {
   // top: the best prizes of each rarity, as a preview
   const best = [];
   for (let t = TIERS.length - 1; t >= 0 && best.length < 9; t--) best.push(...list.filter((p) => p.t === t).slice(0, t >= 3 ? 3 : 2));
-  best.slice(0, 9).forEach((p, i) => f.set(ROW[i], { icon: icon(p.id), name: prizeName(p), lore: prizeLore(p), green: p.t >= 3 }));
+  best.slice(0, 9).forEach((p, i) => f.set(ROW[i], { icon: prizeIcon(p), name: prizeName(p), lore: prizeLore(p), green: p.t >= 3 }));
   // the chances
   TIERS.forEach((t, i) => {
     const n = list.filter((p) => p.t === i).length;
@@ -460,7 +509,7 @@ function openPrizes(admin, wheel, page) {
     const idx = page * PAGE + i;
     const inTier = list.filter((x) => x.t === p.t).length;
     f.set(i, {
-      icon: icon(p.id),
+      icon: prizeIcon(p),
       name: `§f#${idx + 1} ${prizeName(p)}`,
       lore: prizeLore(p, ["", `§7Chance: §f${(TIERS[p.t].chance / inTier).toFixed(2)}%`, "", "§eClick to change"]),
       green: p.t >= 3,
@@ -527,7 +576,7 @@ function editPrize(admin, wheel, idx, page) {
     fn(l);
     savePrizes(wheel, l);
   };
-  f.set(4, { icon: icon(p.id), name: prizeName(p), lore: prizeLore(p) });
+  f.set(4, { icon: prizeIcon(p), name: prizeName(p), lore: prizeLore(p) });
   TIERS.forEach((t, i) => {
     f.set(20 + i, {
       icon: t.glass,
@@ -552,7 +601,7 @@ function editPrize(admin, wheel, idx, page) {
       back(a);
     },
   });
-  f.set(31, {
+  if (!p.money && !p.spin) f.set(31, {
     icon: icon("minecraft:chest"),
     name: "§b§lGive Me a Copy",
     lore: ["§7To see it in your hand"],
