@@ -1,0 +1,81 @@
+{
+ "format_version": "1.21.60",
+ "minecraft:entity": {
+  "description": {
+   "identifier": "smp:roulette",
+   "is_spawnable": false,
+   "is_summonable": true,
+   "properties": {
+    "smp:kind": {
+     "type": "int",
+     "range": [
+      0,
+      1
+     ],
+     "default": 0,
+     "client_sync": true
+    },
+    "smp:spin": {
+     "type": "bool",
+     "default": false,
+     "client_sync": true
+    }
+   }
+  },
+  "components": {
+   "minecraft:type_family": {
+    "family": [
+     "inanimate",
+     "smp_roulette"
+    ]
+   },
+   "minecraft:collision_box": {
+    "width": 1.4,
+    "height": 3.0
+   },
+   "minecraft:physics": {
+    "has_gravity": false,
+    "has_collision": false
+   },
+   "minecraft:pushable": {
+    "is_pushable": false,
+    "is_pushable_by_piston": false
+   },
+   "minecraft:damage_sensor": {
+    "triggers": [
+     {
+      "cause": "all",
+      "deals_damage": "no"
+     }
+    ]
+   },
+   "minecraft:health": {
+    "value": 1,
+    "max": 1
+   },
+   "minecraft:knockback_resistance": {
+    "value": 1
+   },
+   "minecraft:fire_immune": true,
+   "minecraft:persistent": {},
+   "minecraft:nameable": {
+    "always_show": true,
+    "allow_name_tag_renaming": false
+   },
+   "minecraft:breathable": {
+    "breathes_air": true,
+    "breathes_water": true,
+    "breathes_lava": true,
+    "breathes_solids": true
+   },
+   "minecraft:interact": {
+    "interactions": [
+     {
+      "interact_text": "Spin!",
+      "swing": true
+     }
+    ]
+   }
+  }
+ }
+}

@@ -479,3 +479,4 @@ export function openEnchantAdmin(admin, goBack, groupId = "armor") {
   f.set(53, { icon: ICON.close, name: "§cClose", close: true });
   f.border().show(admin);
 }
+export { applyAll };

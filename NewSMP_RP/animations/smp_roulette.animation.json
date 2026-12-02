@@ -1,0 +1,24 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.smp_roulette.turn": {
+   "loop": true,
+   "bones": {
+    "wheel": {
+     "rotation": [
+      0,
+      0,
+      "v.angle"
+     ]
+    },
+    "pointer": {
+     "position": [
+      0,
+      "q.property('smp:spin') ? math.sin(q.life_time * 2000) * 0.4 : 0",
+      0
+     ]
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,35 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "smp:roulette",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "tools": "textures/smp/roulette/tools",
+    "armor": "textures/smp/roulette/armor"
+   },
+   "geometry": {
+    "default": "geometry.smp_roulette"
+   },
+   "animations": {
+    "turn": "animation.smp_roulette.turn"
+   },
+   "scripts": {
+    "initialize": [
+     "v.angle = 0;"
+    ],
+    "pre_animation": [
+     "v.angle = v.angle + q.delta_time * (q.property('smp:spin') ? 1080 : 25);"
+    ],
+    "animate": [
+     "turn"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.smp_roulette"
+   ]
+  }
+ }
+}

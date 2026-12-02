@@ -1,0 +1,566 @@
+import { system, world, ItemStack } from "@minecraft/server";
+import { ModalFormData } from "@minecraft/server-ui";
+import { ChestForm, showForced } from "./chestui.js";
+import { getIcon, UNKNOWN_ICON } from "./icons.js";
+import { ICON, fail, ok, headIcon, prettyName } from "./utils.js";
+import { getSettings, saveSettings } from "./settings.js";
+import { enchList, applyAll, roman } from "./enchants.js";
+import { isStaff } from "./ranks.js";
+import { notify } from "./notify.js";
+import { log } from "./logs.js";
+
+// ======================================================================
+//  ROULETTES — two lucky wheels at spawn (entity smp:roulette):
+//    TOOLS  diamond & iron swords, pickaxes, axes, shovels, hoes
+//    ARMOR  diamond & iron helmets, chestplates, leggings, boots
+//  ~100 prizes each with different enchantments, in 5 rarities:
+//    Common 55% · Rare 28% · Epic 12% · Legendary 4% · Mythic 1%
+//  (first the rarity is drawn, then one prize of that rarity: adding prizes
+//   never changes how rare a rarity is)
+//  Every player has 3 spins per wheel (admin changes the number, gives extra
+//  spins, resets everyone, switches a wheel off). Click / hit the wheel.
+//  Admin: /opr → Roulettes: place a wheel where you stand, remove it, prizes
+//  (add the item in your hand, change rarity, move up / down, delete,
+//  make the default prizes again).
+// ======================================================================
+export const WHEELS = {
+  tools: { name: "§d§l✦ TOOLS ROULETTE ✦", short: "Tools Roulette", kind: 0, icon: "minecraft:diamond_pickaxe" },
+  armor: { name: "§b§l✦ ARMOR ROULETTE ✦", short: "Armor Roulette", kind: 1, icon: "minecraft:diamond_chestplate" },
+};
+export const TIERS = [
+  { name: "Common", color: "§7", note: "w", chance: 55, glass: "textures/smp/pane_gray" },
+  { name: "Rare", color: "§b", note: "b", chance: 28, glass: "textures/smp/pane_cyan" },
+  { name: "Epic", color: "§d", note: "p", chance: 12, glass: "textures/smp/pane_purple" },
+  { name: "Legendary", color: "§6", note: "y", chance: 4, glass: "textures/smp/pane_orange" },
+  { name: "Mythic", color: "§c", note: "r", chance: 1, glass: "textures/smp/pane_red" },
+];
+export const rouletteDefaults = { rlSpins: 3, rlToolsOn: true, rlArmorOn: true, rlSeason: 1 };
+const cfg = () => ({ ...rouletteDefaults, ...getSettings() });
+const icon = (id) => getIcon(id) ?? UNKNOWN_ICON;
+const isOn = (w) => (w === "tools" ? cfg().rlToolsOn : cfg().rlArmorOn);
+
+// ---------------------------------------------------------------- default prizes
+// a small seeded random, so the default list is always the same
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+const TOOL_POOL = {
+  sword: { main: [["sharpness", 5], ["unbreaking", 3]], extra: [["fire_aspect", 2], ["looting", 3], ["knockback", 2], ["mending", 1]] },
+  pickaxe: { main: [["efficiency", 5], ["unbreaking", 3]], extra: [["fortune", 3], ["mending", 1]], alt: ["silk_touch", 1] },
+  axe: { main: [["efficiency", 5], ["unbreaking", 3]], extra: [["sharpness", 5], ["fortune", 3], ["mending", 1]], alt: ["silk_touch", 1] },
+  shovel: { main: [["efficiency", 5], ["unbreaking", 3]], extra: [["fortune", 3], ["mending", 1]], alt: ["silk_touch", 1] },
+  hoe: { main: [["efficiency", 5], ["unbreaking", 3]], extra: [["fortune", 3], ["mending", 1]], alt: ["silk_touch", 1] },
+};
+const ARMOR_POOL = {
+  helmet: { main: [["protection", 4], ["unbreaking", 3]], extra: [["respiration", 3], ["aqua_affinity", 1], ["thorns", 3], ["mending", 1]] },
+  chestplate: { main: [["protection", 4], ["unbreaking", 3]], extra: [["thorns", 3], ["mending", 1]] },
+  leggings: { main: [["protection", 4], ["unbreaking", 3]], extra: [["swift_sneak", 3], ["thorns", 3], ["mending", 1]] },
+  boots: { main: [["protection", 4], ["unbreaking", 3]], extra: [["feather_falling", 4], ["depth_strider", 3], ["soul_speed", 3], ["mending", 1]] },
+};
+const PROT_ALT = ["fire_protection", "blast_protection", "projectile_protection"];
+// how many of each rarity, and how strong
+const SHAPE = [
+  { n: 40, mats: ["iron"], picks: 1, lv: [0.25, 0.5] },
+  { n: 30, mats: ["iron", "diamond"], picks: 2, lv: [0.4, 0.75] },
+  { n: 18, mats: ["diamond", "iron"], picks: 3, lv: [0.6, 0.9] },
+  { n: 9, mats: ["diamond"], picks: 4, lv: [0.85, 1] },
+  { n: 3, mats: ["diamond"], picks: 99, lv: [1, 1] },
+];
+export function defaultPrizes(wheel) {
+  const r = rng(wheel === "tools" ? 1234 : 5678);
+  const pool = wheel === "tools" ? TOOL_POOL : ARMOR_POOL;
+  const kinds = Object.keys(pool);
+  const out = [];
+  const seen = new Set();
+  SHAPE.forEach((sh, tier) => {
+    let made = 0, tries = 0;
+    while (made < sh.n && tries++ < sh.n * 30) {
+      let kind = kinds[Math.floor(r() * kinds.length)];
+      if (kind === "hoe" && tier >= 3) kind = "pickaxe"; // no legendary hoes
+      const mat = sh.mats[Math.floor(r() * sh.mats.length)];
+      const p = pool[kind];
+      const e = {};
+      const lv = (max) => Math.max(1, Math.min(max, Math.round(max * (sh.lv[0] + r() * (sh.lv[1] - sh.lv[0])))));
+      // strong prizes: the main enchantments first, then extras.
+      // common / rare: any mix (more different prizes)
+      const list = tier >= 2 ? [...p.main, ...p.extra.slice().sort(() => r() - 0.5)] : [...p.main, ...p.extra].sort(() => r() - 0.5);
+      const picks = tier === 0 ? 1 + (r() < 0.45 ? 1 : 0) : sh.picks;
+      for (const [id, max] of list.filter(([id]) => tier > 0 || id !== "mending").slice(0, picks)) e[id] = lv(max);
+      // armor: sometimes another protection
+      if (wheel === "armor" && e.protection && r() < 0.3 && tier < 4) {
+        const alt = PROT_ALT[Math.floor(r() * PROT_ALT.length)];
+        e[alt] = e.protection;
+        delete e.protection;
+      }
+      // tools: silk touch instead of fortune sometimes
+      if (p.alt && e.fortune && r() < 0.35) {
+        delete e.fortune;
+        e[p.alt[0]] = 1;
+      }
+      if (kind === "boots" && e.depth_strider && e.soul_speed && tier < 4) delete e.soul_speed;
+      const id = `minecraft:${mat}_${kind}`;
+      const key = id + JSON.stringify(Object.entries(e).sort());
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ id, t: tier, e });
+      made++;
+    }
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------- prize lists (saved in the world)
+export function prizes(wheel) {
+  try {
+    const raw = world.getDynamicProperty(`smp:roul:${wheel}`);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  const d = defaultPrizes(wheel);
+  savePrizes(wheel, d);
+  return d;
+}
+function savePrizes(wheel, list) {
+  world.setDynamicProperty(`smp:roul:${wheel}`, JSON.stringify(list));
+}
+
+/** "Sharpness V, Unbreaking III" */
+function enchText(e) {
+  return Object.entries(e).map(([id, lv]) => `${enchList().get(id)?.name ?? prettyName(id)}${(enchList().get(id)?.max ?? 2) > 1 ? " " + roman(lv) : ""}`);
+}
+function prizeName(p) {
+  return `${TIERS[p.t].color}${prettyName(p.id)}`;
+}
+function prizeLore(p, extra = []) {
+  return [`${TIERS[p.t].color}§l${TIERS[p.t].name.toUpperCase()}`, ...enchText(p.e).map((l) => "§7" + l), ...extra];
+}
+function makeItem(p) {
+  const st = new ItemStack(p.id, 1);
+  applyAll(st, p.e);
+  return st;
+}
+/** short text for the spinning line: "Diamond Sword - Sharp V" */
+function tickerText(p) {
+  const first = Object.entries(p.e)[0];
+  const e = first ? ` - ${(enchList().get(first[0])?.name ?? first[0]).slice(0, 12)} ${roman(first[1])}` : "";
+  return (prettyName(p.id) + e).slice(0, 40);
+}
+
+// ---------------------------------------------------------------- spins
+function spinData(player) {
+  let d = {};
+  try {
+    d = JSON.parse(player.getDynamicProperty("smp:spins") ?? "{}");
+  } catch {}
+  const season = cfg().rlSeason;
+  if (d.s !== season) d = { s: season, tools: { used: 0, extra: d.tools?.extra ?? 0 }, armor: { used: 0, extra: d.armor?.extra ?? 0 } };
+  d.tools ??= { used: 0, extra: 0 };
+  d.armor ??= { used: 0, extra: 0 };
+  return d;
+}
+function saveSpins(player, d) {
+  player.setDynamicProperty("smp:spins", JSON.stringify(d));
+}
+export function spinsLeft(player, wheel) {
+  const d = spinData(player)[wheel];
+  return Math.max(0, cfg().rlSpins + (d.extra ?? 0) - (d.used ?? 0));
+}
+
+// what was won but not given yet (the player left during the spin)
+function givePending(player) {
+  let list = [];
+  try {
+    list = JSON.parse(player.getDynamicProperty("smp:roul_pending") ?? "[]");
+  } catch {}
+  if (!list.length) return;
+  player.setDynamicProperty("smp:roul_pending", undefined);
+  for (const p of list) give(player, p);
+}
+function setPending(player, won) {
+  let list = [];
+  try {
+    list = JSON.parse(player.getDynamicProperty("smp:roul_pending") ?? "[]");
+  } catch {}
+  if (won) list.push(won);
+  else list.pop();
+  player.setDynamicProperty("smp:roul_pending", list.length ? JSON.stringify(list) : undefined);
+}
+function give(player, p) {
+  const st = makeItem(p);
+  const c = player.getComponent("minecraft:inventory")?.container;
+  const left = c?.addItem(st);
+  if (left) player.dimension.spawnItem(left, player.location);
+}
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (initialSpawn) system.runTimeout(() => player.isValid && givePending(player), 40);
+});
+
+function pick(list) {
+  const r = Math.random() * 100;
+  let acc = 0, tier = 0;
+  for (let i = 0; i < TIERS.length; i++) {
+    acc += TIERS[i].chance;
+    if (r < acc) {
+      tier = i;
+      break;
+    }
+  }
+  // a rarity with no prizes: the nearest one that has some
+  for (let d = 0; d < TIERS.length; d++) {
+    for (const t of [tier - d, tier + d]) {
+      const inTier = list.filter((p) => p.t === t);
+      if (inTier.length) return inTier[Math.floor(Math.random() * inTier.length)];
+    }
+  }
+  return list[0];
+}
+
+const spinning = new Set();
+function stationOf(player, wheel) {
+  try {
+    return player.dimension.getEntities({ type: "smp:roulette", location: player.location, maxDistance: 8 })
+      .find((e) => e.getProperty("smp:kind") === WHEELS[wheel].kind);
+  } catch {
+    return undefined;
+  }
+}
+
+function spin(player, wheel) {
+  if (!isOn(wheel)) return fail(player, "This roulette is closed right now.");
+  if (spinning.has(player.id)) return fail(player, "Your wheel is still spinning!");
+  if (spinsLeft(player, wheel) < 1) {
+    notify(player, "§cNo spins left");
+    return fail(player, "You have no spins left on this roulette.");
+  }
+  const list = prizes(wheel);
+  if (!list.length) return fail(player, "This roulette has no prizes yet.");
+  // the result is decided now and the spin is used now (leaving can't cheat)
+  const won = pick(list);
+  const d = spinData(player);
+  d[wheel].used++;
+  saveSpins(player, d);
+  setPending(player, won); // given at the end — or on the next join if they leave
+  spinning.add(player.id);
+  const st = stationOf(player, wheel);
+  try {
+    st?.setProperty("smp:spin", true);
+  } catch {}
+  // the ticker: names roll by, slower and slower, with clicks
+  const steps = 26;
+  let i = 0, wait = 0, next = 1;
+  const id = system.runInterval(() => {
+    if (++wait < next) return;
+    wait = 0;
+    if (!player.isValid) {
+      system.clearRun(id);
+      spinning.delete(player.id);
+      try {
+        st?.setProperty("smp:spin", false);
+      } catch {}
+      return; // the prize waits for the next join (below)
+    }
+    i++;
+    const last = i >= steps;
+    const show = last ? won : list[Math.floor(Math.random() * list.length)];
+    notify(player, (last ? "> " : "") + tickerText(show) + (last ? " <" : ""), TIERS[show.t].note);
+    try {
+      player.playSound(last ? "random.levelup" : "note.hat", { pitch: last ? 1 : 0.8 + (i / steps) * 0.8, volume: 0.8 });
+    } catch {}
+    next = 1 + Math.floor((i / steps) ** 2 * 9); // 1 tick ... 10 ticks between names
+    if (!last) return;
+    system.clearRun(id);
+    spinning.delete(player.id);
+    try {
+      st?.setProperty("smp:spin", false);
+    } catch {}
+    finish(player, wheel, won);
+  }, 1);
+}
+
+function finish(player, wheel, won) {
+  setPending(player, undefined);
+  give(player, won);
+  const T = TIERS[won.t];
+  player.sendMessage(`§8[§r${WHEELS[wheel].name}§r§8] §fYou won ${T.color}§l${T.name}§r §f${prettyName(won.id)}§7: ${enchText(won.e).join(", ")}`);
+  if (won.t >= 3) {
+    world.sendMessage(`§6§l🎰 ${player.name}§r§e won a ${T.color}§l${T.name.toUpperCase()}§r§e ${prettyName(won.id)} on the ${WHEELS[wheel].short}!`);
+    try {
+      player.playSound("ui.toast.challenge_complete");
+    } catch {}
+  }
+  log("BUY", player.name, `roulette ${wheel}: ${T.name} ${prettyName(won.id)} (${enchText(won.e).join(", ")})`);
+  system.runTimeout(() => player.isValid && openWheel(player, wheel), 30);
+}
+
+// ---------------------------------------------------------------- the player page
+const ROW = [9, 10, 11, 12, 13, 14, 15, 16, 17];
+export function openWheel(player, wheel) {
+  const w = WHEELS[wheel];
+  const left = spinsLeft(player, wheel);
+  const list = prizes(wheel);
+  const f = new ChestForm(`§8§l${w.short}`);
+  // top: the best prizes of each rarity, as a preview
+  const best = [];
+  for (let t = TIERS.length - 1; t >= 0 && best.length < 9; t--) best.push(...list.filter((p) => p.t === t).slice(0, t >= 3 ? 3 : 2));
+  best.slice(0, 9).forEach((p, i) => f.set(ROW[i], { icon: icon(p.id), name: prizeName(p), lore: prizeLore(p), green: p.t >= 3 }));
+  // the chances
+  TIERS.forEach((t, i) => {
+    const n = list.filter((p) => p.t === i).length;
+    f.set(29 + i, { icon: t.glass, name: `${t.color}§l${t.name}`, lore: [`§7Chance: §f${t.chance}%`, `§7Prizes: §f${n}`] });
+  });
+  f.set(4, {
+    icon: icon(w.icon),
+    name: w.name,
+    lore: ["§7Spin the wheel and win an", "§7enchanted " + (wheel === "tools" ? "tool or sword" : "piece of armor") + "!", "", `§7${list.length} prizes in 5 rarities`],
+  });
+  f.set(49, left > 0 && isOn(wheel)
+    ? { icon: "textures/smp/pane_lime", name: `§a§l🎰 SPIN! §r§7(${left} left)`, lore: ["§7Good luck!", "", "§eClick to spin"], green: true, amount: left, onClick: (p) => spin(p, wheel), close: false }
+    : { icon: "textures/smp/pane_red", name: isOn(wheel) ? "§c§lNo spins left" : "§c§lClosed", lore: isOn(wheel) ? ["§7Ask an admin for more spins"] : ["§7The roulette is closed now"] });
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.fillGlass().show(player);
+}
+
+// click (or hit) a wheel
+function fromEntity(player, e) {
+  if (e?.typeId !== "smp:roulette") return;
+  const kind = e.getProperty("smp:kind") === 1 ? "armor" : "tools";
+  system.run(() => player.isValid && openWheel(player, kind));
+}
+world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => fromEntity(player, target));
+world.afterEvents.entityHitEntity.subscribe(({ damagingEntity, hitEntity }) => {
+  if (damagingEntity?.typeId === "minecraft:player") fromEntity(damagingEntity, hitEntity);
+});
+
+// ---------------------------------------------------------------- admin
+export function openRouletteAdmin(admin, goBack) {
+  if (!isStaff(admin)) return fail(admin, "Only admins can do this.");
+  const c = cfg();
+  const f = new ChestForm("§5§l🎰 Roulettes");
+  const reopen = (p) => openRouletteAdmin(p, goBack);
+  f.set(4, { icon: icon("minecraft:clock"), name: "§d§l🎰 Roulettes", lore: ["§7Two lucky wheels for spawn:", "§7tools and armor.", "", `§7Spins per player: §f${c.rlSpins} §7each wheel`] });
+  Object.entries(WHEELS).forEach(([key, w], i) => {
+    const base = i === 0 ? 19 : 23;
+    const on = key === "tools" ? c.rlToolsOn : c.rlArmorOn;
+    f.set(base - 9, { icon: icon(w.icon), name: w.name, lore: [`§7Prizes: §f${prizes(key).length}`, on ? "§aOpen" : "§cClosed"] });
+    f.set(base, {
+      icon: icon("minecraft:armor_stand"),
+      name: "§a§lPlace Here",
+      lore: ["§7Puts this wheel where", "§7you stand, facing you", "", "§eClick to place"],
+      onClick: (p) => {
+        try {
+          const l = p.location;
+          const e = p.dimension.spawnEntity("smp:roulette", { x: Math.floor(l.x) + 0.5, y: Math.floor(l.y), z: Math.floor(l.z) + 0.5 });
+          e.setProperty("smp:kind", w.kind);
+          e.nameTag = `${w.name}\n§7Click to spin!`;
+          const yaw = Math.round(p.getRotation().y / 90) * 90 + 180;
+          e.setRotation({ x: 0, y: yaw });
+          ok(p, `${w.short} placed. Step back to see it.`);
+          log("ADMIN", p.name, `placed the ${w.short}`);
+        } catch {
+          fail(p, "Could not place it here.");
+        }
+        reopen(p);
+      },
+    });
+    f.set(base + 1, {
+      icon: icon("minecraft:barrier"),
+      name: "§c§lRemove Nearest",
+      lore: ["§7Removes this wheel if", "§7one is within 6 blocks", "", "§eClick to remove"],
+      onClick: (p) => {
+        const e = p.dimension.getEntities({ type: "smp:roulette", location: p.location, maxDistance: 6 }).find((x) => x.getProperty("smp:kind") === w.kind);
+        if (e) {
+          e.remove();
+          ok(p, `${w.short} removed.`);
+        } else fail(p, "No such wheel near you.");
+        reopen(p);
+      },
+    });
+    f.set(base + 9, {
+      icon: on ? "textures/smp/pane_lime" : "textures/smp/pane_red",
+      name: on ? "§a§lOpen" : "§c§lClosed",
+      lore: ["§7Players can / can't spin", "", "§eClick to switch"],
+      onClick: (p) => {
+        saveSettings({ ...getSettings(), [key === "tools" ? "rlToolsOn" : "rlArmorOn"]: !on });
+        reopen(p);
+      },
+    });
+    f.set(base + 10, { icon: icon("minecraft:chest"), name: "§e§lPrizes", lore: ["§7See, add, change, move", "§7or delete prizes", "", "§eClick to edit"], onClick: (p) => openPrizes(p, key, 0) });
+  });
+  f.set(40, {
+    icon: icon("minecraft:paper"),
+    name: `§e§lSpins per Player: §f${c.rlSpins}`,
+    lore: ["§7Free spins every player has", "§7on each wheel (0 = none)", "", "§eClick to change"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("Spins per player").slider("Spins on each wheel", 0, 20, { valueStep: 1, defaultValue: Math.min(20, c.rlSpins) }));
+      if (res && !res.canceled) {
+        saveSettings({ ...getSettings(), rlSpins: Number(res.formValues[0]) });
+        log("ADMIN", p.name, `roulette spins per player: ${res.formValues[0]}`);
+      }
+      reopen(p);
+    },
+  });
+  f.set(39, { icon: icon("minecraft:emerald"), name: "§a§lGive Spins", lore: ["§7Extra spins for a player", "", "§eClick to choose"], onClick: (p) => pickPlayer(p, (a, t) => giveSpins(a, t)) });
+  f.set(41, {
+    icon: icon("minecraft:tnt"),
+    name: "§c§lReset Everyone",
+    lore: ["§7Everybody gets their free", "§7spins again (a new round)", "", "§eClick to reset"],
+    onClick: (p) => {
+      saveSettings({ ...getSettings(), rlSeason: (c.rlSeason ?? 1) + 1 });
+      ok(p, "Everyone has their spins again.");
+      log("ADMIN", p.name, "reset all roulette spins");
+      reopen(p);
+    },
+  });
+  if (goBack) f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.fillGlass().show(admin);
+}
+
+function pickPlayer(admin, then) {
+  const f = new ChestForm("§8§lChoose a player");
+  world.getAllPlayers().slice(0, 36).forEach((t, i) => {
+    f.set(9 + i, {
+      icon: headIcon(t.name),
+      name: `§f§l${t.name}`,
+      lore: Object.keys(WHEELS).map((w) => `§7${WHEELS[w].short}: §f${spinsLeft(t, w)} left`),
+      onClick: (a) => then(a, t),
+    });
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (a) => openRouletteAdmin(a) });
+  f.show(admin);
+}
+async function giveSpins(admin, target) {
+  const res = await showForced(admin, new ModalFormData().title(`Spins for ${target.name}`)
+    .dropdown("Roulette", ["Tools", "Armor", "Both"], { defaultValueIndex: 2 })
+    .slider("How many (minus = take away)", -10, 50, { valueStep: 1, defaultValue: 1 }));
+  if (!res || res.canceled) return openRouletteAdmin(admin);
+  const which = [["tools"], ["armor"], ["tools", "armor"]][res.formValues[0]];
+  const n = Number(res.formValues[1]);
+  if (!target.isValid) return fail(admin, "That player left.");
+  const d = spinData(target);
+  for (const w of which) d[w].extra = (d[w].extra ?? 0) + n;
+  saveSpins(target, d);
+  ok(admin, `§e${target.name}§r: ${n >= 0 ? "+" : ""}${n} spins (${which.join(" & ")}).`);
+  log("ADMIN", admin.name, `gave ${n} roulette spins (${which.join(", ")}) to ${target.name}`);
+  if (n > 0) {
+    target.sendMessage(`§d§l🎰 You got ${n} extra roulette spin${n > 1 ? "s" : ""}!`);
+    notify(target, `+${n} roulette spins`, "p");
+  }
+  openRouletteAdmin(admin);
+}
+
+const PAGE = 36;
+function openPrizes(admin, wheel, page) {
+  if (!isStaff(admin)) return;
+  const list = prizes(wheel);
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  page = Math.min(Math.max(page, 0), pages - 1);
+  const f = new ChestForm(`§8§l${WHEELS[wheel].short} §r§8(${page + 1}/${pages})`);
+  list.slice(page * PAGE, page * PAGE + PAGE).forEach((p, i) => {
+    const idx = page * PAGE + i;
+    const inTier = list.filter((x) => x.t === p.t).length;
+    f.set(i, {
+      icon: icon(p.id),
+      name: `§f#${idx + 1} ${prizeName(p)}`,
+      lore: prizeLore(p, ["", `§7Chance: §f${(TIERS[p.t].chance / inTier).toFixed(2)}%`, "", "§eClick to change"]),
+      green: p.t >= 3,
+      onClick: (a) => editPrize(a, wheel, idx, page),
+    });
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (a) => openRouletteAdmin(a) });
+  if (page > 0) f.set(46, { icon: ICON.prev, name: "§ePrevious Page", onClick: (a) => openPrizes(a, wheel, page - 1) });
+  f.set(48, {
+    icon: icon("minecraft:anvil"),
+    name: "§a§lAdd Item In Hand",
+    lore: ["§7The tool / armor you hold,", "§7with its enchantments,", "§7becomes a prize", "", "§eClick to add"],
+    onClick: async (a) => {
+      const st = a.getComponent("minecraft:inventory")?.container?.getItem(a.selectedSlotIndex);
+      if (!st) return fail(a, "Hold the item you want to add."), openPrizes(a, wheel, page);
+      const e = {};
+      try {
+        for (const x of st.getComponent("minecraft:enchantable")?.getEnchantments() ?? []) e[x.type.id.replace("minecraft:", "")] = x.level;
+      } catch {}
+      const res = await showForced(a, new ModalFormData().title("New prize").dropdown("Rarity", TIERS.map((t) => t.name), { defaultValueIndex: 2 }));
+      if (!res || res.canceled) return openPrizes(a, wheel, page);
+      const l = prizes(wheel);
+      l.push({ id: st.typeId, t: res.formValues[0], e });
+      savePrizes(wheel, l);
+      ok(a, `Added ${prettyName(st.typeId)} as a ${TIERS[res.formValues[0]].name} prize.`);
+      log("ADMIN", a.name, `roulette ${wheel}: added ${st.typeId}`);
+      openPrizes(a, wheel, Math.floor((l.length - 1) / PAGE));
+    },
+  });
+  f.set(49, {
+    icon: icon("minecraft:book"),
+    name: "§e§lSort by Rarity",
+    lore: ["§7Mythic first, Common last", "", "§eClick to sort"],
+    onClick: (a) => {
+      const l = prizes(wheel).sort((x, y) => y.t - x.t);
+      savePrizes(wheel, l);
+      openPrizes(a, wheel, 0);
+    },
+  });
+  f.set(50, {
+    icon: icon("minecraft:experience_bottle"),
+    name: "§d§lDefault Prizes",
+    lore: ["§7Throws away the list and", "§7makes the ~100 default", "§7prizes again", "", "§cClick to reset"],
+    onClick: (a) => {
+      savePrizes(wheel, defaultPrizes(wheel));
+      ok(a, "Default prizes made again.");
+      log("ADMIN", a.name, `roulette ${wheel}: default prizes`);
+      openPrizes(a, wheel, 0);
+    },
+  });
+  if (page < pages - 1) f.set(52, { icon: ICON.next, name: "§eNext Page", onClick: (a) => openPrizes(a, wheel, page + 1) });
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.show(admin);
+}
+
+function editPrize(admin, wheel, idx, page) {
+  const list = prizes(wheel);
+  const p = list[idx];
+  if (!p) return openPrizes(admin, wheel, page);
+  const f = new ChestForm(`§8§lPrize #${idx + 1}`);
+  const back = (a) => openPrizes(a, wheel, page);
+  const change = (a, fn) => {
+    const l = prizes(wheel);
+    fn(l);
+    savePrizes(wheel, l);
+  };
+  f.set(4, { icon: icon(p.id), name: prizeName(p), lore: prizeLore(p) });
+  TIERS.forEach((t, i) => {
+    f.set(20 + i, {
+      icon: t.glass,
+      green: p.t === i,
+      name: `${t.color}§l${t.name}${p.t === i ? " §a✔" : ""}`,
+      lore: [p.t === i ? "§aThis prize's rarity" : "§eClick to make it this rarity"],
+      onClick: (a) => {
+        change(a, (l) => (l[idx].t = i));
+        editPrize(a, wheel, idx, page);
+      },
+    });
+  });
+  f.set(38, { icon: ICON.prev, name: "§e§lMove Up", lore: ["§7Earlier in the list"], onClick: (a) => { change(a, (l) => idx > 0 && ([l[idx - 1], l[idx]] = [l[idx], l[idx - 1]])); editPrize(a, wheel, Math.max(0, idx - 1), page); } });
+  f.set(42, { icon: ICON.next, name: "§e§lMove Down", lore: ["§7Later in the list"], onClick: (a) => { change(a, (l) => idx < l.length - 1 && ([l[idx + 1], l[idx]] = [l[idx], l[idx + 1]])); editPrize(a, wheel, Math.min(list.length - 1, idx + 1), page); } });
+  f.set(40, {
+    icon: icon("minecraft:lava_bucket"),
+    name: "§c§lDelete",
+    lore: ["§7Remove this prize", "", "§cClick to delete"],
+    onClick: (a) => {
+      change(a, (l) => l.splice(idx, 1));
+      ok(a, "Prize deleted.");
+      back(a);
+    },
+  });
+  f.set(31, {
+    icon: icon("minecraft:chest"),
+    name: "§b§lGive Me a Copy",
+    lore: ["§7To see it in your hand"],
+    onClick: (a) => {
+      give(a, p);
+      editPrize(a, wheel, idx, page);
+    },
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: back });
+  f.fillGlass().show(admin);
+}

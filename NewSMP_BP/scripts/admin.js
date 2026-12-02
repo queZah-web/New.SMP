@@ -1,3 +1,4 @@
+import { openRouletteAdmin } from "./roulette.js";
 import { openLagGuard, serverTps } from "./lagguard.js";
 import { openPunish } from "./punish.js";
 import { ItemStack, world, EquipmentSlot } from "@minecraft/server";
@@ -85,13 +86,13 @@ export function openAdmin(player) {
     onClick: (p) => openEdit(p),
   });
   const b = borderInfo();
-  f.set(31, {
+  f.set(30, {
     icon: "textures/smp/ranks/legend",
     name: "§6§l👑 Player Ranks",
     lore: ["§7Give or remove a rank:", ...RANKS.map((r) => `${r.glyph} ${r.text} §r§8(-${r.pct}%)`), "", "§eClick to choose a player"],
     onClick: (p) => pickOnline(p, "§8§lGive a rank to...", (a, t) => openGiveRank(a, t), openAdmin),
   });
-  f.set(29, {
+  f.set(28, {
     icon: icon("minecraft:barrier") ,
     name: "§c§lWorld Border",
     lore: [b.on ? `§aON§7: ${fmt(b.radius).replace("$", "")}§7 blocks each side` : "§cOFF", "", "§eClick to set up"],
@@ -115,11 +116,17 @@ export function openAdmin(player) {
     lore: ["§7Ban, mute, kick, warn,", "§7freeze, reset money / stats /", "§7inventory / ender chest...", "", "§eClick to open"],
     onClick: (p) => openPunish(p, openAdmin),
   });
-  f.set(33, {
+  f.set(32, {
     icon: icon("minecraft:redstone"),
     name: `§c§l⚙ Lag Guard §r§7(TPS ${serverTps()})`,
     lore: ["§7Server speed, the busiest", "§7chunks, stops lag machines,", "§7no piston sugar cane", "", "§eClick to open"],
     onClick: (p) => openLagGuard(p, openAdmin),
+  });
+  f.set(34, {
+    icon: icon("minecraft:clock"),
+    name: "§d§l🎰 Roulettes",
+    lore: ["§7Tools and armor lucky wheels:", "§7place them at spawn, prizes,", "§7spins per player, give spins", "", "§eClick to open"],
+    onClick: (p) => openRouletteAdmin(p, openAdmin),
   });
   f.set(49, close());
   f.border().show(player);

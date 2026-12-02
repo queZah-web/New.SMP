@@ -42,6 +42,7 @@ import { freeOn } from "./tools.js";
 import "./regen.js";
 import "./punish.js";
 import "./lagguard.js";
+import "./roulette.js";
 import { crownOff, toggleCrown } from "./crowns.js";
 
 /** an online player from a typed name (exact, else the only one that starts with / contains it) */
