@@ -2,7 +2,6 @@
   * NewSMP_BP/entities/player.json  = the normal player (tools/vanilla_player.json, game 1.26.30)
     + component groups / events "smp:hp_N" (N = 1..MAX hearts, max health 2N) and "smp:hp_clear"
   * the Heart item smp:heart (NewSMP_BP/items/heart.json) and its picture
-  * hardcore-style hearts on the health bar (textures/ui/heart*.png, 9x9)
 scripts/lifesteal.js uses all of it."""
 import json, os
 from PIL import Image
@@ -44,10 +43,7 @@ def draw(rows, half=False):
             if ch in PAL and (not half or x <= 4):
                 im.putpixel((x, y), PAL[ch])
     return im
-ui = os.path.join(RP, "textures", "ui")
-os.makedirs(ui, exist_ok=True)
-draw(HEART).save(os.path.join(ui, "heart.png"))
-draw(HEART, half=True).save(os.path.join(ui, "heart_half.png"))
+# (the health bar keeps the normal hearts: the hardcore look was taken out)
 
 # item: a big hardcore heart (16x16) with a soft glow
 ITEM = [

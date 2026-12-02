@@ -10,7 +10,7 @@ import { notify } from "./notify.js";
 import { log } from "./logs.js";
 
 // ======================================================================
-//  SPECIAL RULES (/opr → Edit → World Rules)
+//  SPECIAL RULES (/opr → One Mace / Netherite Lock, each its own button)
 //
 //  ONE MACE — only ONE mace in the whole world. It can only be bought in
 //  /shop (default $1,500,000) and only once; it carries a golden line

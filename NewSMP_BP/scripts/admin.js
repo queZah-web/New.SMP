@@ -136,6 +136,19 @@ export function openAdmin(player) {
     lore: ["§7Hearts: lose on death,", "§7heart shop, prices,", "§7players' hearts", "", "§eClick to open"],
     onClick: (p) => openLifestealAdmin(p, openAdmin),
   });
+  // item rules, each on its own (special.js)
+  f.set(11, {
+    icon: icon("minecraft:mace"),
+    name: `§6§l✦ One Mace: ${oneMaceOn() ? "§aON" : "§cOFF"}`,
+    lore: ["§7Only ONE mace in the world,", "§7bought once in /shop.", "§7Other maces and Heavy Cores", "§7disappear.", "", "§eClick to open"],
+    onClick: (p) => openMaceAdmin(p, openAdmin),
+  });
+  f.set(15, {
+    icon: icon("minecraft:netherite_chestplate"),
+    name: `§4§l⛔ Netherite Lock: ${nethLocked() ? "§c" + lockText() : "§7OFF"}`,
+    lore: ["§7No netherite armor for the", "§7first 3 or 7 days: no buying,", "§7no smithing, no wearing.", "", "§eClick to open"],
+    onClick: (p) => openNethAdmin(p, openAdmin),
+  });
   f.set(49, close());
   f.border().show(player);
 }
@@ -1179,18 +1192,6 @@ function editWorldRules(admin) {
       },
     });
   }
-  f.set(12, {
-    icon: icon("minecraft:mace"),
-    name: `§6§lOne Mace: ${oneMaceOn() ? "§aON" : "§cOFF"}`,
-    lore: ["Only ONE mace in the world,", "bought in /shop (once)", "", "§eClick to open"],
-    onClick: (p) => openMaceAdmin(p, editWorldRules),
-  });
-  f.set(14, {
-    icon: icon("minecraft:netherite_chestplate"),
-    name: `§4§lNetherite Lock: ${nethLocked() ? "§c" + lockText() : "§7off"}`,
-    lore: ["No netherite armor for the", "first 3 or 7 days", "", "§eClick to open"],
-    onClick: (p) => openNethAdmin(p, editWorldRules),
-  });
   toggle(22, "noCanePiston", icon("minecraft:sugar_cane"), "No Piston Sugar Cane", ["Sugar cane broken by a piston", "(itself, a pushed block, slime,", "honey, sticky piston) drops", "nothing: cane farms give nothing.", "§aBreaking by hand works normally."]);
   toggle(20, "mlOn", icon("minecraft:wheat"), "Animal Limit", ["When animals breed and there", "are too many around, the baby", "dies and drops its meat."]);
   f.set(21, {
