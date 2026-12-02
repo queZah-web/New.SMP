@@ -16,7 +16,8 @@ function styleOf(p) {
   try {
     const t = p.getTags().find((x) => x.startsWith(CHAT));
     if (t !== undefined) {
-      const raw = decodeURIComponent(t.slice(CHAT.length));
+      let raw = t.slice(CHAT.length);
+      if (!raw.startsWith("{")) raw = decodeURIComponent(raw); // older add-on
       try {
         const d = JSON.parse(raw);
         return { prefix: String(d.p ?? ""), name: String(d.n ?? "§f"), color: String(d.m ?? "") };

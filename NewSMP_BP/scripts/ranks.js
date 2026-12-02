@@ -127,12 +127,15 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
 // experiment) reads this tag and writes "OWNER name: message" in the chat
 const CHAT = "smpchat:";
 function chatTag(p, data) {
-  const want = CHAT + encodeURIComponent(JSON.stringify(data));
+  // plain JSON (short: the game refuses very long tags without saying so)
+  const want = CHAT + JSON.stringify(data);
   try {
     const tags = p.getTags().filter((t) => t.startsWith(CHAT));
     if (tags.length === 1 && tags[0] === want) return;
     for (const t of tags) p.removeTag(t);
     p.addTag(want);
+    // refused (too long)? the same without colour codes in the badges
+    if (!p.hasTag(want)) p.addTag(CHAT + JSON.stringify({ ...data, p: String(data.p).replace(/§./g, "") }));
   } catch {}
 }
 
