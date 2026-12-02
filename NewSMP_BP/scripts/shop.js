@@ -1,3 +1,5 @@
+import { crownKeys, crownCfg } from "./crowns.js";
+import { RANKS } from "./playerranks.js";
 import { openHeartShop, nextPrice } from "./lifesteal.js";
 import { oneMaceOn, openMaceTrade, nethLocked, isNethArmor, lockText } from "./special.js";
 import { moneyFx } from "./notify.js";
@@ -40,6 +42,21 @@ function sortedItems(items) {
     .map((x) => x.it);
 }
 
+// ore block -> [drop, most drops with Fortune III, fewest drops]
+const ORE_DROPS = {
+  "minecraft:diamond_ore": ["minecraft:diamond", 4, 1], "minecraft:deepslate_diamond_ore": ["minecraft:diamond", 4, 1],
+  "minecraft:emerald_ore": ["minecraft:emerald", 4, 1], "minecraft:deepslate_emerald_ore": ["minecraft:emerald", 4, 1],
+  "minecraft:coal_ore": ["minecraft:coal", 4, 1], "minecraft:deepslate_coal_ore": ["minecraft:coal", 4, 1],
+  "minecraft:iron_ore": ["minecraft:raw_iron", 4, 1], "minecraft:deepslate_iron_ore": ["minecraft:raw_iron", 4, 1],
+  "minecraft:gold_ore": ["minecraft:raw_gold", 4, 1], "minecraft:deepslate_gold_ore": ["minecraft:raw_gold", 4, 1],
+  "minecraft:copper_ore": ["minecraft:raw_copper", 20, 2], "minecraft:deepslate_copper_ore": ["minecraft:raw_copper", 20, 2],
+  "minecraft:lapis_ore": ["minecraft:lapis_lazuli", 36, 4], "minecraft:deepslate_lapis_ore": ["minecraft:lapis_lazuli", 36, 4],
+  "minecraft:redstone_ore": ["minecraft:redstone", 8, 4], "minecraft:deepslate_redstone_ore": ["minecraft:redstone", 8, 4],
+  "minecraft:nether_gold_ore": ["minecraft:gold_nugget", 24, 2], "minecraft:quartz_ore": ["minecraft:quartz", 4, 1],
+  "minecraft:gilded_blackstone": ["minecraft:gold_nugget", 5, 2], "minecraft:amethyst_cluster": ["minecraft:amethyst_shard", 16, 4],
+  "minecraft:glowstone": ["minecraft:glowstone_dust", 4, 2],
+};
+
 export function invalidateShop() {
   cache = undefined;
 }
@@ -73,6 +90,15 @@ function data() {
     });
     return { ...c, icon: getIcon(c.icon) ?? UNKNOWN_ICON, all };
   });
+  // ore blocks (silk touch): with Fortune III one block gives up to `max` of its drop, so
+  // it costs at least that many drops (+10%) and sells like the fewest drops — buying ore
+  // to mine it with fortune never makes money (admin price edits still win)
+  for (const [ore, [drop, max, min]] of Object.entries(ORE_DROPS)) {
+    const it = byId.get(ore), d = byId.get(drop);
+    if (!it || !d || edits.prices[ore]) continue;
+    it.buy = Math.max(it.buy, Math.ceil(d.buy * max * 1.1));
+    it.sell = Math.min(it.sell, d.sell * min);
+  }
 
   // the shop's own categories (shoplayout.js): items move from the price-list groups
   const pool = new Map();
@@ -146,16 +172,36 @@ export function buyPriceFor(player, item) {
   return d > 0 ? Math.max(1, Math.ceil(item.buy * (1 - d / 100))) : item.buy;
 }
 /** sell price per item for this player, after crown bonus — always below what they would pay */
+/** the biggest discount anybody can have (best rank + best crown) — in % */
+export function maxDiscount() {
+  let crown = 0;
+  try {
+    for (const k of crownKeys()) {
+      const c = crownCfg(k);
+      if (c?.on) crown = Math.max(crown, Math.max(0, Math.min(30, c.buy ?? 0)));
+    }
+  } catch {}
+  const rank = Math.max(0, ...RANKS.map((r) => r.pct));
+  return Math.min(90, 100 - ((100 - crown) * (100 - rank)) / 100);
+}
+let maxDiscCache = { at: 0, v: 0 };
+const maxDisc = () => {
+  if (Date.now() - maxDiscCache.at > 10000) maxDiscCache = { at: Date.now(), v: maxDiscount() };
+  return maxDiscCache.v;
+};
+/** the cheapest any player can buy this item for, minus 1: nobody ever sells for more
+ *  (else a friend with a big discount buys, another one with a big sell bonus sells) */
+export const sellCeiling = (item) => Math.max(0, Math.ceil(item.buy * (1 - maxDisc() / 100)) - 1);
 export function sellPriceFor(player, item) {
   if (!(item?.sell > 0)) return 0;
   if (item.isHeart) return item.sell; // hearts: always the same price
   const { sell: b, buy: d } = perksOf(player);
-  if (!b && !d) return item.sell;
+  if (!b && !d) return Math.min(item.sell, sellCeiling(item));
   // never past the item's recipe margin (with the discount applied to the ingredients too),
   // so even with crown perks no recipe / villager trade can make money
   const m = Math.min(1 + b / 100, (item.margin ?? 10) * (1 - d / 100));
   const s = Math.floor(item.sell * m);
-  return Math.max(0, Math.min(s, buyPriceFor(player, item) - 1));
+  return Math.max(0, Math.min(s, buyPriceFor(player, item) - 1, sellCeiling(item)));
 }
 function perkLore(player) {
   const out = [];

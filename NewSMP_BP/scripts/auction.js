@@ -1,3 +1,4 @@
+import { defaultPrizes } from "./roulette.js";
 import { nethLocked, isNethArmor, lockText } from "./special.js";
 import { EnchantmentTypes, ItemStack, system, world } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
@@ -6,10 +7,10 @@ import { addMoney, getMoney, takeMoney, balanceItem } from "./economy.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { ICON, fail, fmt, ok, prettyName, getContainer, isInfoLine } from "./utils.js";
 import { log } from "./logs.js";
-import { shopItem, shopCategories } from "./shop.js";
+import { shopItem, shopCategories, catalogItem, maxDiscount } from "./shop.js";
 import { getSettings, saveSettings } from "./settings.js";
 import { giveXp } from "./generators.js";
-import { enchPrice } from "./enchants.js";
+import { enchPrice, enchList } from "./enchants.js";
 
 // ======================================================================
 //  AUCTION HOUSE  /ah
@@ -30,7 +31,7 @@ const cfg = () => {
 };
 const BOT_SELL_MIN = 0.72, BOT_SELL_MAX = 1.05; // bot asking price / shop buy price
 const BOT_BUY_MAX = 0.65, BOT_BUY_FAST = 0.45; // bots pay at most this / shop buy price
-const XP_PRICE = 2; // the market values 1 XP at about $2 (players can't sell under ahXpMin, default $1.5)
+const XP_PRICE = 8; // the market values 1 XP at about $8 (5,000 XP ≈ $40,000); players can't sell under ahXpMin (default $6)
 
 // ---------------------------------------------------------------- storage (split across properties: 32k limit each)
 function loadBig(key, def) {
@@ -80,6 +81,10 @@ function contentsOf(item) {
   return false;
 }
 function canList(item) {
+  if (item && !item.typeId.startsWith("smp:")) {
+    const c = catalogItem(item.typeId);
+    if (c && c.disabled) return "This item is closed in the shop, so also on the auction house.";
+  }
   if (!item) return "Hold an item first.";
   if (BLOCKED.test(item.typeId)) return "This item can't be sold on the auction house.";
   if (contentsOf(item)) return "Empty the shulker box first.";
@@ -180,6 +185,9 @@ system.runTimeout(() => {
   try {
     const st = getSettings();
     if (!st.ahV2) saveSettings({ ...st, ahBotListings: Math.max(st.ahBotListings ?? 0, 160), ahV2: true });
+    // v1.91: a bigger market and XP worth more
+    const s2 = getSettings();
+    if (!s2.ahV3) saveSettings({ ...s2, ahBotListings: Math.max(s2.ahBotListings ?? 0, 240), ahXpMin: Math.max(Number(s2.ahXpMin ?? 6), 6), ahV3: true });
   } catch {}
 }, 60);
 const FIRST = ["Steve", "Alex", "Ahmed", "Abood", "Hamoody", "Yousef", "Omar", "Ali", "Zaid", "Mohmd", "Saif", "Khalid",
@@ -228,6 +236,20 @@ const BOOKS = [["mending", 1], ["unbreaking", 3], ["sharpness", 5], ["protection
   ["looting", 3], ["feather_falling", 4], ["power", 5], ["infinity", 1], ["sharpness", 4], ["protection", 3], ["respiration", 3], ["depth_strider", 3], ["fire_aspect", 2]];
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+// all the enchanted tools / weapons / armor of the roulettes (+ netherite copies of the best)
+let GEAR_POOL;
+function gearPool() {
+  if (GEAR_POOL) return GEAR_POOL;
+  GEAR_POOL = [];
+  for (const w of ["tools", "armor"]) {
+    for (const p of defaultPrizes(w)) {
+      if (!p.id || p.money || p.spin) continue;
+      GEAR_POOL.push({ id: p.id, e: p.e });
+      if (p.t >= 3 && p.id.includes("diamond_")) GEAR_POOL.push({ id: p.id.replace("diamond_", "netherite_"), e: p.e });
+    }
+  }
+  return GEAR_POOL;
+}
 /** the market never sells: elytra, the mace (one in the world), netherite armor while it is locked */
 const botMaySell = (id) => id !== "minecraft:elytra" && id !== "minecraft:mace" && id !== "minecraft:heavy_core" && !(nethLocked() && isNethArmor(id));
 function weightedCategory(cats) {
@@ -262,24 +284,29 @@ function randomBotListing() {
   const cats = shopCategories().filter((c) => !c.hidden && !["spawners", "farms", "enchants", "eggs"].includes(c.id) && c.items.length);
   if (!cats.length) return null;
   const r = Math.random();
-  if (r < 0.04) {
-    const xp = pick([100, 250, 500, 750, 1000, 1500, 2500, 5000]);
-    return { kind: "xp", xp, price: human(Math.round(xp * XP_PRICE * (0.85 + Math.random() * 0.5))) };
+  if (r < 0.05) {
+    const xp = pick([100, 250, 500, 1000, 1500, 2500, 5000, 10000]);
+    return { kind: "xp", xp, price: human(Math.round(xp * XP_PRICE * (0.9 + Math.random() * 0.45))) };
   }
-  // enchanted books and enchanted gear
-  if (r < 0.14) {
+  // enchanted books (every enchantment, every level) and enchanted gear (~250 kinds)
+  if (r < 0.24) {
     let id, ench, value = 0;
-    if (Math.random() < 0.5) {
-      const [e, lv] = pick(BOOKS);
+    const roll = Math.random();
+    if (roll < 0.35) {
+      const list = [...enchList().values()].filter((x) => x.id !== "binding" && x.id !== "vanishing");
+      const x = list.length ? pick(list) : null;
+      if (!x) return null;
+      const lv = Math.min(x.max, 1 + Math.floor(Math.random() ** 0.6 * x.max)); // high levels more often
       id = "minecraft:enchanted_book";
-      ench = [[e, lv]];
-      value = enchPrice(e, lv);
+      ench = [[x.id, lv]];
+      value = enchPrice(x.id, lv);
     } else {
-      const [g, en] = pick(GEAR);
-      const it = shopItem(g);
-      if (!it || !botMaySell(g)) return null;
-      id = g;
-      ench = Object.entries(en);
+      const g = roll < 0.45 ? (() => { const [gid, en] = pick(GEAR); return { id: gid, e: en }; })() : pick(gearPool());
+      if (!g) return null;
+      const it = shopItem(g.id);
+      if (!it || !botMaySell(g.id)) return null;
+      id = g.id;
+      ench = Object.entries(g.e);
       value = it.buy + ench.reduce((s, [e, lv]) => s + enchPrice(e, lv), 0);
     }
     if (!value) return null;
@@ -341,8 +368,10 @@ system.runInterval(() => {
   for (const l of [...lists().players]) {
     const fair = fairValue(l);
     if (!fair) continue;
-    const maxPay = fair * (l.kind === "xp" ? 1 : BOT_BUY_MAX);
-    const fast = fair * (l.kind === "xp" ? 0.7 : BOT_BUY_FAST);
+    // never more than the cheapest shop price anybody gets (a big discount + bots must not make money)
+    const floor = l.kind === "xp" ? fair : fair * (1 - maxDiscount() / 100) * 0.95;
+    const maxPay = Math.min(fair * (l.kind === "xp" ? 1 : BOT_BUY_MAX), floor);
+    const fast = maxPay * 0.7;
     if (l.price > maxPay) continue;
     // cheaper = bought sooner. ~3 minutes when cheap, a few hours near the max
     let chance = l.price <= fast ? 0.15 : 0.15 - 0.145 * ((l.price - fast) / Math.max(1, maxPay - fast));
@@ -566,7 +595,7 @@ function buyListing(player, id) {
 }
 
 // ---------------------------------------------------------------- selling
-const xpMin = () => Math.max(0.1, Number(getSettings().ahXpMin ?? 1.5)); // lowest price for 1 XP
+const xpMin = () => Math.max(0.1, Number(getSettings().ahXpMin ?? 6)); // lowest price for 1 XP
 async function askNumber(player, title, label, def) {
   const res = await showForced(player, new ModalFormData().title(title).textField(label, "0", { defaultValue: def ? String(def) : "" }));
   if (!res || res.canceled) return 0;

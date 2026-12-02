@@ -1579,7 +1579,7 @@ function ahAdmin(admin, page) {
     icon: icon("minecraft:comparator"),
     name: "§b§lAH Settings",
     lore: [`Bots: ${s.ahBots ? "§aON" : "§cOFF"}`, `Bot listings: §f${s.ahBotListings}`, `Bots spend per seller/day: ${fmt(s.ahBotBudget)}`,
-      `Max listings/player: §f${s.ahMaxListings}`, `Listing time: §f${s.ahHours}h`, `Tax: §f${s.ahTax}%`, `XP lowest price: §f$${s.ahXpMin ?? 1.5}§7/XP`, "", "§eClick to edit"],
+      `Max listings/player: §f${s.ahMaxListings}`, `Listing time: §f${s.ahHours}h`, `Tax: §f${s.ahTax}%`, `XP lowest price: §f$${s.ahXpMin ?? 6}§7/XP`, "", "§eClick to edit"],
     onClick: async (p) => {
       const res = await showForced(p, new ModalFormData().title("Auction House Settings")
         .toggle("Bots (random sellers & buyers)", { defaultValue: !!s.ahBots })
@@ -1588,13 +1588,13 @@ function ahAdmin(admin, page) {
         .slider("Max listings per player", 1, 50, { valueStep: 1, defaultValue: s.ahMaxListings })
         .slider("Listing time (hours)", 1, 168, { valueStep: 1, defaultValue: s.ahHours })
         .slider("Tax on sales (%)", 0, 30, { valueStep: 1, defaultValue: s.ahTax })
-        .textField("Lowest XP price ($ per 1 XP) - stops cheap XP trading", "1.5", { defaultValue: String(s.ahXpMin ?? 1.5) }));
+        .textField("Lowest XP price ($ per 1 XP) - stops cheap XP trading", "6", { defaultValue: String(s.ahXpMin ?? 6) }));
       if (res && !res.canceled) {
         const [bots, n, budget, maxL, hours, tax, xpMin] = res.formValues;
         const xm = Number(xpMin);
         const b = Math.floor(Number(budget));
         saveSettings({ ...getSettings(), ahBots: !!bots, ahBotListings: Number(n), ahBotBudget: b >= 0 ? b : s.ahBotBudget,
-          ahMaxListings: Number(maxL), ahHours: Number(hours), ahTax: Number(tax), ahXpMin: xm > 0 ? Math.round(xm * 100) / 100 : s.ahXpMin ?? 1.5 });
+          ahMaxListings: Number(maxL), ahHours: Number(hours), ahTax: Number(tax), ahXpMin: xm > 0 ? Math.round(xm * 100) / 100 : s.ahXpMin ?? 6 });
         ok(p, "Auction house settings saved.");
         log("ADMIN", p.name, `AH settings: bots ${bots ? "on" : "off"}, ${n} listings, budget ${b}, max ${maxL}, ${hours}h, tax ${tax}%`);
       }
