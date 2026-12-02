@@ -2,7 +2,7 @@ import { world } from "@minecraft/server";
 import { ChestForm, rowCols } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { ICON, ok, headIcon } from "./utils.js";
-import { playerRank, PLACES, displayMode, setDisplayMode, GLYPH, ownedRanks, setShownRank, staffShown, setStaffShown } from "./playerranks.js";
+import { playerRank, PLACES, displayMode, setDisplayMode, GLYPH, ownedRanks, setShownRank, staffShown, setStaffShown, rankDisplayChanged } from "./playerranks.js";
 import { rankOf } from "./ranks.js";
 
 // ======================================================================
@@ -13,9 +13,10 @@ import { rankOf } from "./ranks.js";
 //   * Clan invites       ON / OFF
 //   * Auto Sell messages ON / OFF
 //   * Clear Lag messages ON / OFF
+//   * Chat Color (white = off, 16 colours, your rank colour, rainbow)
 //  plus quick links: Vein Miner, Magnet, Crown, Dashboard
 // ======================================================================
-const DEF = { tpa: true, pay: true, clanInv: true, asMsg: true, clMsg: true };
+const DEF = { tpa: true, pay: true, clanInv: true, asMsg: true, clMsg: true, chatColor: "" };
 export function prefs(p) {
   try {
     return { ...DEF, ...JSON.parse(p.getDynamicProperty("smp:prefs") ?? "{}") };
@@ -67,6 +68,15 @@ export function openSettings(player) {
   top[3].item.icon = "textures/items/banner_pattern";
   const bottom = [
     sw("asMsg", "minecraft:hopper", "§d§lAuto Sell Messages", s.asMsg, ["§7Shows what auto sell sold"], ["§7Auto sell is quiet"]),
+    {
+      item: {
+        icon: getIcon("minecraft:magenta_dye") ?? UNKNOWN_ICON,
+        name: "§d§lChat Color",
+        lore: ["§7The colour of your messages", `§7Now: ${colorName(s.chatColor)}`, "", "§eClick to choose"],
+        onClick: (p) => openChatColor(p),
+      },
+      state: null,
+    },
     sw("clMsg", "minecraft:lava_bucket", "§e§lClear Lag Messages", s.clMsg, ["§7Warnings before items on the", "§7ground are cleared"], ["§7No clear lag messages"]),
     links.vein && { item: { ...links.vein(player), onClick: (p) => { links.toggleVein(p); openSettings(p); } }, state: links.veinOn(player) },
     links.magnet && { item: { ...links.magnet(player), onClick: (p) => { links.toggleMagnet(p); openSettings(p); } }, state: links.magnetOn(player) },
@@ -154,6 +164,41 @@ function openRankDisplay(player) {
   f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => openSettings(p) });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
+}
+
+// ---------------------------------------------------------------- chat colour
+export const CHAT_COLORS = [
+  ["", "§fWhite §7(normal)", "minecraft:white_dye"], ["§7", "§7Gray", "minecraft:light_gray_dye"], ["§e", "§eYellow", "minecraft:yellow_dye"],
+  ["§6", "§6Gold", "minecraft:orange_dye"], ["§a", "§aGreen", "minecraft:lime_dye"], ["§2", "§2Dark Green", "minecraft:green_dye"],
+  ["§b", "§bAqua", "minecraft:light_blue_dye"], ["§3", "§3Teal", "minecraft:cyan_dye"], ["§9", "§9Blue", "minecraft:blue_dye"],
+  ["§d", "§dPink", "minecraft:pink_dye"], ["§5", "§5Purple", "minecraft:purple_dye"], ["§c", "§cRed", "minecraft:red_dye"],
+  ["§u", "§uAmethyst", "minecraft:amethyst_shard"], ["§s", "§sDiamond", "minecraft:diamond"], ["§q", "§qEmerald", "minecraft:emerald"],
+  ["§n", "§nCopper", "minecraft:copper_ingot"], ["rank", "§6Your rank colour", "minecraft:golden_helmet"], ["rainbow", "§cR§6a§ei§an§bb§9o§dw", "minecraft:nether_star"],
+];
+const colorName = (c) => (CHAT_COLORS.find((x) => x[0] === (c ?? ""))?.[1] ?? "§fWhite");
+const COLOR_SLOTS = [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 29, 30, 32, 33];
+function openChatColor(player) {
+  const now = pref(player, "chatColor") ?? "";
+  const f = new ChestForm("§8§l🎨 Chat Color");
+  f.set(4, { icon: getIcon("minecraft:magenta_dye") ?? UNKNOWN_ICON, name: "§d§lChat Color", lore: ["§7The colour of the messages", "§7you write in the chat.", `§7Now: ${colorName(now)}`] });
+  CHAT_COLORS.forEach(([code, name, icon], i) => {
+    const on = code === now;
+    f.set(COLOR_SLOTS[i], {
+      icon: getIcon(icon) ?? UNKNOWN_ICON,
+      green: on,
+      name: `${name}${on ? " §r§a✔" : ""}`,
+      lore: [`§7Looks like: ${code === "rainbow" ? "§cH§6e§el§al§bo§9!" : code === "rank" ? "§7(the colour of your rank)" : (code || "§f") + "Hello!"}`, "", on ? "§aChosen" : "§eClick to choose"],
+      onClick: (p) => {
+        setPref(p, "chatColor", code);
+        rankDisplayChanged(p);
+        ok(p, `Chat colour: ${name}`);
+        openChatColor(p);
+      },
+    });
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => openSettings(p) });
+  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
+  f.fillGlass().show(player);
 }
 
 function openBlocks(player) {

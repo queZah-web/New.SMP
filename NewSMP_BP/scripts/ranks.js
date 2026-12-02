@@ -1,3 +1,4 @@
+import { pref } from "./prefs.js";
 import { system, world } from "@minecraft/server";
 import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
@@ -139,7 +140,13 @@ function chatTag(p, data) {
 const lastTag = new Map();
 function chatStyle(p) {
   const cb = badges(p, "chat");
-  return { p: (cb ? cb + "§r " : "") + clanTagFor(p), n: shownColor(p, "chat") ?? "§f" };
+  // m: the colour of the message (/settings → Chat Color): "§b", "rank", "rainbow" ("" = normal white)
+  let m = "";
+  try {
+    m = pref(p, "chatColor") ?? "";
+  } catch {}
+  if (m === "rank") m = shownColor(p, "chat") ?? "";
+  return { p: (cb ? cb + "§r " : "") + clanTagFor(p), n: shownColor(p, "chat") ?? "§f", m };
 }
 let step = 0; // shine animation of the badges above the head
 function updateTag(p, fast = false) {

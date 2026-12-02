@@ -19,7 +19,7 @@ function styleOf(p) {
       const raw = decodeURIComponent(t.slice(CHAT.length));
       try {
         const d = JSON.parse(raw);
-        return { prefix: String(d.p ?? ""), name: String(d.n ?? "§f") };
+        return { prefix: String(d.p ?? ""), name: String(d.n ?? "§f"), color: String(d.m ?? "") };
       } catch {
         return { prefix: raw, name: "§f" }; // older add-on
       }
@@ -70,7 +70,14 @@ world.beforeEvents.chatSend.subscribe((ev) => {
   // Arabic, Persian, Urdu...: letters joined and in the right order (the font is in the resource pack)
   if (isArabicScript(msg)) msg = processArabicScriptText(msg);
   if (!msg.trim()) return;
-  const line = `${st.prefix}${st.name}${p.name} §8» §r§f${msg}`;
+  // the player's chat colour (/settings → Chat Color)
+  let body = "§f" + msg;
+  if (st.color === "rainbow") {
+    const R = ["§c", "§6", "§e", "§a", "§b", "§9", "§d"];
+    let i = 0;
+    body = [...msg].map((ch) => (ch.trim() ? R[i++ % R.length] + ch : ch)).join("");
+  } else if (/^§[0-9a-fg-u]$/.test(st.color ?? "")) body = st.color + msg;
+  const line = `${st.prefix}${st.name}${p.name} §8» §r${body}`;
   const targets = ev.targets;
   ev.cancel = true;
   system.run(() => {
