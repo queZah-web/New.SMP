@@ -1,0 +1,17 @@
+{
+  "container_item": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_front",
+        "value": {
+          "fast_loot_variant@fcQL.fast_loot_variant": {}
+        }
+      }
+    ]
+  },
+  "container_item/item_cell": {
+    "modifications": []
+  }
+}
+
