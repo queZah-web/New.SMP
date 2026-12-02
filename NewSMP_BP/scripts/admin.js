@@ -1,3 +1,4 @@
+import { oneMaceOn, openMaceAdmin, openNethAdmin, nethLocked, lockText } from "./special.js";
 import { openRouletteAdmin } from "./roulette.js";
 import { openLagGuard, serverTps } from "./lagguard.js";
 import { openPunish } from "./punish.js";
@@ -1170,6 +1171,18 @@ function editWorldRules(admin) {
       },
     });
   }
+  f.set(12, {
+    icon: icon("minecraft:mace"),
+    name: `§6§lOne Mace: ${oneMaceOn() ? "§aON" : "§cOFF"}`,
+    lore: ["Only ONE mace in the world,", "bought in /shop (once)", "", "§eClick to open"],
+    onClick: (p) => openMaceAdmin(p, editWorldRules),
+  });
+  f.set(14, {
+    icon: icon("minecraft:netherite_chestplate"),
+    name: `§4§lNetherite Lock: ${nethLocked() ? "§c" + lockText() : "§7off"}`,
+    lore: ["No netherite armor for the", "first 3 or 7 days", "", "§eClick to open"],
+    onClick: (p) => openNethAdmin(p, editWorldRules),
+  });
   toggle(22, "noCanePiston", icon("minecraft:sugar_cane"), "No Piston Sugar Cane", ["Sugar cane broken by a piston", "(itself, a pushed block, slime,", "honey, sticky piston) drops", "nothing: cane farms give nothing.", "§aBreaking by hand works normally."]);
   toggle(20, "mlOn", icon("minecraft:wheat"), "Animal Limit", ["When animals breed and there", "are too many around, the baby", "dies and drops its meat."]);
   f.set(21, {

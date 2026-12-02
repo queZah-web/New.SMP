@@ -1,3 +1,4 @@
+import { oneMaceOn, openMaceTrade, nethLocked, isNethArmor, lockText } from "./special.js";
 import { moneyFx } from "./notify.js";
 import { ItemStack } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
@@ -362,6 +363,12 @@ function buyAmounts(max) {
 //  Row 2:  [BUY]  x1 x8 x16 x32 x64
 //  Row 3:  [SELL] x1 x8 x16 x32 [ALL]
 function openTrade(player, item, goBack) {
+  // special rules (special.js): the One Mace has its own page, netherite armor can be locked
+  if (item.id === "minecraft:mace" && oneMaceOn()) return openMaceTrade(player, goBack);
+  if (nethLocked() && isNethArmor(item.id)) {
+    fail(player, `Netherite armor is locked for §e${lockText()}§r more.`);
+    return goBack?.(player);
+  }
   const bal = getMoney(player);
   const have = countItem(player, item.id);
   const f = new ChestForm(`§8§l${item.name}`);
@@ -466,6 +473,8 @@ function openTrade(player, item, goBack) {
 }
 
 function buy(player, item, n) {
+  if (item.id === "minecraft:mace" && oneMaceOn()) return fail(player, "The mace has its own page in the shop.");
+  if (nethLocked() && isNethArmor(item.id)) return fail(player, `Netherite armor is locked for §e${lockText()}§r more.`);
   const lim = limitState(player, item);
   if (lim && n > lim.left) {
     return fail(player, lim.left > 0 ? `You can only buy §e${lim.left}§r more ${item.name} this ${PERIOD_NAME[lim.p] ?? lim.p}.`

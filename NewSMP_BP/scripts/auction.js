@@ -1,3 +1,4 @@
+import { nethLocked, isNethArmor, lockText } from "./special.js";
 import { EnchantmentTypes, ItemStack, system, world } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, PAGE_SLOTS, showForced, itemName } from "./chestui.js";
@@ -490,6 +491,7 @@ function buyListing(player, id) {
   const l = pool.find((x) => x.id === id);
   if (!l || l.end <= Date.now()) return fail(player, "Someone was faster — that listing is gone.");
   if (l.sellerId === player.id) return fail(player, "That's your own listing.");
+  if (nethLocked() && isNethArmor(l.item?.id)) return fail(player, `Netherite armor is locked for §e${lockText()}§r more.`);
   if (!takeMoney(player, l.price)) return fail(player, `You need ${fmt(l.price)}`);
   if (fromPlayers) lists().players = lists().players.filter((x) => x.id !== id);
   else lists().bots = lists().bots.filter((x) => x.id !== id);

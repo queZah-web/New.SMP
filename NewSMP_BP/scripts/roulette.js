@@ -57,7 +57,6 @@ const TOOL_POOL = {
   bow: { id: "minecraft:bow", main: [["power", 5], ["unbreaking", 3]], extra: [["punch", 2], ["flame", 1], ["infinity", 1], ["mending", 1]] },
   crossbow: { id: "minecraft:crossbow", main: [["quick_charge", 3], ["unbreaking", 3]], extra: [["multishot", 1], ["piercing", 4], ["mending", 1]] },
   trident: { id: "minecraft:trident", min: 1, main: [["impaling", 5], ["unbreaking", 3]], extra: [["loyalty", 3], ["channeling", 1], ["riptide", 3], ["mending", 1]] },
-  mace: { id: "minecraft:mace", min: 2, main: [["density", 5], ["unbreaking", 3]], extra: [["wind_burst", 3], ["fire_aspect", 2], ["breach", 4], ["mending", 1]] },
   fishing_rod: { id: "minecraft:fishing_rod", max: 2, main: [["luck_of_the_sea", 3], ["lure", 3]], extra: [["unbreaking", 3], ["mending", 1]] },
   shears: { id: "minecraft:shears", max: 1, main: [["efficiency", 5], ["unbreaking", 3]], extra: [["mending", 1]] },
 };
@@ -68,7 +67,6 @@ const ARMOR_POOL = {
   boots: { mats: true, main: [["protection", 4], ["unbreaking", 3]], extra: [["feather_falling", 4], ["depth_strider", 3], ["frost_walker", 2], ["soul_speed", 3], ["mending", 1]] },
   turtle: { id: "minecraft:turtle_helmet", max: 2, main: [["protection", 4], ["unbreaking", 3]], extra: [["respiration", 3], ["aqua_affinity", 1], ["mending", 1]] },
   shield: { id: "minecraft:shield", max: 2, main: [["unbreaking", 3]], extra: [["mending", 1]] },
-  elytra: { id: "minecraft:elytra", min: 2, main: [["unbreaking", 3]], extra: [["mending", 1]] },
 };
 const PROT_ALT = ["fire_protection", "blast_protection", "projectile_protection"];
 // enchantments that can't be on the same item
@@ -140,7 +138,7 @@ export function defaultPrizes(wheel) {
 }
 
 // ---------------------------------------------------------------- prize lists (saved in the world)
-const PRIZE_VERSION = 2; // bigger default list (v1.77): made once again
+const PRIZE_VERSION = 3; // v1.78: no mace / elytra — made once again
 export function prizes(wheel) {
   try {
     const raw = world.getDynamicProperty(`smp:roul:${wheel}`);
