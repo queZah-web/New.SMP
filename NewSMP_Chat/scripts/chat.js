@@ -1,4 +1,5 @@
 import { system, world } from "@minecraft/server";
+import { isArabicScript, processArabicScriptText } from "./arabic.js";
 
 // ======================================================================
 //  CHAT RANKS
@@ -66,6 +67,8 @@ world.beforeEvents.chatSend.subscribe((ev) => {
   let msg = ev.message;
   if (!staff) msg = msg.replace(/§./g, ""); // only staff can write in colours
   msg = msg.replace(/[-]/g, ""); // nobody can type the rank crowns
+  // Arabic, Persian, Urdu...: letters joined and in the right order (the font is in the resource pack)
+  if (isArabicScript(msg)) msg = processArabicScriptText(msg);
   if (!msg.trim()) return;
   const line = `${st.prefix}${st.name}${p.name} §8» §r§f${msg}`;
   const targets = ev.targets;
@@ -75,3 +78,30 @@ world.beforeEvents.chatSend.subscribe((ev) => {
     else world.sendMessage(line);
   });
 });
+
+// Arabic on signs and item names: shaped once (a hidden first mark "؀" = done).
+// Light: every 10 ticks, the sign you look at and the item in your hand only.
+const DONE = "\u0600";
+system.runInterval(() => {
+  for (const p of world.getAllPlayers()) {
+    try {
+      const block = p.getBlockFromViewDirection({ maxDistance: 6, includeLiquidBlocks: false, includePassableBlocks: true })?.block;
+      if (block?.typeId?.includes("sign")) {
+        const sign = block.getComponent("minecraft:sign");
+        for (const side of ["Front", "Back"]) {
+          const t = sign?.getText(side);
+          if (t && t.charAt(0) !== DONE && isArabicScript(t)) sign.setText(DONE + processArabicScriptText(t), side);
+        }
+      }
+    } catch {}
+    try {
+      const inv = p.getComponent("minecraft:inventory")?.container;
+      const it = inv?.getItem(p.selectedSlotIndex);
+      const name = it?.nameTag;
+      if (name && name.charAt(0) !== DONE && isArabicScript(name)) {
+        it.nameTag = DONE + processArabicScriptText(name);
+        inv.setItem(p.selectedSlotIndex, it);
+      }
+    } catch {}
+  }
+}, 10);
