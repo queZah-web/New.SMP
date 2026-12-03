@@ -8,6 +8,7 @@ import { isOwner, isStaff, ownerInfo } from "./ranks.js";
 import { resetStats } from "./dashboard.js";
 import { notify } from "./notify.js";
 import { log } from "./logs.js";
+import { knownPlayers, knownByName, knownCount } from "./knownplayers.js";
 
 // ======================================================================
 //  PUNISHMENTS — /opr → Punishments
@@ -123,6 +124,10 @@ function canPunish(admin, target) {
   if (target.name === admin.name) return fail(admin, "You can't punish yourself."), false;
   if ((target.isValid && isOwner(target)) || keyOf(ownerInfo()?.name ?? "") === keyOf(target.name)) return fail(admin, "The owner can't be punished."), false;
   if (target.isValid && isStaff(target) && !isOwner(admin)) return fail(admin, "Only the owner can punish admins."), false;
+  // offline: what we saved when they last joined
+  const k = !target.isValid ? knownByName(target.name) : undefined;
+  if (k?.staff === 2) return fail(admin, "The owner can't be punished."), false;
+  if (k?.staff === 1 && !isOwner(admin)) return fail(admin, "Only the owner can punish admins."), false;
   return true;
 }
 const online = (name) => world.getAllPlayers().find((p) => keyOf(p.name) === keyOf(name));
@@ -296,8 +301,15 @@ export function openPunish(admin, goBack) {
       const name = String(res?.formValues?.[0] ?? "").trim();
       if (!res || res.canceled || !name) return openPunish(a);
       const p = online(name);
-      openTarget(a, p ?? { name, id: undefined, isValid: false });
+      const k = knownByName(name);
+      openTarget(a, p ?? { name: k?.name ?? name, id: k?.id, isValid: false });
     },
+  });
+  f.set(48, {
+    icon: icon("minecraft:player_head"),
+    name: `§b§l📋 All Players §r§7(${knownCount()})`,
+    lore: ["§7Everybody who joined at least", "§7once — online §aand offline§7.", "§7Ban or mute them from here.", "", "§eClick to open"],
+    onClick: (a) => openKnown(a, 0),
   });
   f.set(49, { icon: icon("minecraft:barrier"), name: `§c§lBan List §r§7(${nb})`, lore: ["§7Everyone banned now", "", "§eClick to open"], onClick: (a) => openList(a, "bans") });
   f.set(51, { icon: icon("minecraft:writable_book"), name: `§6§lMute List §r§7(${nm})`, lore: ["§7Everyone muted now", "", "§eClick to open"], onClick: (a) => openList(a, "mutes") });
@@ -435,4 +447,53 @@ export function systemUnban(name, why) {
   addHistory(d, name, `§aBack: §f${why}`);
   save(d);
   return true;
+}
+
+// ---------------------------------------------------------------- all players (v3.14)
+const KSLOTS = Array.from({ length: 45 }, (_, i) => i);
+function ago(ms) {
+  const m = Math.floor((Date.now() - ms) / 60000);
+  if (m < 60) return `${Math.max(0, m)}m ago`;
+  if (m < 1440) return `${Math.floor(m / 60)}h ago`;
+  return `${Math.floor(m / 1440)}d ago`;
+}
+function openKnown(admin, page = 0, search = "") {
+  if (!isStaff(admin)) return;
+  const d = data();
+  const on = new Set(world.getAllPlayers().map((p) => keyOf(p.name)));
+  let list = knownPlayers();
+  if (search) list = list.filter((e) => keyOf(e.name).includes(keyOf(search)));
+  // online players first, then the last seen
+  list.sort((a, b) => (on.has(keyOf(b.name)) ? 1 : 0) - (on.has(keyOf(a.name)) ? 1 : 0) || b.seen - a.seen);
+  const pages = Math.max(1, Math.ceil(list.length / KSLOTS.length));
+  page = Math.max(0, Math.min(page, pages - 1));
+  const f = new ChestForm(`§8§l📋 All Players ${page + 1}/${pages}`);
+  list.slice(page * KSLOTS.length, (page + 1) * KSLOTS.length).forEach((e, i) => {
+    const k = keyOf(e.name);
+    const b = d.bans[k] && active(d.bans[k]), m = d.mutes[k] && active(d.mutes[k]);
+    const isOn = on.has(k);
+    f.set(KSLOTS[i], {
+      icon: b ? icon("minecraft:barrier") : headIcon(e.name),
+      name: `${b ? "§c" : m ? "§6" : "§f"}§l${e.name}`,
+      lore: [isOn ? "§a● online" : `§8● offline §7(seen ${ago(e.seen)})`, e.staff === 2 ? "§5Owner" : e.staff ? "§cAdmin" : "", b ? `§cBanned: ${timeLeft(d.bans[k].until)}` : "", m ? `§6Muted: ${timeLeft(d.mutes[k].until)}` : "", d.warns[k] ? `§eWarnings: ${d.warns[k]}` : "", "", "§eClick to ban / mute"].filter((x) => x !== ""),
+      onClick: (a) => openTarget(a, online(e.name) ?? { name: e.name, id: e.id, isValid: false }),
+    });
+  });
+  if (!list.length) f.set(22, { icon: icon("minecraft:paper"), name: search ? `§7Nobody with "${search}"` : "§7Nobody yet" });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (a) => openPunish(a) });
+  f.set(46, {
+    icon: icon("minecraft:spyglass"),
+    name: search ? `§e§lSearch: §f${search}` : "§e§lSearch a Name",
+    lore: [search ? "§7Click to search again" : "§7Type a part of the name", search ? "§7(empty = show all)" : ""].filter(Boolean),
+    onClick: async (a) => {
+      const res = await showForced(a, new ModalFormData().title("Search").textField("Part of the name", "ste", { defaultValue: search }));
+      if (!res || res.canceled) return openKnown(a, page, search);
+      openKnown(a, 0, String(res.formValues[0] ?? "").trim());
+    },
+  });
+  if (page > 0) f.set(48, { icon: icon("minecraft:arrow"), name: "§e« Back a page", onClick: (a) => openKnown(a, page - 1, search) });
+  f.set(49, { icon: icon("minecraft:book"), name: `§b§l${list.length} players`, lore: ["§7Saved the first time they", "§7join. §aOnline§7 ones first."] });
+  if (page < pages - 1) f.set(50, { icon: icon("minecraft:arrow"), name: "§eNext page »", onClick: (a) => openKnown(a, page + 1, search) });
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.fillGlass().show(admin);
 }
