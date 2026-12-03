@@ -1,4 +1,7 @@
 import { sumoBlocks, joinSumo, leaveSumo, openSumo } from "./sumo.js";
+import { openBounty } from "./bounty.js";
+import { openCrates } from "./crates.js";
+import { openWarps, goWarp } from "./warps.js";
 import { arenaBlocks, leaveArena, openArenas } from "./arenas.js";
 import {
   system,
@@ -229,6 +232,10 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("homes", "Open homes menu", forPlayer(openHomes, true));
   cmd("delhome", "Delete a home", forPlayer((p, name) => delHome(p, name)), { mandatory: [S("name")] });
   cmd("spawn", "Teleport to spawn", forPlayer(goSpawn));
+  cmd("warp", "Warps: /warp (menu) or /warp <name>", forPlayer((p, name) => (name ? goWarp(p, name) : openWarps(p)), true), { optional: [S("name")] });
+  cmd("warps", "All the warps", forPlayer(openWarps, true));
+  cmd("bounty", "Bounties: put money on a player's head", forPlayer(openBounty, true));
+  cmd("crates", "Crates: keys, prizes, open", forPlayer(openCrates, true));
   cmd("setspawn", "Set server spawn (admin)", forPlayer(setSpawn), { perm: CommandPermissionLevel.GameDirectors });
   cmd("tpa", "Ask to teleport to a player", forPlayer((p, t) => sendTpa(p, t?.[0])), { mandatory: [P("player")] });
   cmd("tpaccept", "Accept a teleport request", forPlayer(tpAccept));

@@ -1,4 +1,7 @@
 import { openSumoAdmin, sumoState } from "./sumo.js";
+import { openBountyAdmin } from "./bounty.js";
+import { openCrateAdmin } from "./crates.js";
+import { openWarpAdmin, getWarps } from "./warps.js";
 import { openArenaAdmin } from "./arenas.js";
 import { mobcapDefaults } from "./mobcap.js";
 import { openLifestealAdmin } from "./lifesteal.js";
@@ -157,6 +160,24 @@ export function openAdmin(player) {
     name: `§4§l⛔ Netherite Lock: ${nethLocked() ? "§c" + lockText() : "§7OFF"}`,
     lore: ["§7No netherite armor for the", "§7first 3 or 7 days: no buying,", "§7no smithing, no wearing.", "", "§eClick to open"],
     onClick: (p) => openNethAdmin(p, openAdmin),
+  });
+  f.set(20, {
+    icon: icon("minecraft:target"),
+    name: "§c§l🎯 Bounties",
+    lore: ["§7On / off, lowest bounty,", "§7tax, remove a bounty", "", "§eClick to open"],
+    onClick: (p) => openBountyAdmin(p, openAdmin),
+  });
+  f.set(22, {
+    icon: icon("minecraft:purple_shulker_box"),
+    name: "§6§l✦ Crates",
+    lore: ["§7Build the crate plaza,", "§7key prices, prizes,", "§7give keys", "", "§eClick to open"],
+    onClick: (p) => openCrateAdmin(p, openAdmin),
+  });
+  f.set(24, {
+    icon: icon("minecraft:compass"),
+    name: "§b§l✦ Warps",
+    lore: [`§7Warps: §f${getWarps().length}`, "§7Add a warp where you stand,", "§7move, rename, hide, delete", "", "§eClick to open"],
+    onClick: (p) => openWarpAdmin(p, openAdmin),
   });
   f.set(49, close());
   f.border().show(player);

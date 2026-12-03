@@ -23,6 +23,9 @@ import { openClan } from "./clans.js";
 import { openUpgrade } from "./upgrade.js";
 import { pref, isBlocked, openSettings } from "./prefs.js";
 import { openRanks, homesFor, bestRank } from "./playerranks.js";
+import { openBounty } from "./bounty.js";
+import { openCrates } from "./crates.js";
+import { openWarps } from "./warps.js";
 import { setSpawn, goSpawn, openSpawnAdmin, spawnText, spawnDefaults } from "./spawn.js";
 import { isStaff } from "./ranks.js";
 import { afterCountdown, tpWaitSecs } from "./tpwait.js";
@@ -328,6 +331,7 @@ export function openMenu(player) {
       { icon: "textures/items/bed_red", name: "§b§lHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: (p) => openHomes(p) },
       { icon: I("minecraft:beacon"), name: "§d§l✦ Spawn", lore: ["Teleport to the server spawn", `§7${spawnText()}`, `§7Wait: §f${tpWaitSecs()}s §7(don't move)`, "", "§e/spawn"], onClick: goSpawn },
       { icon: I("minecraft:iron_sword"), name: "§c§l⚔ Arenas", lore: ["Jungle (money), Heart Sky", "(hearts), Chaos (random kits)", "", "§e/arena"], onClick: (p) => openArenas(p, openMenu) },
+      { icon: I("minecraft:compass"), name: "§b§l✦ Warps", lore: ["Places of the server", "", "§e/warp"], onClick: (p) => openWarps(p, openMenu) },
       { icon: I("minecraft:grass_block"), name: "§a§lRandom Teleport", lore: ["A random safe place", "(surface or cave)", "", "§e/rtp"], onClick: (p) => openRtp(p) },
       { icon: I("minecraft:ender_pearl"), name: "§5§lTeleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) },
       { icon: I("minecraft:recovery_compass"), name: "§e§lBack", lore: ["Go back to where you", "died or last teleported", "", "§e/back"], onClick: (p) => goBack(p) },
@@ -341,6 +345,8 @@ export function openMenu(player) {
     ],
     // 🎁 REWARDS & TOOLS
     [
+      { icon: I("minecraft:purple_shulker_box"), name: "§6§l✦ Crates", lore: ["Keys and prizes: money,", "gear, hearts, spins", "", "§e/crates"], onClick: (p) => openCrates(p, openMenu) },
+      { icon: I("minecraft:target"), name: "§c§l🎯 Bounties", lore: ["Put money on a player's head", "or hunt the most wanted", "", "§e/bounty"], onClick: (p) => openBounty(p, openMenu) },
       { icon: I("minecraft:nether_star"), name: "§6§lDaily Reward", lore: ["Claim every day and keep", "your streak!", "", "§e/daily"], onClick: (p) => openDaily(p) },
       { icon: I("minecraft:ender_chest"), name: "§b§lKits", lore: ["Free item kits", "", "§e/kit"], onClick: (p) => openKits(p) },
       { icon: I("minecraft:anvil"), name: "§6§l★ Upgrade", lore: ["Up to 5 stars of extra speed", "for a maxed diamond / netherite", "pickaxe, axe, shovel or hoe", "(Efficiency VI to X)", "", "§e/upgrade"], onClick: (p) => openUpgrade(p) },
@@ -372,9 +378,9 @@ export function openMenu(player) {
   ];
   // plugin-style layout: a gray glass frame, one group per row (7 in each), your head on top
   //   row 1 💰 Shop  Sell  Auction  AutoSell  Pay  TopBalances  Ranks
-  //   row 2 🌍 Homes Spawn RTP  TPA  Back  Arenas  Clan
-  //   row 3 🎁 Daily Kits  Mining  Upgrade  NightVision  Crowns  DeathFight
-  //   row 4 ⚙       Settings  .  Dashboard  .  Crown on/off  .  Commands
+  //   row 2 🌍 Homes  Spawn  Warps  RTP  TPA  Back  Clan
+  //   row 3 🎁 Daily  Kits  Crates  Bounties  Arenas  Events  Upgrade
+  //   row 4 ⚙  Settings  Mining  NightVision  Crowns  Dashboard  Crown on/off  Commands
   const [money, travel, rewards, you] = rows;
   const byName = (list, key) => list.find((x) => x.name.includes(key));
   const place = (first, list) => list.forEach((it, i) => it && f.set(first + i, it));
@@ -384,9 +390,9 @@ export function openMenu(player) {
     lore: [`§7Money: ${fmt(getMoney(player))}`, "", "§7Everything of the server", "§7in one place."],
   });
   place(10, [byName(money, "Shop"), byName(money, "Sell"), byName(money, "Auction"), byName(money, "Auto Sell"), byName(money, "Pay"), byName(money, "Top Balances"), byName(you, "Ranks")]);
-  place(19, [byName(travel, "Homes"), byName(travel, "Spawn"), byName(travel, "Random"), byName(travel, "Teleport Request"), byName(travel, "Back"), byName(travel, "Arenas"), byName(travel, "Clan")]);
-  place(28, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Mining"), byName(rewards, "Upgrade"), byName(rewards, "Night Vision"), byName(rewards, "Crowns"), byName(travel, "Events")]);
-  [byName(you, "Settings"), byName(you, "Dashboard"), you.find((x) => x.name.includes("Crown:")), byName(you, "Commands")].forEach((it, i) => it && f.set([37, 39, 41, 43][i], it));
+  place(19, [byName(travel, "Homes"), byName(travel, "Spawn"), byName(travel, "Warps"), byName(travel, "Random"), byName(travel, "Teleport Request"), byName(travel, "Back"), byName(travel, "Clan")]);
+  place(28, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Crates"), byName(rewards, "Bounties"), byName(travel, "Arenas"), byName(travel, "Events"), byName(rewards, "Upgrade")]);
+  place(37, [byName(you, "Settings"), byName(rewards, "Mining"), byName(rewards, "Night Vision"), byName(rewards, "Crowns"), byName(you, "Dashboard"), you.find((x) => x.name.includes("Crown:")), byName(you, "Commands")]);
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.fillGlass();
   f.show(player);
@@ -396,7 +402,8 @@ function showCommands(p) {
   p.sendMessage([
     "§6§l✦ Commands ✦",
     "§e/shop §7buy  §e/sell §7sell  §e/ah §7auction  §e/autosell §7(or /as)",
-    "§e/home §7/§e sethome §7/§e homes  §e/spawn  §e/rtp  §e/tpa <player>  §e/back",
+    "§e/home §7/§e sethome §7/§e homes  §e/spawn  §e/warp §7(<name>)  §e/rtp  §e/tpa <player>  §e/back",
+    "§e/crates §7keys & prizes  §e/bounty §7put money on a head",
     "§e/daily §7reward  §e/kit §7kits  §e/mining §7tools  §e/upgrade §7tool stars  §e/nv",
     "§e/clan  §e/cc <message> §7clan chat  §e/pay <player> <amount>  §e/baltop",
     "§e/crowns  §e/dashboard  §e/outline  §e/event join  §e/sumo join  §e/arena §7fights (§e/arena leave§7)",

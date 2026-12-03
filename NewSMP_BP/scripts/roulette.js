@@ -687,3 +687,10 @@ system.runInterval(() => {
     } catch {}
   }
 }, 20);
+
+/** extra spins on both wheels (crate prizes) */
+export function addSpins(player, n) {
+  const d = spinData(player);
+  for (const w of ["tools", "armor"]) d[w].extra = (d[w].extra ?? 0) + n;
+  saveSpins(player, d);
+}

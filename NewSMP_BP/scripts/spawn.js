@@ -39,7 +39,7 @@ export function getSpawn() {
 /** "Overworld 120 64 -35" */
 export function spawnText() {
   const s = getSpawn();
-  return s ? `${DIM[s.dim] ?? s.dim} §f${Math.floor(s.x)} ${Math.floor(s.y)} ${Math.floor(s.z)}` : "§cnot set";
+  return s ? `${DIM[s.dim] ?? s.dim} §f${Math.floor(s.x)} ${Math.floor(s.y)} ${Math.floor(s.z)}` : "§7world spawn §8(not set)";
 }
 
 export function setSpawn(player) {
@@ -70,12 +70,57 @@ function jump(player, s) {
 }
 
 export function goSpawn(player) {
-  if (!getSpawn()) return fail(player, "Spawn is not set yet. An admin can set it in §e/opr → Spawn");
   if (blockedByCombat(player)) return;
   afterCountdown(player, "§d§lSpawn", () => {
+    if (blockedByCombat(player)) return;
     const s = getSpawn();
-    if (s && !blockedByCombat(player)) jump(player, s);
+    if (s) return jump(player, s);
+    worldSpawn(player);
   });
+}
+/** no spawn set by an admin: the middle of the spawn zone, else the world spawn, on the ground */
+function worldSpawn(player) {
+  const z = getZone();
+  let x, y, zz, dim = "minecraft:overworld";
+  if (z) {
+    x = z.x;
+    y = z.y;
+    zz = z.z;
+    dim = z.dim;
+  } else {
+    const d = world.getDefaultSpawnLocation();
+    x = d.x;
+    y = d.y;
+    zz = d.z;
+  }
+  const ow = world.getDimension(dim);
+  const top = () => {
+    try {
+      const b = ow.getTopmostBlock({ x: Math.floor(x), z: Math.floor(zz) });
+      return b ? b.location.y + 1 : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const ground = y > -64 && y < 320 && z ? y : top();
+  if (ground !== undefined) return jump(player, { x: Math.floor(x) + 0.5, y: ground, z: Math.floor(zz) + 0.5, dim });
+  // far away and not loaded: wait high up (no fall damage), then down on the ground
+  try {
+    rememberBack(player, "teleport");
+    player.teleport({ x: Math.floor(x) + 0.5, y: 300, z: Math.floor(zz) + 0.5 }, { dimension: ow });
+    player.addEffect("slow_falling", 400, { showParticles: false });
+    player.addEffect("resistance", 400, { amplifier: 4, showParticles: false });
+  } catch {
+    return fail(player, "Teleport failed.");
+  }
+  let t = 0;
+  const id = system.runInterval(() => {
+    const g = top();
+    if (!player.isValid || g !== undefined || ++t > 60) {
+      system.clearRun(id);
+      if (player.isValid && g !== undefined) jump(player, { x: Math.floor(x) + 0.5, y: g, z: Math.floor(zz) + 0.5, dim });
+    }
+  }, 5);
 }
 
 // new players start at the spawn
@@ -111,7 +156,7 @@ export function openSpawnAdmin(player, goBack) {
   f.set(30, {
     icon: icon("minecraft:ender_pearl"),
     name: "§d§lGo to Spawn",
-    lore: s ? ["§7Teleport there", "", "§eClick to go"] : ["§cSpawn is not set"],
+    lore: s ? ["§7Teleport there", "", "§eClick to go"] : ["§7Not set: goes to the world spawn", "", "§eClick to go"],
     onClick: (p) => goSpawn(p),
   });
   const w = tpWaitSecs();

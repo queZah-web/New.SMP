@@ -153,6 +153,8 @@ function chatStyle(p) {
   return { p: (cb ? cb + "§r " : "") + clanTagFor(p), n: shownColor(p, "chat") ?? "§f", m };
 }
 let step = 0; // shine animation of the badges above the head
+let tagExtra = () => "";
+export const setTagExtra = (fn) => (tagExtra = fn);
 function updateTag(p, fast = false) {
   const c = rcfg();
   const b = badges(p, "head", step);
@@ -160,6 +162,8 @@ function updateTag(p, fast = false) {
   const name = clanTagFor(p) + color + p.name; // [TAG] of the clan before the name
   let tag = b ? `${b}§r\n${name}` : name;
   if (c.moneyTag) tag += "\n" + moneyLine(getMoney(p)); // the player's money under the name
+  const extra = tagExtra(p); // 🎯 BOUNTY $X
+  if (extra) tag += "\n" + extra;
   if (!fast) chatTag(p, chatStyle(p));
   if (lastTag.get(p.id) === tag && p.nameTag === tag) return;
   try {
