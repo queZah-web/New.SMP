@@ -15,10 +15,11 @@ import { rankOf } from "./ranks.js";
 //   * Clan invites       ON / OFF
 //   * Auto Sell messages ON / OFF
 //   * Clear Lag messages ON / OFF
+//   * Extra Hearts ON / OFF, Auto TNT ON / OFF
 //   * Chat Color (white = off, 16 colours, your rank colour, rainbow)
 //  plus quick links: Vein Miner, Magnet, Crown, Dashboard
 // ======================================================================
-const DEF = { tpa: true, pay: true, clanInv: true, asMsg: true, clMsg: true, chatColor: "", showHearts: true };
+const DEF = { tpa: true, pay: true, clanInv: true, asMsg: true, clMsg: true, chatColor: "", showHearts: true, autoTnt: false };
 export function prefs(p) {
   try {
     return { ...DEF, ...JSON.parse(p.getDynamicProperty("smp:prefs") ?? "{}") };
@@ -32,6 +33,18 @@ function setPref(p, k, v) {
   s[k] = v;
   p.setDynamicProperty("smp:prefs", JSON.stringify(s));
 }
+
+// /settings → Auto TNT: TNT this player places lights itself at once
+world.afterEvents.playerPlaceBlock.subscribe(({ block, player }) => {
+  if (block.typeId !== "minecraft:tnt" || !pref(player, "autoTnt")) return;
+  try {
+    const { x, y, z } = block.location;
+    const dim = block.dimension;
+    block.setType("minecraft:air");
+    dim.spawnEntity("minecraft:tnt", { x: x + 0.5, y, z: z + 0.5 }); // primed TNT (4 s fuse, like vanilla)
+    dim.playSound("random.fuse", { x: x + 0.5, y, z: z + 0.5 });
+  } catch {}
+});
 
 // blocks only last while the blocked player is online (they reset when he leaves)
 const blocks = new Map(); // blockerId -> Set(blockedId)
@@ -100,6 +113,10 @@ export function openSettings(player) {
       },
     });
   }
+  top.push(
+    sw("showHearts", "minecraft:red_dye", "§c§l❤ Extra Hearts", s.showHearts, ["§7Your hearts above 10 are shown", "§7(2 rows + a number)"], ["§7Only 10 hearts on the screen,", "§7like normal Minecraft.", "§aYou still have ALL your hearts!"]),
+    sw("autoTnt", "minecraft:tnt", "§c§l💥 Auto TNT", s.autoTnt, ["§7TNT you place lights itself", "§7at once (no flint and steel)"], ["§7TNT you place stays a block", "§7(like normal Minecraft)"]),
+  );
   const bottom = [
     sw("asMsg", "minecraft:hopper", "§d§lAuto Sell Messages", s.asMsg, ["§7Shows what auto sell sold"], ["§7Auto sell is quiet"]),
     {
@@ -113,7 +130,6 @@ export function openSettings(player) {
       },
       state: null,
     },
-    sw("showHearts", "minecraft:red_dye", "§c§l❤ Extra Hearts", s.showHearts, ["§7Your hearts above 10 are shown", "§7(2 rows + a number)"], ["§7Only 10 hearts on the screen,", "§7like normal Minecraft.", "§aYou still have ALL your hearts!"]),
     sw("clMsg", "minecraft:lava_bucket", "§e§lClear Lag Messages", s.clMsg, ["§7Warnings before items on the", "§7ground are cleared"], ["§7No clear lag messages"]),
     links.vein && { item: { ...links.vein(player), onClick: (p) => { links.toggleVein(p); openSettings(p); } }, state: links.veinOn(player) },
     links.magnet && { item: { ...links.magnet(player), onClick: (p) => { links.toggleMagnet(p); openSettings(p); } }, state: links.magnetOn(player) },

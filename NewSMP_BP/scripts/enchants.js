@@ -12,8 +12,8 @@ import { log } from "./logs.js";
 // ======================================================================
 //  ENCHANTMENTS in the shop
 //   * /shop → Enchantments: every enchantment of the game, sorted in
-//     groups (armor, swords, tools, bow, crossbow, trident, fishing, all
-//     items). Buy any level as an enchanted book.
+//     groups (armor, swords, mace, spear, tools, bow & crossbow,
+//     trident & fishing rod, all items). Buy any level as an enchanted book.
 //   * When buying a tool / weapon / armor in the shop: "Buy Enchanted" lets
 //     the player pick the enchantments (only ones that fit and don't
 //     conflict) and pays item price + enchantment prices.
@@ -33,21 +33,22 @@ export const ENCH_GROUPS = [
   { id: "melee", name: "§c§lSwords & Weapons", icon: "minecraft:diamond_sword", list: [
     ["sharpness", "Sharpness", 1950], ["smite", "Smite", 1050], ["bane_of_arthropods", "Bane of Arthropods", 700],
     ["knockback", "Knockback", 1750], ["fire_aspect", "Fire Aspect", 3550], ["looting", "Looting", 3850],
-    ["density", "Density", 1350], ["breach", "Breach", 2250], ["wind_burst", "Wind Burst", 3850], ["lunge", "Lunge", 1900],
+  ] },
+  { id: "mace", name: "§6§lMace", icon: "minecraft:mace", list: [
+    ["density", "Density", 1350], ["breach", "Breach", 2250], ["wind_burst", "Wind Burst", 3850],
+  ] },
+  { id: "spear", name: "§b§lSpear", icon: "minecraft:diamond_spear", list: [
+    ["lunge", "Lunge", 1900],
   ] },
   { id: "tools", name: "§e§lTools", icon: "minecraft:diamond_pickaxe", list: [
     ["efficiency", "Efficiency", 1800], ["fortune", "Fortune", 4250], ["silk_touch", "Silk Touch", 15000],
   ] },
-  { id: "bow", name: "§6§lBow", icon: "minecraft:bow", list: [
+  { id: "bow", name: "§6§lBow & Crossbow", icon: "minecraft:bow", list: [
     ["power", "Power", 1800], ["punch", "Punch", 2100], ["flame", "Flame", 10000], ["infinity", "Infinity", 15000],
-  ] },
-  { id: "crossbow", name: "§6§lCrossbow", icon: "minecraft:crossbow", list: [
     ["multishot", "Multishot", 10000], ["piercing", "Piercing", 1250], ["quick_charge", "Quick Charge", 1900],
   ] },
-  { id: "trident", name: "§3§lTrident", icon: "minecraft:trident", list: [
+  { id: "trident", name: "§3§lTrident & Fishing Rod", icon: "minecraft:trident", list: [
     ["impaling", "Impaling", 1350], ["riptide", "Riptide", 2300], ["loyalty", "Loyalty", 1900], ["channeling", "Channeling", 15000],
-  ] },
-  { id: "fishing", name: "§9§lFishing Rod", icon: "minecraft:fishing_rod", list: [
     ["luck_of_the_sea", "Luck of the Sea", 2300], ["lure", "Lure", 1900],
   ] },
   { id: "general", name: "§d§lAll Items", icon: "minecraft:experience_bottle", list: [

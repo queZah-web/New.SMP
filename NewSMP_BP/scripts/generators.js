@@ -103,6 +103,43 @@ function saveStorage(key, s) {
 const total = (s) => Object.values(s.items).reduce((a, b) => a + b, 0);
 const levelOf = (key) => registry()[key]?.l ?? 1;
 
+// ---------------------------------------------------------------- stacking (v3.7)
+// Hold a spawner / farm of the SAME kind and click a placed one: it goes inside
+// (sneak = the whole stack in your hand). Every spawner inside keeps its own
+// level: entry.l = the first one, entry.x = [levels of the others].
+// Speed = all their levels together, storage = all their storages together.
+export const units = (e) => [e?.l ?? 1, ...(e?.x ?? [])];
+const speedOf = (e) => units(e).reduce((a, b) => a + b, 0);
+const capOf = (e) => units(e).reduce((a, l) => a + capacity(l), 0);
+const stackMax = () => getSettings().genStackMax ?? 64;
+function addToStack(player, key, type, all) {
+  const r = registry();
+  const e = r[key];
+  if (!e || e.t !== type) return false;
+  const c = getContainer(player);
+  const slot = player.selectedSlotIndex;
+  const it = c?.getItem(slot);
+  if (!it || it.typeId !== type) return false;
+  const room = stackMax() - units(e).length;
+  const def = defOf(type);
+  if (room <= 0) return fail(player, `This ${def.name} is full (${stackMax()} inside).`), true;
+  const n = Math.min(room, all ? it.amount : 1);
+  if (n >= it.amount) c.setItem(slot, undefined);
+  else {
+    it.amount -= n;
+    c.setItem(slot, it);
+  }
+  e.x = [...(e.x ?? []), ...Array(n).fill(1)];
+  saveRegistry(r);
+  ok(player, `Added §e${n}× ${def.name}§r — now §e${units(e).length}§r inside (speed §ax${speedOf(e)}§r)`);
+  try {
+    player.playSound("random.anvil_use", { pitch: 1.4, volume: 0.6 });
+  } catch {}
+  const at = parseKey(key);
+  log("SPAWNER", player.name, `stacked ${n} ${def.name} at ${at.x} ${at.y} ${at.z} (${units(e).length} inside)`);
+  return true;
+}
+
 // ---------------------------------------------------------------- place / break
 world.afterEvents.playerPlaceBlock.subscribe(({ block, player }) => {
   if (!isGenerator(block.typeId)) return;
@@ -140,7 +177,17 @@ export function removeGenerator(key, { player, keep = false, setAir = false } = 
         left -= c;
       }
     }
-    if (keep && type) dim.spawnItem(new ItemStack(type, 1), drop);
+    if (keep && type) {
+      // every spawner of the stack comes back
+      let n = units(r[key]).length;
+      while (n > 0) {
+        const it = new ItemStack(type, 1);
+        const k = Math.min(n, it.maxAmount);
+        it.amount = k;
+        dim.spawnItem(it, drop);
+        n -= k;
+      }
+    }
     if (setAir) dim.getBlock(at)?.setType("minecraft:air");
   } catch {} // area not loaded
   if (st.xp > 0 && player) giveXp(player, st.xp);
@@ -163,13 +210,14 @@ world.beforeEvents.playerBreakBlock.subscribe((e) => {
     try {
       if (dim.getBlock({ x, y, z })?.typeId === placedType) return;
     } catch {}
+    const inside = units(registry()[key]).length;
     const type = removeGenerator(key, { player, keep: silk });
     const def = defOf(type ?? "") ?? { name: "Generator" };
     if (silk) {
-      ok(player, `You picked up the §e${def.name}`);
+      ok(player, `You picked up the §e${def.name}${inside > 1 ? ` ×${inside}` : ""}`);
       log("SPAWNER", player.name, `picked up ${def.name} (silk touch) at ${x} ${y} ${z}`);
     } else {
-      fail(player, `The §e${def.name}§r broke! Use a §bSilk Touch§r diamond or netherite pickaxe to keep it.`);
+      fail(player, `The §e${def.name}${inside > 1 ? ` (×${inside})` : ""}§r broke! Use a §bSilk Touch§r diamond or netherite pickaxe to keep it.`);
       log("SPAWNER", player.name, `destroyed ${def.name} at ${x} ${y} ${z}`);
     }
   });
@@ -182,6 +230,8 @@ world.beforeEvents.playerInteractWithBlock.subscribe((e) => {
   const key = keyOf(e.block.dimension.id, e.block.location);
   const type = e.block.typeId;
   const player = e.player;
+  const stacking = e.itemStack?.typeId === type;
+  const all = player.isSneaking;
   system.run(() => {
     // generators placed before this version: register them now
     const r = registry();
@@ -189,6 +239,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((e) => {
       r[key] = { t: type, o: player.name, l: 1 };
       saveRegistry(r);
     }
+    if (stacking && addToStack(player, key, type, all)) return;
     openGenerator(player, key);
   });
 });
@@ -221,7 +272,7 @@ system.runInterval(() => {
     const at = parseKey(key);
     const near = players.some((p) => p.dim === at.dim && Math.abs(p.x - at.x) <= c.range && Math.abs(p.z - at.z) <= c.range && Math.abs(p.y - at.y) <= c.range);
     if (!near) continue;
-    const level = r[key].l ?? 1;
+    const level = speedOf(r[key]); // all the spawners inside together
     const st = storage(key);
     let rolls = level;
     if (def.fuel && st.fuel > 0) {
@@ -231,7 +282,7 @@ system.runInterval(() => {
       const extra = use * (effectiveBoost(def) - 1);
       rolls += Math.floor(extra) + (Math.random() < extra % 1 ? 1 : 0);
     }
-    let room = capacity(level) - total(st);
+    let room = capOf(r[key]) - total(st);
     for (let i = 0; i < rolls && room > 0; i++) {
       for (const [id, n] of roll(def.loot)) {
         const add = Math.min(n, room);
@@ -240,7 +291,7 @@ system.runInterval(() => {
         room -= add;
       }
     }
-    st.xp = Math.min(c.maxXp, st.xp + def.xp * rolls);
+    st.xp = Math.min(c.maxXp * units(r[key]).length, st.xp + def.xp * rolls);
     saveStorage(key, st);
   }
 }, 20);
@@ -354,9 +405,10 @@ export function openGenerator(player, key) {
     name: `§e§l${def.name}`,
     lore: [
       `Level: ${STARS(level, c.maxLevel)}`,
-      `Speed: §f${level}x${def.fuel && st.fuel > 0 ? ` §a(+boost ${boostText(def)})` : ""}`,
-      `Stored: §f${total(st)}/${capacity(level)}`,
-      def.xp > 0 ? `XP: §f${st.xp}/${c.maxXp}` : "",
+      units(entry).length > 1 ? `Inside: §f${units(entry).length} ${def.kind === "farm" ? "farms" : "spawners"}` : "",
+      `Speed: §f${speedOf(entry)}x${def.fuel && st.fuel > 0 ? ` §a(+boost ${boostText(def)})` : ""}`,
+      `Stored: §f${total(st)}/${capOf(entry)}`,
+      def.xp > 0 ? `XP: §f${st.xp}/${c.maxXp * units(entry).length}` : "",
       `Owner: §f${entry.o ?? "?"}`,
       "",
       `§7Works every ${c.interval}s while a player`,
@@ -467,6 +519,15 @@ export function openGenerator(player, key) {
       reopen(p);
     },
   });
+  f.set(52, {
+    icon: def.icon,
+    amount: Math.min(64, units(entry).length),
+    green: units(entry).length > 1,
+    name: `§b§l${def.kind === "farm" ? "Farms" : "Spawners"} Inside: §f${units(entry).length}`,
+    lore: [...units(entry).slice(0, 6).map((l, i) => `§7#${i + 1} ${STARS(l, c.maxLevel)} §7${l === 1 ? "normal" : "speed x" + l}`), units(entry).length > 6 ? `§7... +${units(entry).length - 6} more` : "",
+      "", "§7Add more: hold the same kind", "§7and click this one (sneak =", "§7the whole stack in your hand)", "", "§eClick to see / upgrade them"].filter((l) => l !== ""),
+    onClick: (p) => openStack(p, key),
+  });
   f.set(53, { icon: ICON.close, name: "§cClose", close: true });
   // click bone meal in your inventory to add it as fuel
   if (def.fuel) {
@@ -479,6 +540,82 @@ export function openGenerator(player, key) {
     );
   }
   f.bottomBar().show(player);
+}
+
+/** the spawners inside one block: each with its level; click = upgrade it */
+export function openStack(player, key) {
+  const e = registry()[key];
+  const def = e && defOf(e.t);
+  if (!def) return fail(player, "This generator no longer exists.");
+  const c = cfg();
+  const list = units(e);
+  const re = (p) => openStack(p, key);
+  const word = def.kind === "farm" ? "Farm" : "Spawner";
+  const f = new ChestForm(`§8§l${def.name} §r§8×${list.length}`);
+  list.slice(0, 45).forEach((lv, i) => {
+    const max = lv >= c.maxLevel;
+    const cost = discounted(player, upgradeCost(def, lv));
+    f.set(PAGE_SLOTS[i], {
+      icon: def.icon,
+      amount: lv,
+      green: lv > 1,
+      name: `§e§l${word} #${i + 1} ${lv > 1 ? "§a(upgraded)" : "§7(normal)"}`,
+      lore: [`Level: ${STARS(lv, c.maxLevel)} §7(${lv}/${c.maxLevel})`, `Speed: §fx${lv}`, `Storage: §f${capacity(lv)}`, "",
+        max ? "§dMax level" : `§7Upgrade: ${was(upgradeCost(def, lv), cost)}`, max ? "" : "§eClick to upgrade"].filter((l) => l !== ""),
+      onClick: (p) => {
+        if (max) return re(p);
+        const rr = registry();
+        const en = rr[key];
+        if (!en) return;
+        const u = units(en);
+        const cur = u[i] ?? 1;
+        const cc = discounted(p, upgradeCost(def, cur));
+        if (cur >= cfg().maxLevel) fail(p, "Already max level.");
+        else if (!takeMoney(p, cc)) fail(p, `You need ${fmt(cc)}`);
+        else {
+          if (i === 0) en.l = cur + 1;
+          else en.x[i - 1] = cur + 1;
+          saveRegistry(rr);
+          ok(p, `${word} §e#${i + 1}§r upgraded to §dLevel ${cur + 1}`);
+          log("BUY", p.name, `upgraded ${def.name} #${i + 1} to level ${cur + 1} for $${cc}`);
+        }
+        re(p);
+      },
+    });
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => openGenerator(p, key) });
+  f.set(47, {
+    icon: getIcon("minecraft:hopper") ?? UNKNOWN_ICON,
+    name: `§f§l${word}s: §e${list.length}§7/${stackMax()}`,
+    lore: [`§a${list.filter((l) => l > 1).length}§7 upgraded, §f${list.filter((l) => l === 1).length}§7 normal`, `§7Speed all together: §ax${speedOf(e)}`, "",
+      "§7Add more: hold the same kind", "§7and click the block", "§7(sneak = the whole stack)"],
+  });
+  if (list.length > 1) {
+    f.set(51, {
+      icon: getIcon("minecraft:shears") ?? UNKNOWN_ICON,
+      name: `§c§lTake One ${word} Out`,
+      lore: ["§7The last one (it comes back", "§7as a normal item: its level", "§7stays here only if it's the", "§7normal one)", "", "§eClick to take"],
+      onClick: (p) => {
+        const rr = registry();
+        const en = rr[key];
+        if (!en || !(en.x ?? []).length) return re(p);
+        const inv = getContainer(p);
+        const it = new ItemStack(en.t, 1);
+        if (inv?.addItem(it)) return fail(p, "Your inventory is full."), re(p);
+        // take a normal one if there is one (the upgrades stay)
+        const idx = en.x.lastIndexOf(1);
+        en.x.splice(idx >= 0 ? idx : en.x.length - 1, 1);
+        saveRegistry(rr);
+        ok(p, `Took one §e${def.name}§r out (${units(en).length} inside).`);
+        const at = parseKey(key);
+        log("SPAWNER", p.name, `took 1 ${def.name} out at ${at.x} ${at.y} ${at.z}`);
+        re(p);
+      },
+    });
+  }
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.fillGlass();
+  f.show(player);
 }
 
 function addFuel(player, key, def, onlySlot) {
@@ -541,11 +678,12 @@ export function hologramText(key) {
   const lines = [
     `§e§l${def.name}`,
     `§7Level ${STARS(level, c.maxLevel)} §7(${level}/${c.maxLevel})`,
-    `§fStored: §a${total(st)}§7/${capacity(level)}`,
+    `§fStored: §a${total(st)}§7/${capOf(e)}`,
   ];
+  if (units(e).length > 1) lines.splice(1, 0, `§b×${units(e).length} inside`);
   if (def.xp > 0) lines.push(`§fXP: §a${st.xp}§7/${c.maxXp}`);
   if (def.fuel) lines.push(`§fFuel: ${st.fuel > 0 ? `§a${st.fuel} §7(${boostText(def)})` : "§cempty"}`);
-  lines.push(def.enabled ? `§7Every ${c.interval}s · Speed §fx${level}` : "§cTurned off by an admin");
+  lines.push(def.enabled ? `§7Every ${c.interval}s · Speed §fx${speedOf(e)}` : "§cTurned off by an admin");
   lines.push(`§8Owner: ${e.o ?? "?"}`);
   return lines.join("\n");
 }

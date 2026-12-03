@@ -27,7 +27,7 @@ import { enchList } from "./enchants.js";
 //     ~89%) and the bots ask the full price or more
 //   • "value" = the most anybody can sell the items for (best rank + crown),
 //     enchanted gear = its /sell price: selling the loot never beats it
-//   • no hearts, spawners, generators, maces, elytras, netherite armor,
+//   • no hearts, spawners, generators, elytras, netherite armor,
 //     crowns, nothing an admin hid in the shop
 //   • the box is taken and the result SAVED before the show: leaving the
 //     game gives it on the next join; two boxes at the same time: no
@@ -107,7 +107,7 @@ function roll(table) {
 }
 
 // ---------------------------------------------------------------- what can be inside
-const BAN = /mace|heavy_core|spawner|spawn_egg|elytra|netherite_(helmet|chestplate|leggings|boots)|shulker_box|bundle|command|barrier|bedrock|structure|light_block|crown|^smp:/;
+const BAN = /spawner|spawn_egg|elytra|netherite_(helmet|chestplate|leggings|boots)|shulker_box|bundle|command|barrier|bedrock|structure|light_block|crown|^smp:/;
 let pool = null, gear = null, poolAt = 0;
 /** shop items [{ id, val (the most anybody can sell one for), max }] — cached a minute */
 function itemPool() {

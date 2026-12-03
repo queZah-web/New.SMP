@@ -152,12 +152,6 @@ export function openAdmin(player) {
     onClick: (p) => openArenaAdmin(p, openAdmin),
   });
   // item rules, each on its own (special.js)
-  f.set(11, {
-    icon: icon("minecraft:mace"),
-    name: `§6§l✦ One Mace: ${oneMaceOn() ? "§aON" : "§cOFF"}`,
-    lore: ["§7Only ONE mace in the world,", "§7bought once in /shop.", "§7Other maces and Heavy Cores", "§7disappear.", "", "§eClick to open"],
-    onClick: (p) => openMaceAdmin(p, openAdmin),
-  });
   f.set(15, {
     icon: icon("minecraft:netherite_chestplate"),
     name: `§4§l⛔ Netherite Lock: ${nethLocked() ? "§c" + lockText() : "§7OFF"}`,

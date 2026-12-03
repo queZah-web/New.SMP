@@ -252,8 +252,8 @@ function gearPool() {
   }
   return GEAR_POOL;
 }
-/** the market never sells: elytra, the mace (one in the world), netherite armor while it is locked */
-const botMaySell = (id) => id !== "minecraft:elytra" && id !== "minecraft:mace" && id !== "minecraft:heavy_core" && !(nethLocked() && isNethArmor(id));
+/** the market never sells: elytra, netherite armor while it is locked (the mace is normal again) */
+const botMaySell = (id) => id !== "minecraft:elytra" && !(nethLocked() && isNethArmor(id));
 function weightedCategory(cats) {
   const total = cats.reduce((s, c) => s + (CAT_WEIGHT[c.id] ?? 1), 0);
   let r = Math.random() * total;

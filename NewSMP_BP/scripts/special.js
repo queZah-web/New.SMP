@@ -25,14 +25,15 @@ import { log } from "./logs.js";
 //  be worn. Ends by itself.
 //  Cheap: inventories are checked every 2 s.
 // ======================================================================
-export const specialDefaults = { oneMace: true, macePrice: 1500000, nethLock: false, nethStart: 0, nethDays: 7 };
+export const specialDefaults = { oneMace: false, macePrice: 1500000, nethLock: false, nethStart: 0, nethDays: 7 };
 const cfg = () => ({ ...specialDefaults, ...getSettings() });
 const icon = (id) => getIcon(id) ?? UNKNOWN_ICON;
 const MACE = "minecraft:mace";
 const MARK = "§6§l✦ THE ONE MACE ✦";
 
 // ---------------------------------------------------------------- one mace
-export const oneMaceOn = () => !!cfg().oneMace;
+// v3.7: the mace is NORMAL again (like vanilla): no One Mace rule any more
+export const oneMaceOn = () => false;
 function maceInfo() {
   try {
     return JSON.parse(world.getDynamicProperty("smp:mace") ?? "null");

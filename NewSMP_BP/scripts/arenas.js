@@ -20,7 +20,7 @@ import { RF, OUTER_R, FIGHT_H, CONCOURSE_Y, buildArena, arenaBuilding } from "./
 //   🌿 JUNGLE ARENA (money)  $10,000 to get in. Everything goes (fight, build).
 //        Leave alive (/arena leave) = your $10,000 back. Die = your $10,000
 //        goes to your killer. You keep your items.
-//   💗 HEART SKY ARENA (hearts)  free. NO mace, wind charge, elytra, spear
+//   💗 HEART SKY ARENA (hearts)  free. NO wind charge, elytra (mace + spears OK)
 //        (they are never taken: you can't get in with them, and if one shows
 //        up in your bag inside, you are sent out with it — no damage done
 //        with it counts). Die = you lose 1 heart, it drops for the winner.
@@ -52,7 +52,7 @@ export const ARENAS = {
   },
   hearts: {
     theme: "sky", name: "§d§l💗 Heart Sky Arena", plain: "Heart Sky Arena", price: 0, icon: "textures/items/smp_heart",
-    rules: ["§cNo mace, wind charge,", "§celytra or spear.", "§7Building is allowed.", "§7You §akeep your items§7.", "", "§cDie §7= you lose §c1 heart§7,", "§7it drops for the winner"],
+    rules: ["§cNo wind charge", "§cor elytra.", "§7Building is allowed.", "§7You §akeep your items§7.", "", "§cDie §7= you lose §c1 heart§7,", "§7it drops for the winner"],
   },
   chaos: {
     theme: "chaos", name: "§6§l🎪 Chaos Arena", plain: "Chaos Arena", price: 5000, icon: "minecraft:tnt",
@@ -199,7 +199,8 @@ export function whenLoaded(dimId, loc, fn, onFail, tries = 75) {
 }
 
 // ---------------------------------------------------------------- banned items (Heart Sky Arena)
-const isBanned = (id) => id === "minecraft:mace" || id === "minecraft:wind_charge" || id === "minecraft:elytra" || /_spear$/.test(id ?? "");
+// v3.7: the mace and the spears are allowed again (normal PvP); only wind charges and elytras stay out
+const isBanned = (id) => id === "minecraft:wind_charge" || id === "minecraft:elytra";
 const EQ = [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs, EquipmentSlot.Feet, EquipmentSlot.Offhand];
 function bannedItems(p) {
   const out = new Set();
