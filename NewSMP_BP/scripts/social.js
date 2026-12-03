@@ -506,9 +506,10 @@ export function showCommands(p) {
     "§3§lTools: §r§e/mining §7· §e/upgrade §7· §e/nv §7· §e/healthbar §7· §e/outline",
     "§c§lClans: §r§e/clan §7· §e/cc <message> §7· §e/clanhome §7· §e/clantop",
     "§e§lFun: §r§e/arena §7· §e/event join §7· §e/sumo join",
+    "§d§lWhisper: §r§e/whisper <player> <message> §7(§e/dm§7) · §e/r <message>",
     "§7§lHelp: §r§e/report <player> <reason>",
   ];
-  if (isStaff(p)) lines.push("§4§lStaff: §r§e/opr §7· §e/sc §7· §e/reports §7· §e/watch §7· §e/setwarp §7· §e/deletewarp §7· §e/crategive §7· §e/end §7· §e/endlock §7· §e/backset §7· §e/setspawn §7· §e/setrank §7· §e/eco");
+  if (isStaff(p)) lines.push("§4§lStaff: §r§e/opr §7· §e/sc §7· §e/reports §7· §e/whispers §7· §e/creativelog §7· §e/watch §7· §e/setwarp §7· §e/deletewarp §7· §e/crategive §7· §e/end §7· §e/endlock §7· §e/backset §7· §e/setspawn §7· §e/setrank §7· §e/eco");
   p.sendMessage(lines.join("\n"));
 }
 

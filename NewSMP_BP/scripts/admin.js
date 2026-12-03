@@ -19,6 +19,7 @@ import { headIcon, ICON, fail, fmt, ok, getContainer, prettyName } from "./utils
 import { getMoney, setMoney } from "./economy.js";
 import { catalogItem, shopCategories, invalidateShop } from "./shop.js";
 import { getSettings, saveSettings, getPriceEdits, savePriceEdits } from "./settings.js";
+import { openWhisperLog, openCreativeLog } from "./stafflogs.js";
 import { getLogs, clearLogs, LOG_TYPES, LOG_MINS, logMin, log, timeAgo } from "./logs.js";
 import { getOwners, getChests, removeChestAt, isContainer } from "./chests.js";
 import { borderInfo, setBorder } from "./border.js";
@@ -87,8 +88,20 @@ export function openAdmin(player) {
   f.set(23, {
     icon: "textures/items/book_writable",
     name: "§b§lLogs",
-    lore: ["Who bought, sold, paid,", "placed or broke chests", "", "§eClick to open"],
+    lore: ["Valuable items, big money,", "everything the admins do", "", "§eClick to open"],
     onClick: (p) => openLogs(p, 0, {}),
+  });
+  f.set(11, {
+    icon: "textures/items/paper",
+    name: "§d§l✉ Whispers",
+    lore: ["§7Who whispered to who", "§7(/whisper, /dm, /r)", "", "§eClick to open §7(/whispers)"],
+    onClick: (p) => openWhisperLog(p, 0, openAdmin),
+  });
+  f.set(12, {
+    icon: icon("minecraft:command_block"),
+    name: "§5§l🎨 Creative Log",
+    lore: ["§7Who changed game mode (also", "§7OPs) and what they took", "§7in creative", "", "§eClick to open §7(/creativelog)"],
+    onClick: (p) => openCreativeLog(p, 0, openAdmin),
   });
   f.set(25, {
     icon: icon("minecraft:anvil"),

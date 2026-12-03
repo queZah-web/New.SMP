@@ -2,6 +2,7 @@ import { setSpawnCmd } from "./spawn.js";
 import { staffChat, report, openReports, watch, crateGive, endCommand, backSet } from "./staffcmds.js";
 import { setWarpCmd, delWarpCmd } from "./warps.js";
 import { goClanHome, topClans } from "./clans.js";
+import { whisper, reply, openWhisperLog, openCreativeLog } from "./stafflogs.js";
 import { endOpen, setEndOpen } from "./endlock.js";
 import { isStaff } from "./ranks.js";
 import { sumoBlocks, joinSumo, leaveSumo, openSumo } from "./sumo.js";
@@ -268,12 +269,26 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("bal", "Show your balance (= /money)", forPlayer(showMoney));
   cmd("clanhome", "Teleport to your clan home", forPlayer(goClanHome));
   cmd("clantop", "The top clans", forPlayer((p) => topClans(p, openClan), true));
-  cmd("sc", "Staff chat: /sc <message> (only staff see it)", forPlayer((p, m) => staffChat(p, m)), { mandatory: [S("message")] });
-  cmd("report", "Report a player to the staff: /report <player> <reason>", forPlayer((p, name, why) => {
+  // a message of many words: one word per parameter, put back together
+  const words = (n) => Array.from({ length: n }, (_, i) => S("w" + (i + 2)));
+  const join = (w) => w.filter((x) => x !== undefined).join(" ");
+  cmd("sc", "Staff chat: /sc <message> (only staff see it)", forPlayer((p, ...w) => staffChat(p, join(w))), { mandatory: [S("message")], optional: words(15) });
+  cmd("report", "Report a player to the staff: /report <player> <reason>", forPlayer((p, name, ...why) => {
     const t = findPlayer(name);
     if (!t) return fail(p, name ? `No online player called §e${name}` : "Write: /report <player> <reason>");
-    report(p, t, why);
-  }), { optional: [S("player"), S("reason")] });
+    report(p, t, join(why));
+  }), { optional: [S("player"), S("reason"), ...words(14)] });
+  // v3.9: whispers (only the two players see them; the staff log keeps them)
+  const wh = forPlayer((p, name, ...w) => {
+    const t = findPlayer(name);
+    if (!t) return fail(p, `No online player called §e${name}`);
+    whisper(p, t, join(w));
+  });
+  cmd("whisper", "Whisper to a player: /whisper <player> <message>", wh, { mandatory: [S("player"), S("message")], optional: words(14) });
+  cmd("dm", "Whisper to a player: /dm <player> <message>", wh, { mandatory: [S("player"), S("message")], optional: words(14) });
+  cmd("r", "Answer the last whisper: /r <message>", forPlayer((p, ...w) => reply(p, join(w), findPlayer)), { mandatory: [S("message")], optional: words(15) });
+  cmd("whispers", "Staff: the whisper log", forPlayer((p) => openWhisperLog(p), true));
+  cmd("creativelog", "Staff: who went into creative and what they took", forPlayer((p) => openCreativeLog(p), true));
   cmd("reports", "Staff: the reports of the players", forPlayer(openReports, true));
   cmd("watch", "Staff: watch a player (spectator), /watch again = back", forPlayer((p, name) => watch(p, name ? findPlayer(name) : undefined)), { optional: [S("player")] });
   cmd("setwarp", "Staff: add a warp where you stand: /setwarp <name>", forPlayer((p, n) => setWarpCmd(p, n)), { mandatory: [S("name")] });
