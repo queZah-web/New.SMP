@@ -11,6 +11,8 @@ import { isStaff } from "./ranks.js";
 import { log } from "./logs.js";
 import { afterCountdown, tpWaitSecs } from "./tpwait.js";
 import { buildSpawn, isBuilding, PLAZA_H } from "./spawnbuild.js";
+import { designSky, SKY_LAYOUT } from "./spawnsky.js";
+import { placeCrate, clearCrateSpots } from "./crates.js";
 import { getZone, setZone } from "./spawnzone.js";
 import { setBoards, clearBoards } from "./leaderboards.js";
 import { placeReviveBeacon } from "./lifesteal.js";
@@ -199,7 +201,7 @@ export function openSpawnAdmin(player, goBack) {
   f.set(37, {
     icon: icon("minecraft:ender_eye"),
     name: "§5§l🏰 Build the Spawn",
-    lore: ["§7Builds the big spawn (the Watcher)", "§7around where you stand (~88x88):", "§7the eye plaza, 4 ways down, the", "§7Revive Beacon, both roulettes,", "§74 leaderboards, protection,", "§7and sets the spawn there.", "", "§7Stand on FLAT open ground.", "", isBuilding() ? "§eBuilding now..." : "§cClick (asks first)"],
+    lore: ["§7Two designs to choose from:", "§b✦ Sky Sanctuary §7(floating island,", "§7  ~104x104, NEW) or §8the Watcher", "§7With everything: Revive Beacon,", "§7roulettes, crates, leaderboards,", "§7protection, spawn point.", "", "§7Stand on FLAT open ground.", "", isBuilding() ? "§eBuilding now..." : "§eClick to choose"],
     onClick: (p) => confirmBuild(p, reopen),
   });
   f.set(39, {
@@ -252,17 +254,57 @@ export function openSpawnAdmin(player, goBack) {
 
 function confirmBuild(admin, back) {
   const f = new ChestForm("§5§lBuild the spawn here?");
-  f.set(13, { icon: icon("minecraft:ender_eye"), name: "§5§l🏰 The Watcher", lore: ["§7~88 x 88 blocks around you,", "§7up to ~40 blocks high.", "§7Blocks there are replaced.", "§7Takes about a minute."] });
-  f.set(29, {
-    icon: "textures/smp/pane_lime",
-    name: "§a§lYes, build it",
+  f.set(4, { icon: icon("minecraft:compass"), name: "§f§lChoose the design", lore: ["§7It is built around where you", "§7stand (you = the middle, on", "§7the ground). Blocks there are", "§7replaced. Stay close while", "§7it builds."] });
+  f.set(20, {
+    icon: icon("minecraft:light_blue_stained_glass"),
+    name: "§b§l✦ Sky Sanctuary §r§a(new)",
+    lore: ["§7A floating island 24 blocks up,", "§7~104 x 104 blocks:", "§f• §7white plaza with a crystal star", "§f• §7the Crystal Gate with wings", "§f• §75 crates in front of the gate", "§f• §7Revive Beacon, 2 roulette daises", "§f• §7Hall of Fame: 4 leaderboards", "§f• §74 spiral ramps down (no jumping)", "§f• §7cherry trees, crystal spires,", "§7  glass waterfalls, 4 mini islands", "", "§aNo water, no redstone: no lag", "§7~25,000 blocks, a few minutes", "", "§eClick to build"],
+    onClick: (p) => {
+      if (isBuilding()) return fail(p, "It is being built already.");
+      buildSpawn(p, (o) => finishSky(p, o), designSky(), "§bthe Sky Sanctuary");
+    },
+  });
+  f.set(24, {
+    icon: icon("minecraft:ender_eye"),
+    name: "§5§l🏰 The Watcher",
+    lore: ["§7The old one: a dark creature", "§7with tentacles and a green eye.", "§7~88 x 88 blocks, ~40 high.", "", "§eClick to build"],
     onClick: (p) => {
       if (isBuilding()) return fail(p, "It is being built already.");
       buildSpawn(p, (o) => finishSpawn(p, o));
     },
   });
-  f.set(33, { icon: "textures/smp/pane_red", name: "§c§lNo", onClick: back });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: back });
+  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
+  f.fillGlass();
   f.show(admin);
+}
+/** after the Sky Sanctuary: spawn point, protection, beacon, roulettes, crates, leaderboards */
+function finishSky(admin, o) {
+  const dim = world.getDimension(o.dim);
+  const L = SKY_LAYOUT;
+  const at = (p) => ({ x: o.x + p.x, y: o.y + p.y, z: o.z + p.z });
+  const sp = at(L.spawn);
+  world.setDynamicProperty("smp:spawn", JSON.stringify({ ...sp, dim: o.dim, rx: 0, ry: L.spawn.ry }));
+  setZone({ dim: o.dim, x: o.x, y: o.y, z: o.z, r: L.zone, on: true });
+  try {
+    placeReviveBeacon(dim, o.x + L.beacon.x, o.y + L.beacon.y, o.z + L.beacon.z);
+  } catch {}
+  try {
+    placeWheel("tools", dim, at(L.tools), L.tools.yaw);
+    placeWheel("armor", dim, at(L.armor), L.armor.yaw);
+  } catch {}
+  try {
+    clearCrateSpots();
+    for (const c of L.crates) placeCrate(dim, o.x + c.x, o.y + c.y, o.z + c.z, c.k);
+  } catch {}
+  setBoards(L.boards.map((b) => ({ dim: o.dim, ...at(b), kind: b.kind })));
+  try {
+    if (admin.isValid) {
+      admin.teleport(sp, { dimension: dim, rotation: { x: 0, y: L.spawn.ry } });
+      admin.sendMessage("§b§l✦ Sky Sanctuary ready: §r§7spawn point, protection (60 blocks), Revive Beacon + 5 crates (north, at the gate), Tools Roulette (east), Armor Roulette (west), Hall of Fame leaderboards (south), 4 ramps down (corners).");
+    }
+  } catch {}
+  log("ADMIN", admin.name ?? "?", "sky spawn setup done");
 }
 /** after the build: spawn point, protection, beacon, roulettes, leaderboards */
 function finishSpawn(admin, o) {

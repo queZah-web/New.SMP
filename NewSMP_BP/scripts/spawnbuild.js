@@ -168,59 +168,97 @@ export function design() {
 }
 
 let building = false;
-/** build at the admin's feet (centre on the ground). onDone(origin) when finished */
-export function buildSpawn(admin, onDone) {
+// "minecraft:azalea_leaves@persistent_bit=true" -> a permutation with states
+const FALLBACK = { "minecraft:smooth_quartz_slab": "minecraft:polished_tuff_slab", "minecraft:short_grass": "minecraft:tallgrass", "minecraft:azalea_leaves_flowered": "minecraft:azalea_leaves", "minecraft:chiseled_quartz_block": "minecraft:quartz_block" };
+function resolve(spec) {
+  const [id, st] = spec.split("@");
+  const states = {};
+  if (st) for (const kv of st.split(",")) {
+    const [k, v] = kv.split("=");
+    states[k] = v === "true" ? true : v === "false" ? false : isNaN(Number(v)) ? v : Number(v);
+  }
+  for (const x of [id, FALLBACK[id]]) {
+    if (!x) continue;
+    try {
+      return BlockPermutation.resolve(x, states);
+    } catch {}
+    try {
+      return BlockPermutation.resolve(x);
+    } catch {}
+  }
+  return null;
+}
+/** build at the admin's feet (centre on the ground). onDone(origin) when finished.
+ *  map: the design (default: the Watcher). Bottom to top, so flowers / lanterns
+ *  always have their block under them; air only where something is in the way. */
+export function buildSpawn(admin, onDone, map = design(), label = "the spawn") {
   if (building) return notify(admin, "§cThe spawn is being built already");
   building = true;
   const dim = admin.dimension;
   const o = { x: Math.floor(admin.location.x), y: Math.floor(admin.location.y), z: Math.floor(admin.location.z) };
-  const blocks = [...design()];
-  // keep the area loaded while building
+  const blocks = [...map].map(([k, id]) => {
+    const [x, y, z] = k.split("|").map(Number);
+    return [x, y, z, id];
+  }).sort((a, b) => a[1] - b[1] || a[0] - b[0] || a[2] - b[2]);
+  // keep the area loaded while building (4 chunks around: ~64 blocks)
   try {
     dim.runCommand(`tickingarea add circle ${o.x} ${o.y} ${o.z} 4 smp_spawn_build true`);
   } catch {}
-  admin.sendMessage(`§d🏰 Building the spawn: §f${blocks.length.toLocaleString("en-US")}§d blocks. Stay close — it takes about a minute.`);
-  log("ADMIN", admin.name, `started building the spawn at ${o.x} ${o.y} ${o.z}`);
-  let done = 0, failed = 0;
+  admin.sendMessage(`§d🏰 Building ${label}: §f${blocks.length.toLocaleString("en-US")}§d blocks. Stay close — it takes a few minutes, the server keeps running normally.`);
+  log("ADMIN", admin.name, `started building ${label} at ${o.x} ${o.y} ${o.z}`);
+  let done = 0;
   const perms = new Map();
   const perm = (id) => {
-    if (!perms.has(id)) {
-      try {
-        perms.set(id, BlockPermutation.resolve(id));
-      } catch {
-        perms.set(id, null);
-      }
-    }
+    if (!perms.has(id)) perms.set(id, resolve(id));
     return perms.get(id);
   };
-  function* job() {
-    for (const [key, id] of blocks) {
-      const [x, y, z] = key.split("|").map(Number);
-      try {
-        const b = dim.getBlock({ x: o.x + x, y: o.y + y, z: o.z + z });
-        const p = perm(id);
-        if (b && p) b.setPermutation(p);
-        else failed++;
-      } catch {
-        failed++;
+  const place = (x, y, z, id) => {
+    try {
+      const b = dim.getBlock({ x: o.x + x, y: o.y + y, z: o.z + z });
+      if (!b) return false;
+      if (id === "minecraft:air") {
+        if (!b.isAir) b.setType("minecraft:air");
+        return true;
       }
-      if (++done % 1500 === 0) {
+      const p = perm(id);
+      if (p) b.setPermutation(p);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  function* job() {
+    let failed = [];
+    for (const [x, y, z, id] of blocks) {
+      if (!place(x, y, z, id)) failed.push([x, y, z, id]);
+      if (++done % 2000 === 0) {
         try {
-          if (admin.isValid) notify(admin, `§dBuilding the spawn: ${Math.floor((done / blocks.length) * 100)}%`);
+          if (admin.isValid) notify(admin, `§dBuilding ${label.replace(/§./g, "")}: ${Math.floor((done / blocks.length) * 100)}%`);
         } catch {}
       }
-      yield;
+      if (done % 3 === 0) yield;
+    }
+    // a second try for blocks whose chunk was not loaded yet
+    for (let t = 0; t < 2 && failed.length; t++) {
+      for (let w = 0; w < 100; w++) yield;
+      const again = failed;
+      failed = [];
+      for (const b of again) {
+        if (!place(...b)) failed.push(b);
+        yield;
+      }
     }
     building = false;
     try {
       dim.runCommand("tickingarea remove smp_spawn_build");
     } catch {}
-    log("ADMIN", admin.name ?? "?", `spawn built (${done - failed} blocks${failed ? `, ${failed} not placed` : ""})`);
+    log("ADMIN", admin.name ?? "?", `built ${label} (${blocks.length - failed.length} blocks${failed.length ? `, ${failed.length} not placed` : ""})`);
     try {
-      if (admin.isValid) admin.sendMessage(`§a§l🏰 The spawn is built!${failed ? ` §r§7(${failed} blocks were in unloaded chunks — build again closer)` : ""}`);
+      if (admin.isValid) admin.sendMessage(`§a§l🏰 ${label} is built!${failed.length ? ` §r§7(${failed.length} blocks were in unloaded chunks — build again closer)` : ""}`);
     } catch {}
     onDone?.({ dim: dim.id, ...o });
   }
-  system.runJob(job());
+  // a moment for the area to load first
+  system.runTimeout(() => system.runJob(job()), 60);
 }
 export const isBuilding = () => building;

@@ -350,13 +350,15 @@ function saveSpots(s) {
   spotsCache = s;
   world.setDynamicProperty(PLACE, JSON.stringify(s));
 }
+/** forget every crate spot (a new spawn puts its own) */
+export const clearCrateSpots = () => saveSpots([]);
 const spotAt = (dim, l) => spots().find((s) => s.dim === dim && s.x === l.x && s.y === l.y && s.z === l.z);
 const set = (dim, x, y, z, id) => {
   try {
     dim.getBlock({ x, y, z })?.setPermutation(BlockPermutation.resolve(id));
   } catch {}
 };
-function placeCrate(dim, x, y, z, k) {
+export function placeCrate(dim, x, y, z, k) {
   // a 3x3 pedestal: dark corners, coloured glass sides, a sea lantern under the crate, end rods on the corners
   for (let dx = -1; dx <= 1; dx++)
     for (let dz = -1; dz <= 1; dz++) {
