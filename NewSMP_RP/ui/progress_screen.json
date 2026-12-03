@@ -1,0 +1,37 @@
+{
+  "namespace": "progress",
+
+  // ZYTHER SMP² — the big logo on the loading screen (joining, Nether / End...)
+  // in place of the Minecraft title; the loading box goes a little lower
+  "zyther_logo": {
+    "type": "image",
+    "texture": "textures/smp/loading_logo",
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "offset": [ 0, "1%" ],
+    "size": [ "306%y", "35%" ],
+    "keep_ratio": true,
+    "layer": -2
+  },
+
+  "world_convert_modal_progress_screen_content": {
+    "modifications": [
+      { "array_name": "controls", "operation": "remove", "control_name": "title_panel_content" },
+      { "array_name": "controls", "operation": "remove", "control_name": "world_modal_progress_panel" },
+      {
+        "array_name": "controls",
+        "operation": "insert_before",
+        "control_name": "popup_dialog_factory",
+        "value": [
+          { "zyther_logo@progress.zyther_logo": {} },
+          {
+            "world_modal_progress_panel@progress.world_modal_progress_panel": {
+              "$modal_button_panel_type": "progress.modal_button_panel",
+              "offset": [ 0, "11%" ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
