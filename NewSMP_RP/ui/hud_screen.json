@@ -104,7 +104,7 @@
              "type": "panel",
              "size": [
               50,
-              1
+              2
              ]
             }
            },
@@ -139,8 +139,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -241,7 +241,7 @@
              "type": "panel",
              "size": [
               63,
-              1
+              2
              ]
             }
            },
@@ -276,8 +276,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -378,7 +378,7 @@
              "type": "panel",
              "size": [
               76,
-              1
+              2
              ]
             }
            },
@@ -413,8 +413,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -515,7 +515,7 @@
              "type": "panel",
              "size": [
               89,
-              1
+              2
              ]
             }
            },
@@ -550,8 +550,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -652,7 +652,7 @@
              "type": "panel",
              "size": [
               102,
-              1
+              2
              ]
             }
            },
@@ -687,8 +687,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -789,7 +789,7 @@
              "type": "panel",
              "size": [
               115,
-              1
+              2
              ]
             }
            },
@@ -824,8 +824,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -926,7 +926,7 @@
              "type": "panel",
              "size": [
               128,
-              1
+              2
              ]
             }
            },
@@ -961,8 +961,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -1063,7 +1063,7 @@
              "type": "panel",
              "size": [
               141,
-              1
+              2
              ]
             }
            },
@@ -1098,8 +1098,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -1200,7 +1200,7 @@
              "type": "panel",
              "size": [
               154,
-              1
+              2
              ]
             }
            },
@@ -1235,8 +1235,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -1337,7 +1337,7 @@
              "type": "panel",
              "size": [
               167,
-              1
+              2
              ]
             }
            },
@@ -1372,8 +1372,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -1474,7 +1474,7 @@
              "type": "panel",
              "size": [
               180,
-              1
+              2
              ]
             }
            },
@@ -1509,8 +1509,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -1611,7 +1611,7 @@
              "type": "panel",
              "size": [
               193,
-              1
+              2
              ]
             }
            },
@@ -1646,8 +1646,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -1748,7 +1748,7 @@
              "type": "panel",
              "size": [
               206,
-              1
+              2
              ]
             }
            },
@@ -1783,8 +1783,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -1885,7 +1885,7 @@
              "type": "panel",
              "size": [
               219,
-              1
+              2
              ]
             }
            },
@@ -1920,8 +1920,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -2022,7 +2022,7 @@
              "type": "panel",
              "size": [
               232,
-              1
+              2
              ]
             }
            },
@@ -2057,8 +2057,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -2159,7 +2159,7 @@
              "type": "panel",
              "size": [
               245,
-              1
+              2
              ]
             }
            },
@@ -2194,8 +2194,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -2296,7 +2296,7 @@
              "type": "panel",
              "size": [
               50,
-              1
+              2
              ]
             }
            },
@@ -2331,8 +2331,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -2433,7 +2433,7 @@
              "type": "panel",
              "size": [
               63,
-              1
+              2
              ]
             }
            },
@@ -2468,8 +2468,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -2570,7 +2570,7 @@
              "type": "panel",
              "size": [
               76,
-              1
+              2
              ]
             }
            },
@@ -2605,8 +2605,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -2707,7 +2707,7 @@
              "type": "panel",
              "size": [
               89,
-              1
+              2
              ]
             }
            },
@@ -2742,8 +2742,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -2844,7 +2844,7 @@
              "type": "panel",
              "size": [
               102,
-              1
+              2
              ]
             }
            },
@@ -2879,8 +2879,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -2981,7 +2981,7 @@
              "type": "panel",
              "size": [
               115,
-              1
+              2
              ]
             }
            },
@@ -3016,8 +3016,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -3118,7 +3118,7 @@
              "type": "panel",
              "size": [
               128,
-              1
+              2
              ]
             }
            },
@@ -3153,8 +3153,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -3255,7 +3255,7 @@
              "type": "panel",
              "size": [
               141,
-              1
+              2
              ]
             }
            },
@@ -3290,8 +3290,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -3392,7 +3392,7 @@
              "type": "panel",
              "size": [
               154,
-              1
+              2
              ]
             }
            },
@@ -3427,8 +3427,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -3529,7 +3529,7 @@
              "type": "panel",
              "size": [
               167,
-              1
+              2
              ]
             }
            },
@@ -3564,8 +3564,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -3666,7 +3666,7 @@
              "type": "panel",
              "size": [
               180,
-              1
+              2
              ]
             }
            },
@@ -3701,8 +3701,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -3803,7 +3803,7 @@
              "type": "panel",
              "size": [
               193,
-              1
+              2
              ]
             }
            },
@@ -3838,8 +3838,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -3940,7 +3940,7 @@
              "type": "panel",
              "size": [
               206,
-              1
+              2
              ]
             }
            },
@@ -3975,8 +3975,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -4077,7 +4077,7 @@
              "type": "panel",
              "size": [
               219,
-              1
+              2
              ]
             }
            },
@@ -4112,8 +4112,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -4214,7 +4214,7 @@
              "type": "panel",
              "size": [
               232,
-              1
+              2
              ]
             }
            },
@@ -4249,8 +4249,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -4351,7 +4351,7 @@
              "type": "panel",
              "size": [
               245,
-              1
+              2
              ]
             }
            },
@@ -4386,8 +4386,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -4488,7 +4488,7 @@
              "type": "panel",
              "size": [
               50,
-              1
+              2
              ]
             }
            },
@@ -4523,8 +4523,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -4625,7 +4625,7 @@
              "type": "panel",
              "size": [
               63,
-              1
+              2
              ]
             }
            },
@@ -4660,8 +4660,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -4762,7 +4762,7 @@
              "type": "panel",
              "size": [
               76,
-              1
+              2
              ]
             }
            },
@@ -4797,8 +4797,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -4899,7 +4899,7 @@
              "type": "panel",
              "size": [
               89,
-              1
+              2
              ]
             }
            },
@@ -4934,8 +4934,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -5036,7 +5036,7 @@
              "type": "panel",
              "size": [
               102,
-              1
+              2
              ]
             }
            },
@@ -5071,8 +5071,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -5173,7 +5173,7 @@
              "type": "panel",
              "size": [
               115,
-              1
+              2
              ]
             }
            },
@@ -5208,8 +5208,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -5310,7 +5310,7 @@
              "type": "panel",
              "size": [
               128,
-              1
+              2
              ]
             }
            },
@@ -5345,8 +5345,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -5447,7 +5447,7 @@
              "type": "panel",
              "size": [
               141,
-              1
+              2
              ]
             }
            },
@@ -5482,8 +5482,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -5584,7 +5584,7 @@
              "type": "panel",
              "size": [
               154,
-              1
+              2
              ]
             }
            },
@@ -5619,8 +5619,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -5721,7 +5721,7 @@
              "type": "panel",
              "size": [
               167,
-              1
+              2
              ]
             }
            },
@@ -5756,8 +5756,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -5858,7 +5858,7 @@
              "type": "panel",
              "size": [
               180,
-              1
+              2
              ]
             }
            },
@@ -5893,8 +5893,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -5995,7 +5995,7 @@
              "type": "panel",
              "size": [
               193,
-              1
+              2
              ]
             }
            },
@@ -6030,8 +6030,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -6132,7 +6132,7 @@
              "type": "panel",
              "size": [
               206,
-              1
+              2
              ]
             }
            },
@@ -6167,8 +6167,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -6269,7 +6269,7 @@
              "type": "panel",
              "size": [
               219,
-              1
+              2
              ]
             }
            },
@@ -6304,8 +6304,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -6406,7 +6406,7 @@
              "type": "panel",
              "size": [
               232,
-              1
+              2
              ]
             }
            },
@@ -6441,8 +6441,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -6543,7 +6543,7 @@
              "type": "panel",
              "size": [
               245,
-              1
+              2
              ]
             }
            },
@@ -6578,8 +6578,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -6680,7 +6680,7 @@
              "type": "panel",
              "size": [
               50,
-              1
+              2
              ]
             }
            },
@@ -6715,8 +6715,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -6817,7 +6817,7 @@
              "type": "panel",
              "size": [
               63,
-              1
+              2
              ]
             }
            },
@@ -6852,8 +6852,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -6954,7 +6954,7 @@
              "type": "panel",
              "size": [
               76,
-              1
+              2
              ]
             }
            },
@@ -6989,8 +6989,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -7091,7 +7091,7 @@
              "type": "panel",
              "size": [
               89,
-              1
+              2
              ]
             }
            },
@@ -7126,8 +7126,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -7228,7 +7228,7 @@
              "type": "panel",
              "size": [
               102,
-              1
+              2
              ]
             }
            },
@@ -7263,8 +7263,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -7365,7 +7365,7 @@
              "type": "panel",
              "size": [
               115,
-              1
+              2
              ]
             }
            },
@@ -7400,8 +7400,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -7502,7 +7502,7 @@
              "type": "panel",
              "size": [
               128,
-              1
+              2
              ]
             }
            },
@@ -7537,8 +7537,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -7639,7 +7639,7 @@
              "type": "panel",
              "size": [
               141,
-              1
+              2
              ]
             }
            },
@@ -7674,8 +7674,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -7776,7 +7776,7 @@
              "type": "panel",
              "size": [
               154,
-              1
+              2
              ]
             }
            },
@@ -7811,8 +7811,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -7913,7 +7913,7 @@
              "type": "panel",
              "size": [
               167,
-              1
+              2
              ]
             }
            },
@@ -7948,8 +7948,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -8050,7 +8050,7 @@
              "type": "panel",
              "size": [
               180,
-              1
+              2
              ]
             }
            },
@@ -8085,8 +8085,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -8187,7 +8187,7 @@
              "type": "panel",
              "size": [
               193,
-              1
+              2
              ]
             }
            },
@@ -8222,8 +8222,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -8324,7 +8324,7 @@
              "type": "panel",
              "size": [
               206,
-              1
+              2
              ]
             }
            },
@@ -8359,8 +8359,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -8461,7 +8461,7 @@
              "type": "panel",
              "size": [
               219,
-              1
+              2
              ]
             }
            },
@@ -8496,8 +8496,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -8598,7 +8598,7 @@
              "type": "panel",
              "size": [
               232,
-              1
+              2
              ]
             }
            },
@@ -8633,8 +8633,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",
@@ -8735,7 +8735,7 @@
              "type": "panel",
              "size": [
               245,
-              1
+              2
              ]
             }
            },
@@ -8770,8 +8770,8 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.9,
-             "line_padding": 0.5,
+             "font_scale_factor": 0.92,
+             "line_padding": 0.95,
              "bindings": [
               {
                "binding_name": "#hud_subtitle_text_string",

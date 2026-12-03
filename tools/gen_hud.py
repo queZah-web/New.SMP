@@ -55,7 +55,8 @@ def view(src, target):
 # panel widths: the script measures the text and picks the smallest width
 # that fits, and adds its letter to the marker (§s§b§<pos>§<w>)
 WIDTHS = {ch: 50 + 13 * i for i, ch in enumerate("ghijklmnopqrstuv")}  # 50 .. 245 px
-HEAD_SCALE, BODY_SCALE = 1.0, 0.9  # smaller text so the panel takes little space (v2.7: -10% / -7%)
+HEAD_SCALE, BODY_SCALE = 1.0, 0.92  # the text a bit smaller (was 1.1 / 0.97) ...
+BODY_PAD, HEAD_GAP = 0.95, 2         # ... in a panel of exactly the same size as before (was 0.5 / 1)
 
 def board(marker, anchor, offset, w):
     return {
@@ -75,12 +76,12 @@ def board(marker, anchor, offset, w):
                     "font_scale_factor": HEAD_SCALE,
                     "bindings": [glob("#hud_title_text_string"),
                                  view(f"((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '{marker}')", "#text")]}}]}},
-                {"gap1": {"type": "panel", "size": [w, 1]}},
+                {"gap1": {"type": "panel", "size": [w, HEAD_GAP]}},
                 {"line": {"type": "image", "texture": "textures/smp/board_line", "size": [w, 1], "layer": 2}},
                 {"gap2": {"type": "panel", "size": [w, 3]}},
                 {"body": {
                     "type": "label", "size": [w, "default"], "text": "#text", "shadow": True,
-                    "layer": 2, "localize": False, "font_scale_factor": BODY_SCALE, "line_padding": 0.5,
+                    "layer": 2, "localize": False, "font_scale_factor": BODY_SCALE, "line_padding": BODY_PAD,
                     "bindings": [{"binding_name": "#hud_subtitle_text_string", "binding_name_override": "#text",
                                   "binding_type": "global"}]}},
             ]}}],
