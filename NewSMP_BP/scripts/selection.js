@@ -75,6 +75,26 @@ function line(p, axis, cx, cy, cz, half, t, vars) {
     put("smp:sel_yz", t, half);
   }
 }
+// Full Frame: the same, but the Y-Z quad the right way round (in the y-z plane the
+// first size is along z). The old way put that quad across the edge: half a block of
+// it stuck out of the frame on every edge ("poles"). Corners Only keeps the old way.
+function edge(p, axis, cx, cy, cz, half, t, vars) {
+  const put = (id, sx, sy) => {
+    vars.setFloat("variable.sx", sx);
+    vars.setFloat("variable.sy", sy);
+    p.spawnParticle(id, { x: cx, y: cy, z: cz }, vars);
+  };
+  if (axis === "x") {
+    put("smp:sel_xy", half, t);
+    put("smp:sel_xz", half, t);
+  } else if (axis === "y") {
+    put("smp:sel_xy", t, half);
+    put("smp:sel_yz", t, half);
+  } else {
+    put("smp:sel_xz", t, half);
+    put("smp:sel_yz", half, t);
+  }
+}
 function draw(p, b, o, tick) {
   const vars = new MolangVariableMap();
   const rgb = SEL_COLORS[o.color]?.[2] ?? hsv((tick / 80) % 1);
@@ -92,9 +112,9 @@ function draw(p, b, o, tick) {
     }
     return;
   }
-  for (const y of [y0, y1]) for (const z of [z0, z1]) line(p, "x", mx, y, z, L / 2, t, vars);
-  for (const x of [x0, x1]) for (const z of [z0, z1]) line(p, "y", x, my, z, L / 2, t, vars);
-  for (const x of [x0, x1]) for (const y of [y0, y1]) line(p, "z", x, y, mz, L / 2, t, vars);
+  for (const y of [y0, y1]) for (const z of [z0, z1]) edge(p, "x", mx, y, z, L / 2, t, vars);
+  for (const x of [x0, x1]) for (const z of [z0, z1]) edge(p, "y", x, my, z, L / 2, t, vars);
+  for (const x of [x0, x1]) for (const y of [y0, y1]) edge(p, "z", x, y, mz, L / 2, t, vars);
 }
 let tick = 0;
 system.runInterval(() => {
