@@ -386,10 +386,6 @@ export function openMenu(player) {
   place(19, [byName(travel, "Homes"), byName(travel, "Spawn"), byName(travel, "Random"), byName(travel, "Teleport Request"), byName(travel, "Back"), byName(travel, "Arenas"), byName(travel, "Clan")]);
   place(28, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Mining"), byName(rewards, "Upgrade"), byName(rewards, "Night Vision"), byName(rewards, "Crowns"), byName(travel, "Death Fight")]);
   [byName(you, "Settings"), byName(you, "Dashboard"), you.find((x) => x.name.includes("Crown:")), byName(you, "Commands")].forEach((it, i) => it && f.set([37, 39, 41, 43][i], it));
-  // admins: the spawn settings, bottom right
-  if (isStaff(player)) {
-    f.set(53, { icon: I("minecraft:lodestone"), name: "§c§l✦ Spawn Settings", lore: ["§7Admin only", `§7Spawn: ${spawnText()}`, "", "§7Set it where you stand,", "§7wait time, new players", "", "§eClick to open"], onClick: (p) => openSpawnAdmin(p, openMenu) });
-  }
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.fillGlass();
   f.show(player);

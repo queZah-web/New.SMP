@@ -1,3 +1,4 @@
+import { isStaff } from "./ranks.js";
 import { moneyFx } from "./notify.js";
 import { actionBar } from "./regen.js";
 import { discounted, priceFor, was } from "./playerranks.js";
@@ -631,6 +632,7 @@ system.runInterval(() => {
 
 // ---------------------------------------------------------------- admin
 export function openToolsAdmin(admin, goBack) {
+  if (!isStaff(admin)) return;
   const c = tcfg();
   const f = new ChestForm("§8§lEdit » Mining Tools");
   Object.entries(RENTALS).forEach(([key, t], i) => {

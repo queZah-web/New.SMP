@@ -1,3 +1,4 @@
+import { isStaff } from "./ranks.js";
 import { actionBar } from "./regen.js";
 import { system, world, Player, StructureSaveMode } from "@minecraft/server";
 import { addMoney } from "./economy.js";
@@ -516,7 +517,7 @@ system.runInterval(() => {
         try { const top = p.dimension.getTopmostBlock({ x: p.location.x, z: p.location.z }); p.teleport({ ...p.location, y: (top?.location.y ?? b.floor) + 1 }, { dimension: p.dimension }); } catch {}
       }
       if (t % 4 === 0) actionBar(p, `§c⚔ §fAlive: §c${alive} §8| §fKills: §c${r.kills} §8| §fTime: §e${clock(S.endAt - now)}`);
-    } else if (inside && !p.hasTag("smp_admin")) {
+    } else if (inside && !isStaff(p)) {
       // spectators / dead players are kept out of the arena
       const l = p.location;
       const dx = Math.min(Math.abs(l.x - b.minX), Math.abs(l.x - b.maxX)), dz = Math.min(Math.abs(l.z - b.minZ), Math.abs(l.z - b.maxZ));

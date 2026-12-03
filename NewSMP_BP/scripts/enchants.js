@@ -1,3 +1,4 @@
+import { isStaff } from "./ranks.js";
 import { discounted, discountLore, priceFor, was } from "./playerranks.js";
 import { ItemStack, EnchantmentTypes } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
@@ -409,6 +410,7 @@ export function openHandEnchant(player, sel, goBack) {
 
 // ================================================================ admin
 export function openEnchantAdmin(admin, goBack, groupId = "armor") {
+  if (!isStaff(admin)) return;
   const c = ecfg();
   const f = new ChestForm("§8§lEdit » Enchantments");
   const g = ENCH_GROUPS.find((x) => x.id === groupId) ?? ENCH_GROUPS[0];

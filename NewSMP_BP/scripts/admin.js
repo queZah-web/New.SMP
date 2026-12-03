@@ -47,7 +47,7 @@ import { EFFECTS, TITLE_TEXT, crownCfg, crownKeys, saveCrown, holders, crownLore
 // Only players who opened /opr (an operator-only command) get an admin session.
 const sessions = new Set();
 world.afterEvents.playerLeave.subscribe(({ playerId }) => sessions.delete(playerId));
-const isAdmin = (p) => sessions.has(p.id) || isOp(p) || isOwner(p);
+const isAdmin = (p) => isOp(p) || isOwner(p); // live check, every screen and every click
 
 /** called by the /opr command (the game only lets operators run it) */
 export function openAdminCommand(player) {

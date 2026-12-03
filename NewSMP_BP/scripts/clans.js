@@ -1,3 +1,4 @@
+import { isStaff } from "./ranks.js";
 import { isMuted } from "./punish.js";
 import { afterCountdown } from "./tpwait.js";
 import { discounted, priceFor } from "./playerranks.js";
@@ -595,6 +596,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
 
 // ---------------------------------------------------------------- admin
 export function openClanAdmin(admin, goBack) {
+  if (!isStaff(admin)) return;
   const c = clcfg();
   const f = new ChestForm("§8§lEdit » Clans");
   f.set(20, {

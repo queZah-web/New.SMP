@@ -57,8 +57,9 @@ export function isOp(p) {
   } catch {}
   return false;
 }
-/** owner, operators and players who opened /opr */
-export const isStaff = (p) => isOwner(p) || isOp(p) || p.hasTag("smp_admin");
+/** admin powers: ONLY the owner and real operators (checked live: an admin crown, an old
+ *  tag or being de-opped gives nothing) */
+export const isStaff = (p) => isOwner(p) || isOp(p);
 
 export function rankOf(p) {
   if (isOwner(p)) return "owner";

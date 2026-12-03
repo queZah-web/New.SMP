@@ -1,3 +1,4 @@
+import { isStaff } from "./ranks.js";
 import { actionBar } from "./regen.js";
 import { discounted, priceFor } from "./playerranks.js";
 import { afterCountdown } from "./tpwait.js";
@@ -223,6 +224,7 @@ function findCave(dim, pt) {
 
 // ---------------------------------------------------------------- admin
 export function openRtpAdmin(admin, goBack) {
+  if (!isStaff(admin)) return;
   const c = rtcfg();
   const f = new ChestForm("§8§lEdit » Random Teleport");
   f.set(20, {

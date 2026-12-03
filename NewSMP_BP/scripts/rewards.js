@@ -1,3 +1,4 @@
+import { isStaff } from "./ranks.js";
 import { system, world, ItemStack, EnchantmentTypes } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced, GLASS_DARK } from "./chestui.js";
@@ -257,6 +258,7 @@ function claimKit(player, k) {
 
 // ---------------------------------------------------------------- admin
 export async function openRewardsAdmin(admin, goBack) {
+  if (!isStaff(admin)) return;
   const c = rcfg();
   const f = new ChestForm("§8§lEdit » Daily Reward & Kits");
   f.set(20, {
