@@ -2,6 +2,7 @@ import { openSumoAdmin, sumoState } from "./sumo.js";
 import { openBountyAdmin } from "./bounty.js";
 import { openCrateAdmin } from "./crates.js";
 import { openWarpAdmin, getWarps } from "./warps.js";
+import { endOpen, setEndOpen } from "./endlock.js";
 import { openArenaAdmin } from "./arenas.js";
 import { mobcapDefaults } from "./mobcap.js";
 import { openLifestealAdmin } from "./lifesteal.js";
@@ -178,6 +179,17 @@ export function openAdmin(player) {
     name: "§b§l✦ Warps",
     lore: [`§7Warps: §f${getWarps().length}`, "§7Add a warp where you stand,", "§7move, rename, hide, delete", "", "§eClick to open"],
     onClick: (p) => openWarpAdmin(p, openAdmin),
+  });
+  const eo = endOpen();
+  f.set(31, {
+    icon: icon(eo ? "minecraft:ender_eye" : "minecraft:end_portal_frame"),
+    green: eo,
+    name: `§5§l✦ The End: ${eo ? "§aOPEN" : "§c🔒 CLOSED"}`,
+    lore: eo ? ["§7Players can go to the End.", "", "§eClick to CLOSE it", "§7(players inside go to spawn)"] : ["§7Nobody can get in: no eyes", "§7in the portal, everybody", "§7inside is sent to the spawn.", "", "§eClick to OPEN it for everybody"],
+    onClick: (p) => {
+      setEndOpen(p, !endOpen());
+      openAdmin(p);
+    },
   });
   f.set(49, close());
   f.border().show(player);
