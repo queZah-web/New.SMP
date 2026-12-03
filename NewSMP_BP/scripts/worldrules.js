@@ -1,3 +1,4 @@
+import { ownName } from "./utils.js";
 import { pref } from "./prefs.js";
 import { actionBar } from "./regen.js";
 import { system, world, Player, ItemStack } from "@minecraft/server";
@@ -261,7 +262,7 @@ system.runInterval(() => {
     const keepScore = (e) => {
       let s = 0;
       try {
-        if (e.nameTag) s += 4;
+        if (ownName(e)) s += 4;
         if (e.getComponent("minecraft:is_tamed")) s += 4;
         if (!e.getComponent("minecraft:is_baby")) s += 1;
       } catch {}

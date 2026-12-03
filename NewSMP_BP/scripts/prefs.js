@@ -90,7 +90,7 @@ export function openSettings(player) {
       item: {
         icon: "textures/items/smp_heart",
         name: "§c§l❤ Health Bars",
-        lore: ["§7A bar with % over players,", "§7monsters and animals (only", "§7you see it). Style, colour,", "§7size, distance...", "", "§e/healthbar §7· §eClick to set it up"],
+        lore: ["§7A bar with % under the name", "§7of players, monsters and", "§7animals (set by the admins)", "", "§e/healthbar §7· §eClick to see it"],
         onClick: (p) => openHealthBar(p, openSettings),
       },
       state: o.on,

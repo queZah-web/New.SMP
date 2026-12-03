@@ -4,7 +4,7 @@ import { system, world, Player } from "@minecraft/server";
 import { ChestForm, PAGE_SLOTS } from "./chestui.js";
 import { getMoney, topBalances } from "./economy.js";
 import { getIcon } from "./icons.js";
-import { headIcon, ICON, ok } from "./utils.js";
+import { headIcon, ICON, ok, ownName } from "./utils.js";
 import { getSettings } from "./settings.js";
 import { rankLabel } from "./ranks.js";
 
@@ -256,7 +256,7 @@ const CAUSE = {
 function nameOf(e) {
   if (!e) return "";
   if (e instanceof Player) return e.name;
-  return e.nameTag || e.typeId.replace(/^minecraft:/, "").split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+  return ownName(e) || e.typeId.replace(/^minecraft:/, "").split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 }
 
 world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {

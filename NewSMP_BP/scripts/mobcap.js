@@ -1,3 +1,4 @@
+import { ownName } from "./utils.js";
 import { system, world } from "@minecraft/server";
 import { getSettings } from "./settings.js";
 
@@ -19,7 +20,7 @@ const full = new Map(); // playerId -> { dim, x, z } of players whose area is fu
 
 const keep = (e) => {
   try {
-    return KEEP.has(e.typeId) || !!e.nameTag;
+    return KEEP.has(e.typeId) || !!ownName(e); // (not the health bar line)
   } catch {
     return true;
   }

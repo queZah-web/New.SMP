@@ -155,12 +155,23 @@ function chatStyle(p) {
 let step = 0; // shine animation of the badges above the head
 let tagExtra = () => "";
 export const setTagExtra = (fn) => (tagExtra = fn);
+// the health bar line (hpbar.js) — hoisted (works whatever loads first: hpbar.js is imported early)
+var tagHealth;
+export function setTagHealth(fn) {
+  tagHealth = fn;
+}
+/** redraw this player's name tag now (health changed) */
+export function retag(p) {
+  updateTag(p, true);
+}
 function updateTag(p, fast = false) {
   const c = rcfg();
   const b = badges(p, "head", step);
   const color = shownColor(p, "head") ?? "§f"; // the name in the colour of the rank
   const name = clanTagFor(p) + color + p.name; // [TAG] of the clan before the name
   let tag = b ? `${b}§r\n${name}` : name;
+  const hp = tagHealth ? tagHealth(p) : ""; // ▬▬▬▬▬▬▬▬ 80%
+  if (hp) tag += "\n" + hp;
   if (c.moneyTag) tag += "\n" + moneyLine(getMoney(p)); // the player's money under the name
   const extra = tagExtra(p); // 🎯 BOUNTY $X
   if (extra) tag += "\n" + extra;

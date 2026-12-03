@@ -17,6 +17,10 @@ export function fmtSell(n) {
 // every check can ignore them: an item with only these lines is a normal item.
 export const INFO_MARK = "§k§r";
 export const isInfoLine = (l) => typeof l === "string" && l.startsWith(INFO_MARK);
+// the health bar line in a mob's name tag (hpbar.js) starts with this
+export const HP_MARK = "§j§r";
+/** a mob's own name, without the health bar line ("" = no real name) */
+export const ownName = (e) => String(e?.nameTag ?? "").split("\n").filter((l) => !l.startsWith(HP_MARK)).join("\n");
 // To compare items we never clear their lore to "nothing" (that can fail in the game
 // and made items flip between "info" and "no info"): both sides get the SAME marker
 // line instead, so only their real differences count.
