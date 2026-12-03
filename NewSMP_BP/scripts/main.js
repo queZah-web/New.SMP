@@ -156,7 +156,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
     { optional: [{ type: CustomCommandParamType.Enum, name: "smp:ahaction" }, I("price")] }
   );
   cmd("dashboard", "Dashboard: show/hide, move it, leaderboards", forPlayer(openDashboard, true));
-  cmd("back", "Go back to where you died / last teleported", forPlayer(goBack));
+  cmd("back", "Go back to where you died / last teleported", forPlayer(goBack, true));
   cmd("crowns", "Crowns: holders, perks, get yours back", forPlayer(openCrowns, true));
   cmd("sumo", "Sumo event (/sumo join, /sumo leave)", forPlayer((p, act) => (act === "join" ? joinSumo(p) : act === "leave" ? leaveSumo(p) : openSumo(p)), true), {
     optional: [{ type: CustomCommandParamType.Enum, name: "smp:sumoaction" }],

@@ -6,7 +6,7 @@ import { getMoney, takeMoney, addMoney, balanceItem } from "./economy.js";
 import { getIcon } from "./icons.js";
 import { ICON, fail, fmt, ok } from "./utils.js";
 import { log } from "./logs.js";
-import { getSettings } from "./settings.js";
+import { getSettings, saveSettings } from "./settings.js";
 import { isJoined } from "./events.js";
 import { blockedByCombat } from "./combat.js";
 
@@ -17,7 +17,7 @@ import { blockedByCombat } from "./combat.js";
 //  Admin: /opr → Edit → /back & /nv
 // ======================================================================
 export const extrasDefaults = {
-  backOn: true, backPrice: 0, backCooldown: 30, backTeleports: true,
+  backOn: true, backPrice: 3000, backCooldown: 30, backTeleports: true,
   nvOn: true,
   nvOptions: [
     { min: 30, price: 500 },
@@ -45,6 +45,12 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
   if (deadEntity instanceof Player && !isJoined(deadEntity)) rememberBack(deadEntity, "death");
 });
 
+// v3.3: /back costs $3,000 and can be used once every 30 seconds (old saved worlds too, once)
+system.run(() => {
+  const s = getSettings();
+  if (!s.backV33) saveSettings({ ...s, backPrice: 3000, backCooldown: 30, backV33: true });
+});
+
 const lastBack = new Map();
 export function goBack(player) {
   // the quick checks first, then the countdown, then the real /back
@@ -60,8 +66,21 @@ export function goBack(player) {
   const wait = c.backCooldown * 1000 - (Date.now() - (lastBack.get(player.id) ?? 0));
   if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before using /back again.`);
   const price = discounted(player, c.backPrice);
-  if (price > 0 && getMoney(player) < price) return fail(player, `/back costs ${fmt(price)}`);
-  afterCountdown(player, `your §e§l${b.why === "death" ? "death point" : "last place"}`, () => doBack(player));
+  if (price > 0 && getMoney(player) < price) return fail(player, `/back costs §e${fmt(price)}§r — you have ${fmt(getMoney(player))}.`);
+  const go = (q) => afterCountdown(q, `your §e§l${b.why === "death" ? "death point" : "last place"}`, () => doBack(q));
+  if (!(price > 0)) return go(player);
+  // the panel: pay and go back, or no
+  const where = `${DIM[b.dim] ?? b.dim} ${Math.floor(b.x)} ${Math.floor(b.y)} ${Math.floor(b.z)}`;
+  const f = new ChestForm("§8§l↩ /back");
+  f.set(13, {
+    icon: "textures/items/compass_item",
+    name: `§e§lGo back to your ${b.why === "death" ? "death point" : "last place"}?`,
+    lore: [`§7Where: §f${where}`, `§7Price: §6${fmt(price)}`, `§7Your money: §f${fmt(getMoney(player))}`, `§7Then wait §f${c.backCooldown}s§7 for the next /back`],
+  });
+  f.set(29, { icon: "textures/smp/pane_lime", green: true, name: `§a§lPAY ${fmt(price)}`, lore: ["§7and go back", "", "§eClick to accept"], onClick: (q) => go(q) });
+  f.set(33, { icon: "textures/smp/pane_red", name: "§c§lNO", lore: ["§7Stay here, pay nothing"], close: true });
+  f.fillGlass();
+  f.show(player);
 }
 function doBack(player) {
   const c = xcfg();

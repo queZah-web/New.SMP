@@ -665,3 +665,6 @@
 - `/tpa` يفتح قائمة التي بي (اذهب للاعب / اجلب لاعب) — `/tpa <اسم>` و `/tphere <اسم>` (يكفي جزء من الاسم). أيقونة الجلب صارت Lodestone.
 - جديد: `/bal` `/clanhome` `/clantop` `/report` `/commands` — للستاف: `/sc` `/reports` `/watch` `/setwarp` `/deletewarp` `/crategive` `/end open|close|start <دقائق>|cancel` `/backset on|off`.
 - `/commands` مرتبة حسب الأقسام. أي أمر يفشل تسجيله لا يوقف باقي الأوامر.
+
+## ↩ /back (v3.3)
+- `/back` يفتح لوحة: **ادفع $3,000 وارجع** أو **لا**. بين كل رجوع 30 ثانية. (الأدمن يقدر يغيّرها من /opr → /back)
