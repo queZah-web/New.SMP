@@ -1,5 +1,6 @@
 import { sumoBlocks, joinSumo, leaveSumo, openSumo } from "./sumo.js";
 import { openBounty } from "./bounty.js";
+import { openHealthBar } from "./hpbar.js";
 import { openCrates } from "./crates.js";
 import { openWarps, goWarp } from "./warps.js";
 import { arenaBlocks, leaveArena, openArenas } from "./arenas.js";
@@ -234,6 +235,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("spawn", "Teleport to spawn", forPlayer(goSpawn));
   cmd("warp", "Warps: /warp (menu) or /warp <name>", forPlayer((p, name) => (name ? goWarp(p, name) : openWarps(p)), true), { optional: [S("name")] });
   cmd("warps", "All the warps", forPlayer(openWarps, true));
+  cmd("healthbar", "Health bars over players and mobs: style / off", forPlayer(openHealthBar, true));
   cmd("bounty", "Bounties: put money on a player's head", forPlayer(openBounty, true));
   cmd("crates", "Crates: keys, prizes, open", forPlayer(openCrates, true));
   cmd("setspawn", "Set server spawn (admin)", forPlayer(setSpawn), { perm: CommandPermissionLevel.GameDirectors });

@@ -1,0 +1,31 @@
+{
+ "format_version": "1.10.0",
+ "particle_effect": {
+  "description": {
+   "identifier": "smp:hp",
+   "basic_render_parameters": { "material": "particles_blend", "texture": "textures/smp/hpbar" }
+  },
+  "components": {
+   "minecraft:emitter_rate_instant": { "num_particles": 1 },
+   "minecraft:emitter_lifetime_once": { "active_time": 0.05 },
+   "minecraft:emitter_shape_point": { "offset": [0, 0, 0] },
+   "minecraft:particle_lifetime_expression": { "max_lifetime": "variable.life" },
+   "minecraft:particle_motion_parametric": {
+    "relative_position": ["variable.vx * variable.particle_age", "variable.vy * variable.particle_age", "variable.vz * variable.particle_age"]
+   },
+   "minecraft:particle_appearance_billboard": {
+    "size": ["variable.sx", "variable.sy"],
+    "facing_camera_mode": "lookat_y",
+    "uv": {
+     "texture_width": 128,
+     "texture_height": 32,
+     "uv": ["variable.u", "variable.v"],
+     "uv_size": ["variable.uw", "variable.uh"]
+    }
+   },
+   "minecraft:particle_appearance_tinting": {
+    "color": ["variable.color.r", "variable.color.g", "variable.color.b", "variable.color.a"]
+   }
+  }
+ }
+}

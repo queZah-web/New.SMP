@@ -1,4 +1,5 @@
 import { selPref, openSelection, toggleSel } from "./selection.js";
+import { hbPref, openHealthBar, toggleHb } from "./hpbar.js";
 import { world } from "@minecraft/server";
 import { ChestForm, rowCols } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
@@ -79,6 +80,22 @@ export function openSettings(player) {
       state: o.on,
       toggle: (p) => {
         toggleSel(p);
+        openSettings(p);
+      },
+    });
+  }
+  {
+    const o = hbPref(player);
+    top.push({
+      item: {
+        icon: "textures/items/smp_heart",
+        name: "§c§l❤ Health Bars",
+        lore: ["§7A bar with % over players,", "§7monsters and animals (only", "§7you see it). Style, colour,", "§7size, distance...", "", "§e/healthbar §7· §eClick to set it up"],
+        onClick: (p) => openHealthBar(p, openSettings),
+      },
+      state: o.on,
+      toggle: (p) => {
+        toggleHb(p);
         openSettings(p);
       },
     });

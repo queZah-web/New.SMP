@@ -403,7 +403,7 @@ function showCommands(p) {
     "§6§l✦ Commands ✦",
     "§e/shop §7buy  §e/sell §7sell  §e/ah §7auction  §e/autosell §7(or /as)",
     "§e/home §7/§e sethome §7/§e homes  §e/spawn  §e/warp §7(<name>)  §e/rtp  §e/tpa <player>  §e/back",
-    "§e/crates §7keys & prizes  §e/bounty §7put money on a head",
+    "§e/crates §7keys & prizes  §e/bounty §7put money on a head  §e/healthbar §7health bars",
     "§e/daily §7reward  §e/kit §7kits  §e/mining §7tools  §e/upgrade §7tool stars  §e/nv",
     "§e/clan  §e/cc <message> §7clan chat  §e/pay <player> <amount>  §e/baltop",
     "§e/crowns  §e/dashboard  §e/outline  §e/event join  §e/sumo join  §e/arena §7fights (§e/arena leave§7)",
