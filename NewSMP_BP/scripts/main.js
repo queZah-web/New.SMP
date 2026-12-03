@@ -18,7 +18,7 @@ import {
   CustomCommandParamType,
   CustomCommandStatus,
 } from "@minecraft/server";
-import { openShop, openSell, sellAll, sellHand, setShopAHLink } from "./shop.js";
+import { openShop, openSell, sellInventory, sellHand, setShopAHLink } from "./shop.js";
 import { autoSellCommand } from "./autosell.js";
 import { openAH, sellHand as ahSellHand } from "./auction.js";
 import { startMoney, setMoney, addMoney, getMoney, rememberName } from "./economy.js";
@@ -137,10 +137,10 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("shop", "Open the shop", forPlayer(openShop, true));
   cmd(
     "sell",
-    "Sell items (gui / hand / all)",
+    "Sell items: gui / hand / all (all = everything except the hotbar)",
     forPlayer((p, mode) => {
       if (mode === "hand") sellHand(p);
-      else if (mode === "all") sellAll(p);
+      else if (mode === "all") sellInventory(p); // everything except the hotbar
       else openSell(p);
     }, true),
     { optional: [{ type: CustomCommandParamType.Enum, name: "smp:sellmode" }] }

@@ -751,6 +751,35 @@ export function sellAll(player) {
   log("SELL", player.name, `sold everything: ${items} items for $${earned}`);
 }
 
+/** /sell all — sells the whole inventory EXCEPT the hotbar (the 9 slots at the bottom).
+ *  Only normal items (tools / armor / renamed / enchanted ones are never sold here). */
+export function sellInventory(player) {
+  const c = getContainer(player);
+  if (!c) return;
+  let earned = 0, items = 0;
+  const sold = new Map(); // id -> [n, money]
+  for (let i = 9; i < c.size; i++) {
+    const it = c.getItem(i);
+    if (!it || !isPlainStack(it) || it.typeId === "minecraft:enchanted_book") continue;
+    const def = shopItem(it.typeId);
+    if (!def || def.sell <= 0) continue;
+    const money = it.amount * sellPriceFor(player, def);
+    c.setItem(i, undefined);
+    earned += money;
+    items += it.amount;
+    const s = sold.get(def.id) ?? [0, 0];
+    s[0] += it.amount;
+    s[1] += money;
+    sold.set(def.id, s);
+  }
+  if (!items) return fail(player, "Nothing to sell in your inventory §7(the hotbar is never sold by /sell all)§r.");
+  for (const [id, [n, m]] of sold) recordSale(player, id, n, m, "sell all");
+  addMoney(player, earned);
+  moneyFx(player, earned);
+  ok(player, `Sold §e${items}§r items for ${fmt(earned)} §7(hotbar kept)`);
+  log("SELL", player.name, `/sell all: ${items} items for $${earned}`);
+}
+
 /** a tool / armor piece: asks first (it may be your best one) */
 function confirmGear(player, slot, it, v, back) {
   const f = new ChestForm("§8§lSell this item?");
