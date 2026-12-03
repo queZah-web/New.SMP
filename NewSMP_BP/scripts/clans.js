@@ -25,9 +25,19 @@ import { pref } from "./prefs.js";
 //       settings, take money from the bank and delete the clan
 //   * clan home, clan bank (everyone can put money in), clan chat,
 //     friendly fire off (members can't hurt each other), top clans
+//   * ALLIANCES (v3.11): a leader sends ONE request at a time to another
+//     clan (auto-refused after 5 min); the other leader accepts → allies.
+//     A "no damage" pact between allies needs BOTH leaders to agree.
 //  Admin: /opr → Edit → Clans
 // ======================================================================
-export const clanDefaults = { clanOn: true, clanPrice: 5000, clanMax: 10, clanHomeWait: 5 };
+export const clanDefaults = { clanOn: true, clanPrice: 5000, clanMax: 4, clanHomeWait: 5 };
+// v3.11: clans are 4 players now (was 5 / 10) — changed once, the admin can still edit it
+system.runTimeout(() => {
+  try {
+    const s = getSettings();
+    if (!s.clanV311) saveSettings({ ...s, clanMax: 4, clanV311: true });
+  } catch {}
+}, 30);
 export const clcfg = () => ({ ...clanDefaults, ...getSettings() });
 const COLORS = [["§b", "Aqua"], ["§a", "Green"], ["§c", "Red"], ["§6", "Gold"], ["§e", "Yellow"], ["§d", "Pink"], ["§9", "Blue"], ["§5", "Purple"], ["§f", "White"], ["§7", "Gray"]];
 const ROLE = { leader: "§6♛ Leader", officer: "§b✦ Officer", member: "§7Member" };
@@ -207,6 +217,15 @@ function clanHome(player, c) {
     name: "§7§lSettings",
     lore: me === "leader" ? ["Name, TAG, colour,", "friendly fire, set home", "", "§eClick to open"] : ["§7Set home (officers)", "§8Other settings: leader only"],
     onClick: (p) => openSettings(p),
+  });
+  const ally = c.ally ? all().get(c.ally) : null;
+  const inc = incomingAlly(c).length;
+  f.set(31, {
+    icon: getIcon("minecraft:shield") ?? getIcon("minecraft:paper"),
+    name: "§9§l🤝 Alliance",
+    amount: inc || undefined,
+    lore: [ally ? `§7Ally: ${ally.color}[${ally.tag}] §f${ally.name}` : "§8No ally yet", ally ? `§7No-damage pact: ${c.peace ? "§aON" : "§cOFF"}` : "", inc ? `§e${inc} request(s) waiting!` : "", "", "§eClick to open"].filter(Boolean),
+    onClick: (p) => openAlly(p),
   });
   f.set(40, {
     icon: me === "leader" ? "textures/smp/pane_red" : getIcon("minecraft:oak_door") ?? "textures/smp/pane_red",
@@ -396,6 +415,7 @@ function disband(player) {
   if (c.bank > 0) addMoney(player, c.bank);
   tell(c, `§cThe clan was deleted by §e${player.name}`);
   for (const p of online(c)) p.setDynamicProperty("smp:clan", undefined);
+  breakAlly(c, true);
   drop(c);
   log("ADMIN", player.name, `deleted clan [${c.tag}] ${c.name} (bank $${c.bank} returned)`);
 }
@@ -572,9 +592,14 @@ world.beforeEvents.entityHurt.subscribe((e) => {
   if (!(a instanceof Player) || !(v instanceof Player) || a.id === v.id) return;
   try {
     const ca = a.getDynamicProperty("smp:clan");
-    if (!ca || ca !== v.getDynamicProperty("smp:clan")) return;
+    if (!ca) return;
+    const cv = v.getDynamicProperty("smp:clan");
+    if (!cv) return;
     const c = all().get(ca);
-    if (c && !c.ff) e.cancel = true;
+    if (!c) return;
+    if (ca === cv) {
+      if (!c.ff) e.cancel = true;
+    } else if (c.ally === cv && c.peace) e.cancel = true; // allies with a no-damage pact
   } catch {}
 });
 
@@ -650,6 +675,7 @@ function adminList(admin, back) {
           onClick: (q) => {
             tell(c, "§cThe clan was deleted by an admin.");
             for (const m of online(c)) m.setDynamicProperty("smp:clan", undefined);
+            breakAlly(c, true);
             drop(c);
             log("ADMIN", q.name, `deleted clan [${c.tag}] ${c.name}`);
             adminList(q, back);
@@ -662,4 +688,235 @@ function adminList(admin, back) {
   });
   f.set(45, { icon: ICON.back, name: "§eBack", onClick: () => back() });
   f.bottomBar().show(admin);
+}
+
+// ---------------------------------------------------------------- alliances (v3.11)
+//  c.ally  = the id of the allied clan (both clans point at each other)
+//  c.peace = true when both leaders agreed: allies can't hurt each other
+//  requests live in memory: from-clan id -> { to, exp } (one per clan, 5 min)
+const ALLY_MS = 5 * 60000;
+const allyReq = new Map(); // fromClanId -> { to, exp }
+const peaceReq = new Map(); // fromClanId -> { to, exp }
+const isLeader = (c, p) => role(c, p) === "leader";
+const tag = (c) => `${c.color}[${c.tag}] §f${c.name}§r`;
+const left = (exp) => `${Math.max(1, Math.ceil((exp - Date.now()) / 60000))} min`;
+function incomingAlly(c) {
+  const out = [];
+  for (const [from, r] of allyReq) if (r.to === c.id && r.exp > Date.now() && all().has(from)) out.push(from);
+  return out;
+}
+const live = (m, id) => {
+  const r = m.get(id);
+  return r && r.exp > Date.now() ? r : null;
+};
+
+// requests run out after 5 minutes = refused
+system.runInterval(() => {
+  const now = Date.now();
+  for (const [m, what] of [[allyReq, "alliance request"], [peaceReq, "no-damage pact request"]]) {
+    for (const [from, r] of m) {
+      if (r.exp > now) continue;
+      m.delete(from);
+      const a = all().get(from), b = all().get(r.to);
+      if (a) tell(a, `§7Your ${what} to ${b ? tag(b) : "§7a clan"}§7 ran out (5 min) — §crefused`);
+      if (b && a) tell(b, `§7The ${what} from ${tag(a)}§7 ran out — §crefused`);
+    }
+  }
+}, 200);
+
+function breakAlly(c, silent) {
+  allyReq.delete(c.id);
+  peaceReq.delete(c.id);
+  for (const m of [allyReq, peaceReq]) for (const [from, r] of m) if (r.to === c.id) m.delete(from);
+  const o = c.ally ? all().get(c.ally) : null;
+  c.ally = null;
+  c.peace = false;
+  if (!silent) store(c);
+  if (o && o.ally === c.id) {
+    o.ally = null;
+    o.peace = false;
+    store(o);
+    tell(o, `§cThe alliance with ${tag(c)}§c is over.`);
+  }
+}
+
+function openAlly(player) {
+  const c = clanOf(player);
+  if (!c) return openClan(player);
+  const lead = isLeader(c, player);
+  const ally = c.ally ? all().get(c.ally) : null;
+  if (c.ally && !ally) (c.ally = null), (c.peace = false), store(c);
+  const re = (p) => openAlly(p);
+  const f = new ChestForm("§8§l🤝 Clan Alliance");
+  frame(f, "blue");
+  f.set(4, {
+    icon: getIcon("minecraft:shield") ?? getIcon("minecraft:paper"),
+    name: "§9§l🤝 Alliance",
+    lore: ["§7One ally clan at a time.", "§7Only the §6leaders§7 can send,", "§7accept or end alliances.", "§7A request is refused by itself", "§7after §e5 minutes§7.", "", "§7No-damage pact: needs §6both", "§6leaders§7 to say yes."],
+  });
+  if (ally) {
+    f.set(20, {
+      icon: getIcon("minecraft:white_banner") ?? getIcon("minecraft:paper"),
+      name: `§a§lAlly: ${tag(ally)}`,
+      lore: [`§7Members: §f${Object.values(ally.members).map((m) => m.n).join(", ")}`, `§7Online: §a${online(ally).length}`],
+    });
+    // the no-damage pact
+    const mine = live(peaceReq, c.id), theirs = live(peaceReq, ally.id);
+    f.set(22, {
+      icon: c.peace ? "textures/smp/pane_lime" : "textures/smp/pane_red",
+      green: c.peace,
+      name: `§f§lNo-Damage Pact: ${c.peace ? "§aON" : "§cOFF"}`,
+      lore: c.peace
+        ? ["§7You and your ally can't hurt", "§7each other.", "", lead ? "§cClick to turn it OFF" : "§8Leader only"]
+        : theirs
+          ? [`§e${tag(ally)}§e asks for it!`, `§7Runs out in ${left(theirs.exp)}`, "", lead ? "§aClick to ACCEPT" : "§8Leader only"]
+          : mine
+            ? ["§7Request sent — waiting for", "§7their leader", `§7Runs out in ${left(mine.exp)}`, "", lead ? "§cClick to cancel it" : ""].filter(Boolean)
+            : ["§7Allies CAN hurt each other now.", "§7Both leaders must agree to", "§7turn damage off.", "", lead ? "§eClick to ask their leader" : "§8Leader only"],
+      onClick: (p) => {
+        const cc = clanOf(p);
+        if (!cc || !isLeader(cc, p) || cc.id !== c.id) return fail(p, "Only the leader can do this."), re(p);
+        const o = all().get(cc.ally);
+        if (!o) return re(p);
+        if (cc.peace) {
+          cc.peace = o.peace = false;
+          store(cc), store(o);
+          tell(cc, `§cNo-damage pact with ${tag(o)}§c is OFF (by ${p.name})`);
+          tell(o, `§c${tag(cc)}§c turned the no-damage pact OFF`);
+        } else if (live(peaceReq, o.id)?.to === cc.id) {
+          peaceReq.delete(o.id);
+          cc.peace = o.peace = true;
+          store(cc), store(o);
+          tell(cc, `§aNo-damage pact with ${tag(o)}§a is ON — you can't hurt each other`);
+          tell(o, `§a${tag(cc)}§a accepted: no-damage pact is ON`);
+        } else if (live(peaceReq, cc.id)) {
+          peaceReq.delete(cc.id);
+          ok(p, "Request cancelled.");
+        } else {
+          peaceReq.set(cc.id, { to: o.id, exp: Date.now() + ALLY_MS });
+          tell(cc, `§7${p.name} asked ${tag(o)}§7 for a no-damage pact (5 min)`);
+          tell(o, `§e${tag(cc)}§e wants a §ano-damage pact§e! Leader: §f/clan → Alliance §7(5 min)`);
+        }
+        re(p);
+      },
+    });
+    f.set(24, {
+      icon: "textures/smp/pane_red",
+      name: "§c§lEnd the Alliance",
+      lore: lead ? ["§7You stop being allies", "§7(the pact ends too)", "", "§cClick to end"] : ["§8Leader only"],
+      onClick: (p) => {
+        const cc = clanOf(p);
+        if (!cc || !isLeader(cc, p)) return fail(p, "Only the leader can do this."), re(p);
+        confirmBox(p, "§c§lEnd the alliance?", (q) => {
+          const c2 = clanOf(q);
+          if (!c2 || !isLeader(c2, q)) return;
+          const o = all().get(c2.ally);
+          breakAlly(c2);
+          tell(c2, `§cYou are no longer allies with ${o ? tag(o) : "that clan"}§c.`);
+          openAlly(q);
+        });
+      },
+    });
+  } else {
+    // my request (only one at a time)
+    const mine = live(allyReq, c.id);
+    const to = mine ? all().get(mine.to) : null;
+    f.set(20, mine && to
+      ? {
+          icon: getIcon("minecraft:clock") ?? getIcon("minecraft:paper"),
+          name: `§e§lRequest sent to ${tag(to)}`,
+          lore: [`§7Runs out in ${left(mine.exp)}`, "", lead ? "§cClick to cancel it" : "§8Leader only"],
+          onClick: (p) => {
+            const cc = clanOf(p);
+            if (cc && isLeader(cc, p)) allyReq.delete(cc.id), ok(p, "Request cancelled.");
+            re(p);
+          },
+        }
+      : {
+          icon: getIcon("minecraft:paper"),
+          name: "§a§lSend an Alliance Request",
+          lore: lead ? ["§7Pick a clan. One request at", "§7a time, 5 minutes to answer.", "", "§eClick to choose"] : ["§8Leader only"],
+          onClick: (p) => allyPick(p),
+        });
+    // requests to us
+    const inc = incomingAlly(c);
+    if (!inc.length) f.set(24, { icon: getIcon("minecraft:paper"), name: "§7No requests to your clan" });
+    inc.slice(0, 7).forEach((from, k) => {
+      const o = all().get(from);
+      f.set(37 + k, {
+        icon: getIcon("minecraft:white_banner") ?? getIcon("minecraft:paper"),
+        name: `§e§l${tag(o)}§e wants to be allies`,
+        lore: [`§7Members: §f${Object.keys(o.members).length}`, `§7Runs out in ${left(allyReq.get(from).exp)}`, "", lead ? "§eClick to answer" : "§8Only the leader can answer"],
+        onClick: (p) => {
+          const cc = clanOf(p);
+          if (!cc || !isLeader(cc, p)) return fail(p, "Only the leader can answer."), re(p);
+          const f2 = new ChestForm(`§8§lAlly with [${o.tag}]?`);
+          f2.set(20, { icon: "textures/smp/pane_lime", name: "§a§lACCEPT", onClick: (q) => acceptAlly(q, from) });
+          f2.set(24, {
+            icon: "textures/smp/pane_red",
+            name: "§c§lREFUSE",
+            onClick: (q) => {
+              if (allyReq.get(from)?.to === cc.id) allyReq.delete(from);
+              tell(o, `§c${tag(cc)}§c refused your alliance request.`);
+              openAlly(q);
+            },
+          });
+          f2.border(GLASS_DARK).show(p);
+        },
+      });
+    });
+    if (inc.length) f.set(31, { icon: getIcon("minecraft:bell") ?? getIcon("minecraft:paper"), name: `§e§l${inc.length} request(s) below`, lore: ["§7Requests to your clan"] });
+  }
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => openClan(p) });
+  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
+  f.show(player);
+}
+
+function allyPick(player) {
+  const c = clanOf(player);
+  if (!c || !isLeader(c, player)) return fail(player, "Only the leader can send alliance requests."), openAlly(player);
+  if (c.ally) return openAlly(player);
+  if (live(allyReq, c.id)) return fail(player, "You already sent one request. Wait or cancel it."), openAlly(player);
+  const f = new ChestForm("§8§lPick a Clan");
+  const list = [...all().values()].filter((o) => o.id !== c.id && !o.ally).slice(0, 36);
+  list.forEach((o, i) => f.set(9 + i, {
+    icon: getIcon("minecraft:white_banner") ?? getIcon("minecraft:paper"),
+    name: tag(o),
+    lore: [`§7Members: §f${Object.keys(o.members).length}`, `§7Online: §a${online(o).length}`, "", "§eClick to send a request"],
+    onClick: (p) => {
+      const cc = clanOf(p);
+      const oo = all().get(o.id);
+      if (!cc || !isLeader(cc, p) || cc.ally || !oo || oo.ally) return fail(p, "Not possible now."), openAlly(p);
+      if (live(allyReq, cc.id)) return fail(p, "You already sent one request."), openAlly(p);
+      // they already asked us: just accept
+      if (live(allyReq, oo.id)?.to === cc.id) return acceptAlly(p, oo.id);
+      allyReq.set(cc.id, { to: oo.id, exp: Date.now() + ALLY_MS });
+      tell(cc, `§7${p.name} sent an alliance request to ${tag(oo)}§7 (5 min)`);
+      tell(oo, `§e${tag(cc)}§e wants to be your §aally§e! Leader: §f/clan → Alliance §7(5 min)`);
+      openAlly(p);
+    },
+  }));
+  if (!list.length) f.set(22, { icon: getIcon("minecraft:paper"), name: "§7No free clans", lore: ["§7Every other clan has an ally"] });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => openAlly(p) });
+  f.bottomBar().show(player);
+}
+
+function acceptAlly(player, fromId) {
+  const c = clanOf(player);
+  const o = all().get(fromId);
+  if (!c || !isLeader(c, player)) return fail(player, "Only the leader can accept."), openAlly(player);
+  if (!o || live(allyReq, fromId)?.to !== c.id) return fail(player, "That request ran out."), openAlly(player);
+  if (c.ally || o.ally) return fail(player, "One of the clans has an ally already."), openAlly(player);
+  allyReq.delete(fromId);
+  allyReq.delete(c.id);
+  for (const [from, r] of allyReq) if (r.to === c.id || r.to === o.id) allyReq.delete(from);
+  c.ally = o.id;
+  o.ally = c.id;
+  c.peace = o.peace = false;
+  store(c), store(o);
+  tell(c, `§a🤝 You are now allies with ${tag(o)}§a!`);
+  tell(o, `§a🤝 ${tag(c)}§a accepted — you are allies now!`);
+  log("ADMIN", player.name, `alliance [${c.tag}] + [${o.tag}]`);
+  player.playSound("random.levelup");
+  openAlly(player);
 }
