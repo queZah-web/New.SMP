@@ -37,7 +37,7 @@ const DEF = { on: true, style: 0, color: 0, show: 0, when: 0, size: 1, range: 1 
 const KEY = "smp:hpbar";
 const MAX = 6; // bars at the same time
 const EVERY = 3; // ticks
-const LIFE = 0.16; // s (a bit longer than 3 ticks: no blinking)
+const LIFE = 0.25; // s (longer than 3 ticks: no gap even when the server is slow; solid quads, so overlapping copies never blink)
 
 const cache = new Map(); // player id -> pref
 export function hbPref(p) {
@@ -131,7 +131,7 @@ function quad(p, at, vel, sx, sy, u, v, uw, uh, rgb, a) {
   p.spawnParticle("smp:hp", at, vars);
 }
 const WHITE = [1, 1, 1];
-const BLACK = [0.04, 0.04, 0.06];
+const BLACK = [0.07, 0.07, 0.09];
 
 function drawBar(viewer, e, o) {
   const hp = hpOf(e);
@@ -166,13 +166,13 @@ function drawBar(viewer, e, o) {
   const hasBar = style !== 3;
   if (hasBar) {
     // frame
-    quad(viewer, at(0, 0), vel, W / 2 + 0.03 * k, H / 2 + 0.03 * k, 0, 24, 4, 4, BLACK, 0.62);
+    quad(viewer, at(0, 0), vel, W / 2 + 0.03 * k, H / 2 + 0.03 * k, 0, 24, 4, 4, BLACK, 1);
     const v0 = style === 1 ? 20 : 16;
     // damage (white)
     const g = ghostOf(e, f);
-    if (g > f + 0.005) quad(viewer, at(-W / 2 + (g * W) / 2, 0, 0.006), vel, (g * W) / 2, H / 2, 0, v0, Math.max(0.5, 40 * g), 4, [1, 0.95, 0.85], 0.85);
+    if (g > f + 0.005) quad(viewer, at(-W / 2 + (g * W) / 2, 0, 0.03), vel, (g * W) / 2, H / 2, 0, v0, Math.max(0.5, 40 * g), 4, [1, 0.95, 0.85], 1);
     // health
-    if (f > 0.003) quad(viewer, at(-W / 2 + (f * W) / 2, 0, 0.012), vel, (f * W) / 2, H / 2, 0, v0, Math.max(0.5, 40 * f), 4, col, 1);
+    if (f > 0.003) quad(viewer, at(-W / 2 + (f * W) / 2, 0, 0.06), vel, (f * W) / 2, H / 2, 0, v0, Math.max(0.5, 40 * f), 4, col, 1);
   } else ghostOf(e, f);
   if (style === 4) return;
   // text over the bar: "87%"  /  "14/20"  /  "14" + heart
@@ -185,7 +185,7 @@ function drawBar(viewer, e, o) {
   chars.forEach((ch, i) => {
     const idx = GLYPH[ch] ?? Number(ch);
     const x = -total / 2 + i * step + (ch === "h" ? step * 0.25 : 0);
-    quad(viewer, at(x, y, 0.018), vel, gw / 2, gh / 2, idx * 8, 0, 8, 10, ch === "h" ? WHITE : tint, 1);
+    quad(viewer, at(x, y, 0.06), vel, gw / 2, gh / 2, idx * 8, 0, 8, 10, ch === "h" ? WHITE : tint, 1);
   });
 }
 

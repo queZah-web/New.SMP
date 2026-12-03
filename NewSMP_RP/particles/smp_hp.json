@@ -3,7 +3,7 @@
  "particle_effect": {
   "description": {
    "identifier": "smp:hp",
-   "basic_render_parameters": { "material": "particles_blend", "texture": "textures/smp/hpbar" }
+   "basic_render_parameters": { "material": "particles_alpha", "texture": "textures/smp/hpbar" }
   },
   "components": {
    "minecraft:emitter_rate_instant": { "num_particles": 1 },
