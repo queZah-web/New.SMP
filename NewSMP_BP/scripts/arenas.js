@@ -369,6 +369,7 @@ function arenaDeath(victim, killer, dead = false) {
   }
   lastHit.delete(victim.id);
   const loc = { ...victim.location }, dim = victim.dimension;
+  const vName = victim.name, kName = killer?.name;
   untag(victim);
   finish(victim, s, "died", dead);
   try {
@@ -390,7 +391,7 @@ function arenaDeath(victim, killer, dead = false) {
       setHearts(victim, n - 1);
       system.run(() => {
         try {
-          dropHeart(dim, loc);
+          dropHeart(dim, loc, vName, kName);
         } catch {}
       });
       victim.sendMessage(`§c☠ You lost a heart §7(${n - 1} left)§c — it dropped in the arena.`);
@@ -568,7 +569,7 @@ world.beforeEvents.playerLeave?.subscribe(({ player }) => {
     }
     if (s.a === "hearts" && loc && dimId) {
       try {
-        dropHeart(world.getDimension(dimId), loc);
+        dropHeart(world.getDimension(dimId), loc, name, killer?.name);
       } catch {}
     }
     tellArena(s.a, `§c☠ §f${name}§7 logged out in combat`);
