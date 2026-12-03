@@ -22,6 +22,30 @@
   },
   "smp_heart": {
    "textures": "textures/items/smp_heart"
+  },
+  "smp_box_random_s": {
+   "textures": "textures/smp/blocks/yellow_shulker_box"
+  },
+  "smp_box_random_m": {
+   "textures": "textures/smp/blocks/orange_shulker_box"
+  },
+  "smp_box_random_l": {
+   "textures": "textures/smp/blocks/magenta_shulker_box"
+  },
+  "smp_box_random_x": {
+   "textures": "textures/smp/blocks/black_shulker_box"
+  },
+  "smp_box_mystery_s": {
+   "textures": "textures/smp/blocks/lime_shulker_box"
+  },
+  "smp_box_mystery_m": {
+   "textures": "textures/smp/blocks/light_blue_shulker_box"
+  },
+  "smp_box_mystery_l": {
+   "textures": "textures/smp/blocks/purple_shulker_box"
+  },
+  "smp_box_mystery_x": {
+   "textures": "textures/smp/blocks/red_shulker_box"
   }
  }
 }

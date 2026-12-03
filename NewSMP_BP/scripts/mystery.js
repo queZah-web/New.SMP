@@ -1,48 +1,104 @@
-import { system, world, ItemStack } from "@minecraft/server";
+import { system, world, ItemStack, EnchantmentTypes } from "@minecraft/server";
 import { ChestForm } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
-import { ICON, fail, fmt, prettyName } from "./utils.js";
-import { getSettings, saveSettings } from "./settings.js";
-import { getMoney, takeMoney, addMoney, balanceItem } from "./economy.js";
-import { isStaff } from "./ranks.js";
+import { ICON, fail, prettyName, getContainer } from "./utils.js";
+import { getSettings } from "./settings.js";
+import { addMoney } from "./economy.js";
 import { notify } from "./notify.js";
 import { log } from "./logs.js";
-import { shopCategories, shopItem, sellCeiling } from "./shop.js";
+import { shopCategories, shopItem, sellCeiling, gearValue } from "./shop.js";
+import { defaultPrizes } from "./roulette.js";
+import { enchList } from "./enchants.js";
 
 // ======================================================================
-//  RANDOM BOX & MYSTERY BOX — /ah → 🎲 Boxes
-//   Pay the price, open the shulker, see what you got: sometimes more than
-//   you paid, sometimes less. 4 sizes: $1,000 · $10,000 · $100,000 · $1,000,000
-//   • 🎁 Random Box: calm — mostly money, from x0.4 to x2.5 the price
-//   • 🟪 Mystery Box: wild — a shulker full of random items (+ some cash),
-//     from x0.2 up to a x10 JACKPOT (the $1,000 box: up to $10,000)
-//   SAFE / NO EXPLOIT:
-//   • on average a box gives back LESS than its price (Random ~95%,
-//     Mystery ~88%): over time nobody gets rich from boxes, it's for fun
-//   • items are counted at the HIGHEST price anybody could sell them for
-//     (rank + crown perks), so selling the items never beats that
-//   • only normal shop items: no hearts, spawners, generators, maces,
-//     netherite armor, crowns, nothing hidden by an admin
-//   • the result is chosen and SAVED before the animation: leaving gives it
-//     on the next join, opening twice at once is impossible
-//   • a short wait between boxes, everything goes into the logs
+//  RANDOM BOX & MYSTERY BOX — sold by the market bots in /ah (tab 🎲)
+//   A shulker you buy from another "player" on the auction house. Hold it
+//   and use it (tap): it shakes, opens, and you see what was inside —
+//   tools, armor, enchanted books, ores, blocks, food... + some cash.
+//   Right when it opens you see its REAL value: how much you won / lost.
+//   4 sizes (the bots ask about this, sometimes a bit more):
+//      $1,000 · $10,000 · $100,000 · $1,000,000
+//   • 🎁 Random Box: calm, x0.4 to x2.5 of the box price
+//   • ❓ Mystery Box: wild, x0.15 up to a x10 JACKPOT ($1,000 box → $10,000)
+//  SAFE / NO EXPLOIT:
+//   • the box is its own item (it only LOOKS like a shulker): it can't be
+//     placed, dyed, emptied or sold to /shop, the bots never buy it back
+//   • on average a box is worth less than its price (Random ~91%, Mystery
+//     ~89%) and the bots ask the full price or more
+//   • "value" = the most anybody can sell the items for (best rank + crown),
+//     enchanted gear = its /sell price: selling the loot never beats it
+//   • no hearts, spawners, generators, maces, elytras, netherite armor,
+//     crowns, nothing an admin hid in the shop
+//   • the box is taken and the result SAVED before the show: leaving the
+//     game gives it on the next join; two boxes at the same time: no
+//   • players can resell unopened boxes on /ah to each other
 // ======================================================================
 export const BOXES = [
-  { key: "s", price: 1000, color: "lime", c: "§a", name: "Small" },
-  { key: "m", price: 10000, color: "light_blue", c: "§b", name: "Big" },
-  { key: "l", price: 100000, color: "purple", c: "§d", name: "Epic" },
-  { key: "x", price: 1000000, color: "red", c: "§c", name: "Insane" },
+  { key: "s", price: 1000, c: "§a", name: "Small" },
+  { key: "m", price: 10000, c: "§b", name: "Big" },
+  { key: "l", price: 100000, c: "§d", name: "Epic" },
+  { key: "x", price: 1000000, c: "§c", name: "Insane" },
 ];
-// [times the price, chance %]
-const RANDOM = [[0.4, 22], [0.6, 20], [0.8, 18], [1.0, 12], [1.25, 13], [1.6, 9], [2.0, 4], [2.5, 2]];
-const MYSTERY = [[0.2, 18], [0.4, 18], [0.6, 16], [0.85, 14], [1.1, 12], [1.5, 10], [2.2, 7], [3.5, 3.5], [5, 1], [10, 0.5]];
-const ev = (t) => t.reduce((s, [m, p]) => s + (m * p) / 100, 0); // Random 0.95, Mystery 0.88
-export const boxDefaults = { boxOn: true, boxOff: [] };
-const cfg = () => ({ ...boxDefaults, ...getSettings() });
+export const KIND = {
+  random: { name: "Random Box", icon: "🎁", colors: ["yellow", "orange", "magenta", "black"], range: "x0.4 - x2.5",
+    table: [[0.4, 22], [0.6, 20], [0.8, 18], [1.0, 12], [1.25, 13], [1.6, 9], [2.0, 4], [2.5, 2]] },
+  mystery: { name: "Mystery Box", icon: "❓", colors: ["lime", "light_blue", "purple", "red"], range: "x0.15 - x10",
+    table: [[0.15, 22], [0.35, 20], [0.6, 16], [0.85, 13], [1.1, 11], [1.5, 8], [2.2, 5.5], [3.5, 2.8], [5, 1], [10, 0.7]] },
+};
+export const ev = (k) => KIND[k].table.reduce((s, [m, p]) => s + (m * p) / 100, 0); // random 0.91, mystery 0.89
+export const boxDefaults = { boxOn: true, boxCount: 10 };
+export const boxCfg = () => ({ ...boxDefaults, ...getSettings() });
 const icon = (id) => getIcon(id) ?? UNKNOWN_ICON;
 const money = (n) => "$" + Math.floor(n).toLocaleString("en-US");
-const shulker = (b) => `minecraft:${b.color}_shulker_box`;
-const KIND = { random: { name: "Random Box", table: RANDOM, icon: "🎁" }, mystery: { name: "Mystery Box", table: MYSTERY, icon: "?" } };
+
+// ---------------------------------------------------------------- the box items
+export const boxId = (kind, key) => `smp:box_${kind}_${key}`;
+const RE = /^smp:box_(random|mystery)_([smlx])$/;
+export const isBoxId = (id) => RE.test(id ?? "");
+export function boxInfo(id) {
+  const m = RE.exec(id ?? "");
+  if (!m) return null;
+  const b = BOXES.find((x) => x.key === m[2]);
+  const i = BOXES.indexOf(b);
+  return { kind: m[1], b, K: KIND[m[1]], color: KIND[m[1]].colors[i], title: `${b.c}§l${KIND[m[1]].icon} ${b.name} ${KIND[m[1]].name}` };
+}
+export const boxIcon = (id) => {
+  const i = boxInfo(id);
+  return i ? `textures/smp/blocks/${i.color}_shulker_box` : undefined;
+};
+export const boxName = (id) => {
+  const i = boxInfo(id);
+  return i ? `${i.b.name} ${i.K.name}` : prettyName(id);
+};
+const PRICE_LINE = "§7Box price: §f";
+export function boxLore(id, price) {
+  const i = boxInfo(id);
+  const t = i.K.table;
+  return [
+    PRICE_LINE + money(price),
+    `§7Inside: §f${money(price * t[0][0])} §7to §f${money(price * t[t.length - 1][0])}`,
+    i.kind === "mystery" ? "§8Items, gear, books, blocks + cash" : "§8Cash + a few items",
+    "§eHold it and use it to open!",
+  ];
+}
+/** a box for sale by a market bot: { kind:"item", item, price } */
+export function makeBoxListing() {
+  const r = Math.random();
+  const b = BOXES[r < 0.42 ? 0 : r < 0.74 ? 1 : r < 0.93 ? 2 : 3];
+  const kind = Math.random() < 0.5 ? "random" : "mystery";
+  // the bots ask the price, sometimes a little more (never less)
+  const price = Math.round(b.price * (Math.random() < 0.5 ? 1 : 1 + Math.ceil(Math.random() * 4) * 0.05));
+  const id = boxId(kind, b.key);
+  return { kind: "item", item: { id, n: 1, lore: boxLore(id, price) }, price };
+}
+function priceOf(item, b) {
+  try {
+    const l = item.getLore().find((x) => x.startsWith(PRICE_LINE));
+    const n = Number(String(l ?? "").split("$")[1]?.replace(/[^0-9]/g, "") ?? 0);
+    if (n > 0) return n;
+  } catch {}
+  return b.price;
+}
 
 function roll(table) {
   let r = Math.random() * table.reduce((s, x) => s + x[1], 0);
@@ -50,19 +106,20 @@ function roll(table) {
   return table[0][0];
 }
 
-// ---------------------------------------------------------------- items the boxes can hold
-const BAN = /mace|heavy_core|spawner|spawn_egg|elytra|netherite_(helmet|chestplate|leggings|boots)|shulker_box|bundle|command|barrier|bedrock|structure|light_block|crown/;
-let pool = null, poolAt = 0;
-/** [{ id, val (highest sell price), max }] — cached a minute (admins can change prices) */
+// ---------------------------------------------------------------- what can be inside
+const BAN = /mace|heavy_core|spawner|spawn_egg|elytra|netherite_(helmet|chestplate|leggings|boots)|shulker_box|bundle|command|barrier|bedrock|structure|light_block|crown|^smp:/;
+let pool = null, gear = null, poolAt = 0;
+/** shop items [{ id, val (the most anybody can sell one for), max }] — cached a minute */
 function itemPool() {
   if (pool && Date.now() - poolAt < 60000) return pool;
   const out = [];
   const seen = new Set();
   try {
     for (const cat of shopCategories()) {
+      if (cat.hidden) continue;
       for (const it of cat.items ?? []) {
         const def = shopItem(it.id);
-        if (!def || seen.has(def.id) || def.gen || def.isHeart || !(def.sell >= 1) || BAN.test(def.id)) continue;
+        if (!def || seen.has(def.id) || def.disabled || def.gen || def.isHeart || !(def.sell >= 1) || BAN.test(def.id)) continue;
         seen.add(def.id);
         let max = 64;
         try {
@@ -70,38 +127,80 @@ function itemPool() {
         } catch {
           continue; // not in this game version
         }
-        const val = Math.max(def.sell, sellCeiling(def)); // the most anybody could sell one for
+        const val = Math.max(def.sell, sellCeiling(def));
         if (val >= 1) out.push({ id: def.id, val, max });
       }
     }
   } catch {}
   pool = out;
   poolAt = Date.now();
+  gear = null;
   return out;
 }
+function makeStack(id, n, ench) {
+  const st = new ItemStack(id, 1);
+  st.amount = Math.min(n, st.maxAmount);
+  if (ench?.length) {
+    try {
+      const en = st.getComponent("minecraft:enchantable");
+      for (const [e, lv] of ench) {
+        const type = EnchantmentTypes.get(e);
+        if (type) en?.addEnchantment({ type, level: lv });
+      }
+    } catch {}
+  }
+  return st;
+}
+/** enchanted tools / armor / books [{ id, ench, val (its /sell price) }] */
+function gearPool() {
+  if (gear) return gear;
+  gear = [];
+  const add = (id, ench) => {
+    if (BAN.test(id)) return;
+    try {
+      const v = gearValue(null, makeStack(id, 1, ench));
+      if (v >= 1) gear.push({ id, ench, val: v });
+    } catch {}
+  };
+  try {
+    for (const w of ["tools", "armor"]) for (const p of defaultPrizes(w)) if (p.id && !p.money && !p.spin && p.e) add(p.id, Object.entries(p.e));
+    for (const x of enchList().values()) if (x.id !== "binding" && x.id !== "vanishing") for (let lv = 1; lv <= x.max; lv++) add("minecraft:enchanted_book", [[x.id, lv]]);
+  } catch {}
+  return gear;
+}
+const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 
-/** what is inside: { items: [[id, n, val]], cash, total } worth about `value` */
+/** the loot: { items: [[id, n, val, ench?]], cash, total } worth exactly `value` */
 function fill(value, kind) {
   const items = [];
-  let left = value;
   const all = itemPool();
-  // Random Box: mostly cash (60-90%). Mystery Box: mostly items (cash 0-30%)
-  const cashPart = kind === "random" ? 0.6 + Math.random() * 0.3 : Math.random() * 0.3;
+  const g = gearPool();
+  const cashPart = kind === "random" ? 0.3 + Math.random() * 0.3 : Math.random() * 0.2;
   let forItems = value * (1 - cashPart);
-  const kinds = kind === "random" ? 1 + Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 6);
-  for (let k = 0; k < kinds && forItems > 0; k++) {
-    const share = k === kinds - 1 ? forItems : forItems * (0.25 + Math.random() * 0.6);
-    // something that fits: at least 1, at most 3 stacks
+  const kinds = kind === "random" ? 2 + Math.floor(Math.random() * 3) : 4 + Math.floor(Math.random() * 6);
+  for (let k = 0; k < kinds && forItems >= 1; k++) {
+    const share = k === kinds - 1 ? forItems : forItems * (0.2 + Math.random() * 0.5);
+    // sometimes a piece of enchanted gear or a book (one, worth 35-100% of the share)
+    if (Math.random() < (kind === "mystery" ? 0.35 : 0.2)) {
+      const fit = g.filter((x) => x.val <= share && x.val >= share * 0.35);
+      if (fit.length) {
+        const x = pickOne(fit);
+        items.push([x.id, 1, x.val, x.ench]);
+        forItems -= x.val;
+        continue;
+      }
+    }
+    // anything from the shop that fits: 1 to 3 stacks
     const fit = all.filter((x) => x.val <= share && share / x.val <= x.max * 3 && !items.some((i) => i[0] === x.id));
     if (!fit.length) continue;
-    const x = fit[Math.floor(Math.random() * fit.length)];
+    const x = pickOne(fit);
     const n = Math.max(1, Math.floor(share / x.val));
     items.push([x.id, n, x.val]);
     forItems -= n * x.val;
-    left -= n * x.val;
   }
-  const cash = Math.max(0, Math.floor(left));
-  return { items, cash, total: items.reduce((s, [, n, v]) => s + n * v, 0) + cash };
+  const inItems = items.reduce((s, [, n, v]) => s + n * v, 0);
+  const cash = Math.max(0, Math.floor(value - inItems));
+  return { items, cash, total: inItems + cash };
 }
 
 // ---------------------------------------------------------------- opening
@@ -118,17 +217,16 @@ const lastOpen = new Map();
 function give(player, r) {
   player.setDynamicProperty(PEND, undefined); // first: never twice
   if (r.cash > 0) addMoney(player, r.cash);
-  const c = player.getComponent("minecraft:inventory")?.container;
-  for (const [id, n0] of r.items) {
+  const c = getContainer(player);
+  for (const [id, n0, , ench] of r.items) {
     let n = n0;
     while (n > 0) {
       let st;
       try {
-        st = new ItemStack(id, 1);
+        st = makeStack(id, n, ench);
       } catch {
         break;
       }
-      st.amount = Math.min(n, st.maxAmount);
       n -= st.amount;
       const rest = c?.addItem(st);
       if (rest) player.dimension.spawnItem(rest, player.location);
@@ -141,135 +239,117 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     const r = player.isValid && pending(player);
     if (!r) return;
     give(player, r);
-    player.sendMessage(`§d✦ Your ${KIND[r.kind].name} from last time: §f${money(r.total)}§7 (paid ${money(r.price)})`);
+    player.sendMessage(`§d✦ Your ${KIND[r.kind]?.name ?? "box"} from last time: §f${money(r.total)}§7 (box price ${money(r.price)})`);
   }, 70);
 });
 
-export function buyBox(player, kind, b, goBack) {
-  const c = cfg();
-  if (!c.boxOn || c.boxOff.includes(kind + b.key)) return fail(player, "This box is closed right now.");
+// hold the box and use it (tap the air, or a block that is not a chest/door/...)
+const opens = (b) => {
+  try {
+    if (b.getComponent("minecraft:inventory")) return true;
+  } catch {}
+  return /door|gate|button|lever|table|anvil|furnace|smoker|chest|barrel|hopper|bed|bell|beacon|loom|stonecutter|grindstone|lectern|cartography|smithing|brewing|cauldron|note_block|jukebox|respawn_anchor|repeater|comparator|frame|sign|campfire|crafter|dispenser|dropper/.test(b.typeId);
+};
+world.beforeEvents.itemUse.subscribe((ev) => {
+  if (!isBoxId(ev.itemStack?.typeId)) return;
+  ev.cancel = true;
+  const p = ev.source;
+  system.run(() => p.isValid && openBox(p));
+});
+world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
+  if (!isBoxId(ev.itemStack?.typeId) || opens(ev.block)) return;
+  ev.cancel = true;
+  if (!ev.isFirstEvent) return;
+  const p = ev.player;
+  system.run(() => p.isValid && openBox(p));
+});
+
+export function openBox(player) {
   if (busy.has(player.id) || pending(player)) return fail(player, "Wait, a box is still opening!");
-  const wait = 3000 - (Date.now() - (lastOpen.get(player.id) ?? 0));
-  if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before the next box.`);
-  if (!itemPool().length && kind === "mystery") return fail(player, "No items for the box right now.");
-  if (!takeMoney(player, b.price)) return fail(player, `You need ${fmt(b.price)} — you have ${fmt(getMoney(player))}.`);
+  if (Date.now() - (lastOpen.get(player.id) ?? 0) < 1500) return;
+  const c = getContainer(player);
+  const slot = player.selectedSlotIndex;
+  const it = c?.getItem(slot);
+  const info = boxInfo(it?.typeId);
+  if (!info) return;
+  if (!boxCfg().boxOn) return fail(player, "The boxes are closed right now. Try again later.");
+  if (info.kind === "mystery" && !itemPool().length) return fail(player, "The box won't open right now, try later.");
+  const price = priceOf(it, info.b);
+  // take the box first (stacks: one of them)
+  if (it.amount > 1) {
+    it.amount -= 1;
+    c.setItem(slot, it);
+  } else c.setItem(slot, undefined);
   lastOpen.set(player.id, Date.now());
-  const r = { kind, key: b.key, price: b.price, ...fill(Math.round(b.price * roll(KIND[kind].table)), kind) };
+  // the luck is decided on the box's normal size price: paying a bot more never changes it
+  const r = { kind: info.kind, key: info.b.key, price, ...fill(Math.round(info.b.price * roll(info.K.table)), info.kind) };
   player.setDynamicProperty(PEND, JSON.stringify(r)); // saved before the show
   busy.add(player.id);
-  log("PAY", player.name, `${KIND[kind].name} ${money(b.price)} -> ${money(r.total)} (${r.items.length} items, ${money(r.cash)} cash)`);
-  // the show: the shulker shakes, names fly by, slower and slower
+  log("PAY", player.name, `opened ${boxName(it.typeId)} (price ${money(price)}) -> ${money(r.total)} (${r.items.length} items, ${money(r.cash)} cash)`);
+  show(player, r, info);
+}
+
+/** the show: the shulker shakes, names fly by, slower and slower — then it opens */
+function show(player, r, info) {
   const names = itemPool();
-  const STEPS = 18;
+  const STEPS = 16;
   let step = 0;
   const tickOne = () => {
     if (!player.isValid) return busy.delete(player.id);
     const last = step >= STEPS;
-    try {
-      if (!last) {
-        const fake = Math.random() < 0.35 ? money(b.price * roll(KIND[kind].table)) : prettyName(names[Math.floor(Math.random() * names.length)]?.id ?? "minecraft:stone");
+    if (!last) {
+      try {
+        const fake = Math.random() < 0.35 ? money(info.b.price * roll(info.K.table)) : prettyName(names.length ? pickOne(names).id : "minecraft:stone");
         notify(player, `? ${fake} ?`, ["p", "b", "y", "g"][step % 4]);
         player.playSound("note.hat", { pitch: 0.7 + (step / STEPS) * 1.3 });
-        if (step % 3 === 0) player.playSound("random.shulkerboxopen", { volume: 0.4, pitch: 1.6 });
+        if (step % 3 === 0) player.playSound("random.shulkerboxclosed", { volume: 0.5, pitch: 1.4 });
         const l = player.location;
         player.dimension.spawnParticle("minecraft:portal_reverse_particle", { x: l.x + (Math.random() - 0.5), y: l.y + 1.2, z: l.z + (Math.random() - 0.5) });
-      }
-    } catch {}
-    if (!last) {
+      } catch {}
       step++;
-      system.runTimeout(tickOne, step < 8 ? 2 : step < 13 ? 3 : step < 16 ? 5 : 8);
+      system.runTimeout(tickOne, step < 7 ? 2 : step < 12 ? 3 : step < 15 ? 5 : 7);
       return;
     }
     busy.delete(player.id);
     if (!pending(player)) return;
     give(player, r);
-    reveal(player, r, b, goBack);
+    reveal(player, r, info);
   };
   tickOne();
 }
 
-function reveal(player, r, b, goBack) {
+function reveal(player, r, info) {
   const diff = r.total - r.price;
   const win = diff >= 0;
   const big = r.total >= r.price * 2.5;
   try {
-    notify(player, win ? `WIN +${money(diff)}` : `LOSS -${money(-diff)}`, win ? (big ? "y" : "g") : "r");
+    // right away, on top of the screen: the real value + won / lost
+    notify(player, `VALUE ${money(r.total)} | ${win ? `WIN +${money(diff)}` : `LOSS -${money(-diff)}`}`, win ? (big ? "y" : "g") : "r");
+    player.playSound("random.shulkerboxopen");
     player.playSound(big ? "random.totem" : win ? "random.levelup" : "mob.villager.no", { volume: big ? 0.6 : 1 });
-    if (win) {
-      const l = player.location;
-      for (let i = 0; i < (big ? 14 : 6); i++) player.dimension.spawnParticle(big ? "minecraft:totem_particle" : "minecraft:villager_happy", { x: l.x + Math.cos(i) * 0.9, y: l.y + 1 + (i % 3) * 0.3, z: l.z + Math.sin(i) * 0.9 });
-    }
+    const l = player.location;
+    for (let i = 0; i < (big ? 14 : win ? 6 : 0); i++) player.dimension.spawnParticle(big ? "minecraft:totem_particle" : "minecraft:villager_happy", { x: l.x + Math.cos(i) * 0.9, y: l.y + 1 + (i % 3) * 0.3, z: l.z + Math.sin(i) * 0.9 });
   } catch {}
-  player.sendMessage(`${b.c}§l${KIND[r.kind].icon} ${b.name} ${KIND[r.kind].name}§r§7: paid §f${money(r.price)}§7, got §f${money(r.total)} ${win ? `§a(+${money(diff)})` : `§c(-${money(-diff)})`}`);
-  if (big) world.sendMessage(`§d§l✦ ${player.name}§r§d hit ${r.total >= r.price * 5 ? "the §6§lJACKPOT§r§d" : "big"} in a ${b.name} ${KIND[r.kind].name}: §f${money(r.total)}§d!`);
-  // the shulker, opened: what was inside
-  const f = new ChestForm(`§8§l${KIND[r.kind].icon} ${b.name} ${KIND[r.kind].name}`);
+  player.sendMessage(`${info.title}§r§7 opened! Real value §f${money(r.total)}§7 (box price ${money(r.price)}) ${win ? `§a§lWIN +${money(diff)}` : `§c§lLOSS -${money(-diff)}`}`);
+  if (big) world.sendMessage(`§d§l✦ ${player.name}§r§d hit ${r.total >= r.price * 5 ? "the §6§lJACKPOT§r§d" : "big"} in a ${info.title}§r§d: §f${money(r.total)}§d!`);
+  // the opened shulker: what was inside
+  const f = new ChestForm(`§8§l${KIND[r.kind].icon} ${info.b.name} ${KIND[r.kind].name} — opened`);
   f.set(4, {
     icon: win ? "textures/smp/pane_lime" : "textures/smp/pane_red",
     green: win,
     name: win ? `§a§l+${money(diff)} PROFIT` : `§c§l-${money(-diff)} LOSS`,
-    lore: [`§7Paid: §f${money(r.price)}`, `§7Got: §f${money(r.total)} §8(x${(r.total / r.price).toFixed(2)})`, "", "§7Everything is in your", "§7inventory already."],
+    lore: [`§7Real value: §f${money(r.total)} §8(x${(r.total / r.price).toFixed(2)})`, `§7Box price: §f${money(r.price)}`, "", "§7Everything is in your", "§7inventory already."],
   });
   const SLOTS = [];
   for (let row = 1; row <= 3; row++) for (let col = 0; col <= 8; col++) SLOTS.push(row * 9 + col);
   let i = 0;
   if (r.cash > 0) f.set(SLOTS[i++], { icon: icon(r.cash >= 100000 ? "minecraft:gold_block" : "minecraft:gold_ingot"), name: `§6§lCash ${money(r.cash)}`, lore: ["§7Added to your money"] });
-  for (const [id, n, val] of r.items) {
+  for (const [id, n, val, ench] of r.items) {
     if (i >= SLOTS.length) break;
-    f.set(SLOTS[i++], { icon: icon(id), amount: Math.min(64, n), name: `§f${n}× ${prettyName(id)}`, lore: [`§7Worth up to §f${money(n * val)}`] });
+    const en = (ench ?? []).map(([e, lv]) => `§b${prettyName(e)} ${lv}`);
+    f.set(SLOTS[i++], { icon: icon(id), amount: Math.min(64, n), name: `§f${n}× ${prettyName(id)}`, lore: [...en, `§7Worth §f${money(n * val)}`] });
   }
-  f.set(48, { icon: icon(shulker(b)), name: `§a§lAgain! §r§7(${money(b.price)})`, lore: ["§eClick to open another one"], onClick: (p) => buyBox(p, r.kind, b, goBack) });
-  f.set(50, { icon: ICON.back, name: "§eBack to the boxes", onClick: (p) => openBoxes(p, goBack) });
-  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
-  f.fillGlass();
-  f.show(player);
-}
-
-// ---------------------------------------------------------------- the page
-export function openBoxes(player, goBack) {
-  const c = cfg();
-  const f = new ChestForm("§8§l🎲 Random & Mystery Boxes");
-  f.set(4, {
-    icon: icon("minecraft:ender_chest"),
-    name: "§d§l🎲 Try your luck!",
-    lore: ["§7Pay, open, and see:", "§asometimes you win§7,", "§csometimes you lose§7.", "", "§7Nobody knows what's inside —", "§7not even the admins."],
-  });
-  const row = (y, kind, lore) => BOXES.forEach((b, i) => {
-    const off = !c.boxOn || c.boxOff.includes(kind + b.key);
-    const t = KIND[kind].table;
-    f.set(y * 9 + [1, 3, 5, 7][i], {
-      icon: icon(kind === "random" ? shulker(b) : `minecraft:${["green", "blue", "magenta", "black"][i]}_shulker_box`),
-      green: !off && getMoney(player) >= b.price,
-      name: `${b.c}§l${KIND[kind].icon} ${b.name} ${KIND[kind].name}`,
-      lore: [`§7Price: §f${money(b.price)}`, `§7You get: §f${money(b.price * t[0][0])} §7to §f${money(b.price * t[t.length - 1][0])}`, ...lore, "", off ? "§cClosed" : getMoney(player) >= b.price ? "§eClick to open!" : "§cNot enough money"],
-      onClick: (p) => (off ? (fail(p, "This box is closed right now."), openBoxes(p, goBack)) : buyBox(p, kind, b, goBack)),
-    });
-  });
-  row(1, "random", ["§8Mostly money, calm"]);
-  row(3, "mystery", ["§8A shulker full of random items", "§8+ cash. Wild — tiny jackpot", "§8chance: x10!"]);
-  f.set(10 - 1, { icon: "textures/smp/pane_lime", name: "§a§l🎁 Random Box", lore: ["§7Calm: mostly money,", "§7x0.4 to x2.5 the price"] });
-  f.set(27, { icon: "textures/smp/pane_purple", name: "§d§l? Mystery Box", lore: ["§7Wild: random items + cash,", "§7x0.2 up to x10 the price"] });
-  f.set(40, {
-    icon: icon("minecraft:book"),
-    name: "§f§lFair play",
-    lore: ["§7Every box is random. On", "§7average a box gives back a", `§7bit less than its price`, `§8(Random ~${Math.round(ev(RANDOM) * 100)}%, Mystery ~${Math.round(ev(MYSTERY) * 100)}%)`, "§7— it's for fun, not a", "§7money machine. Good luck!"],
-  });
-  f.set(49, balanceItem(player));
-  if (isStaff(player)) {
-    f.set(51, {
-      icon: c.boxOn ? "textures/smp/pane_lime" : "textures/smp/pane_red",
-      name: `§c§l⚙ Boxes: ${c.boxOn ? "§aON" : "§cOFF"}`,
-      lore: ["§7Only admins see this", "§eClick to switch all boxes"],
-      onClick: (p) => {
-        if (!isStaff(p)) return;
-        saveSettings({ ...getSettings(), boxOn: !cfg().boxOn });
-        log("ADMIN", p.name, `boxes ${cfg().boxOn ? "on" : "off"}`);
-        openBoxes(p, goBack);
-      },
-    });
-  }
-  if (goBack) f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
-  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.set(49, { icon: ICON.close, name: "§a§lNice!", close: true });
   f.fillGlass();
   f.show(player);
 }

@@ -10,7 +10,8 @@ import { log } from "./logs.js";
 import { shopItem, shopCategories, catalogItem, maxDiscount } from "./shop.js";
 import { getSettings, saveSettings } from "./settings.js";
 import { giveXp } from "./generators.js";
-import { openBoxes } from "./mystery.js";
+import { isBoxId, boxName, makeBoxListing, boxCfg, ev as boxEv, KIND as BOX_KIND } from "./mystery.js";
+import { isStaff } from "./ranks.js";
 import { enchPrice, enchList } from "./enchants.js";
 
 // ======================================================================
@@ -359,6 +360,11 @@ system.runInterval(() => {
     const hours = 1 + Math.random() * 11;
     lists().bots.push({ ...l, id: newId(), seller: botName(), bot: true, t: now, end: now + hours * 3600000 });
   }
+  // the Random / Mystery Boxes: only the bots sell them (a few at a time)
+  const bc = boxCfg();
+  const boxes = lists().bots.filter((l) => l.kind === "item" && isBoxId(l.item.id)).length;
+  if (!bc.boxOn && boxes) lists().bots = lists().bots.filter((l) => !(l.kind === "item" && isBoxId(l.item.id)));
+  else if (bc.boxOn) for (let i = boxes; i < Math.min(bc.boxCount, boxes + 3); i++) lists().bots.push({ ...makeBoxListing(), id: newId(), seller: botName(), bot: true, t: now, end: now + (0.5 + Math.random() * 5.5) * 3600000 });
   // bot buyers
   const today = Math.floor(now / 86400000);
   let budgets = {};
@@ -394,7 +400,7 @@ system.runInterval(() => {
 // ---------------------------------------------------------------- menus
 const ORB = "textures/smp/xp_orb";
 function describeShort(l) {
-  return l.kind === "xp" ? `${l.xp.toLocaleString("en-US")} XP` : `${l.item.n}x ${l.item.name ? l.item.name : prettyName(l.item.id)}`;
+  return l.kind === "xp" ? `${l.xp.toLocaleString("en-US")} XP` : `${l.item.n}x ${l.item.name ? l.item.name : isBoxId(l.item.id) ? boxName(l.item.id) : prettyName(l.item.id)}`;
 }
 function timeLeft(ms) {
   const m = Math.max(0, Math.floor(ms / 60000));
@@ -415,8 +421,9 @@ function slotFor(l, player, extraLore) {
   const mine = l.sellerId === player.id;
   const base = l.kind === "xp"
     ? { icon: ORB, amount: 1, name: `§a§l${l.xp.toLocaleString("en-US")} XP` }
-    : { icon: getIcon(l.item.id) ?? UNKNOWN_ICON, amount: l.item.n, name: l.item.name ? `§o${l.item.name}` : `§f${prettyName(l.item.id)}` };
+    : { icon: getIcon(l.item.id) ?? UNKNOWN_ICON, amount: l.item.n, name: l.item.name ? `§o${l.item.name}` : isBoxId(l.item.id) ? `§d§l${boxName(l.item.id)}` : `§f${prettyName(l.item.id)}` };
   const lore = [];
+  if (l.kind === "item" && isBoxId(l.item.id)) lore.push(...(l.item.lore ?? []).filter((x) => !/Hold it/.test(x)), "§8A shulker of luck: win or lose!");
   if (l.kind === "item") {
     for (const [e, lv] of l.item.ench ?? []) lore.push(`§b${prettyName(e)} ${romanLv(lv)}`);
     if (l.item.dmg) lore.push("§8(used)");
@@ -459,9 +466,12 @@ const TABS = [
   { id: "gear", name: "§c§lTools & Armor", icon: "minecraft:diamond_sword", test: (l) => l.kind === "item" && GEAR_RE.test(l.item.id) },
   { id: "books", name: "§d§lEnchanted", icon: "minecraft:enchanted_book", test: (l) => l.kind === "item" && (l.item.ench?.length > 0 || l.item.id === "minecraft:enchanted_book") },
   { id: "food", name: "§e§lFood & Farming", icon: "minecraft:cooked_beef", test: (l) => l.kind === "item" && FOOD_RE.test(l.item.id) },
-  { id: "blocks", name: "§6§lBlocks & Other", icon: "minecraft:grass_block", test: (l) => l.kind === "item" && !GEAR_RE.test(l.item.id) && !ORE_RE.test(l.item.id) && !FOOD_RE.test(l.item.id) && !l.item.ench?.length },
+  { id: "blocks", name: "§6§lBlocks & Other", icon: "minecraft:grass_block", test: (l) => l.kind === "item" && !isBoxId(l.item.id) && !GEAR_RE.test(l.item.id) && !ORE_RE.test(l.item.id) && !FOOD_RE.test(l.item.id) && !l.item.ench?.length },
   { id: "xp", name: "§a§lXP", icon: ORB, test: (l) => l.kind === "xp" },
+  // not on the top row: the button in the middle of the bottom row
+  { id: "boxes", name: "§d§l🎲 Mystery Boxes", icon: "textures/smp/blocks/purple_shulker_box", test: (l) => l.kind === "item" && isBoxId(l.item.id), hidden: true },
 ];
+const BOX_TAB = TABS.findIndex((t) => t.id === "boxes");
 const LIST_SLOTS = Array.from({ length: 36 }, (_, i) => 9 + i);
 
 export function openAH(player, page = 0, sort = 0, query = "", tab = 0) {
@@ -484,6 +494,7 @@ export function openAH(player, page = 0, sort = 0, query = "", tab = 0) {
   const f = new ChestForm(`§8§lAuction House §r§8(${page + 1}/${pages})`);
   // row 0: tabs (the 9th place: search)
   TABS.forEach((t, i) => {
+    if (t.hidden) return;
     const on = i === tab;
     f.set(i, {
       icon: t.icon.startsWith("textures/") ? t.icon : getIcon(t.icon) ?? UNKNOWN_ICON,
@@ -493,7 +504,23 @@ export function openAH(player, page = 0, sort = 0, query = "", tab = 0) {
       onClick: (p) => go(p, { tab: i, page: 0 }),
     });
   });
-  f.set(8, {
+  if (T.id === "boxes") {
+    const bc = boxCfg();
+    f.set(8, {
+      icon: "textures/smp/blocks/purple_shulker_box",
+      green: true,
+      name: "§d§l🎲 Random & Mystery Boxes",
+      lore: ["§7Shulkers of luck, sold by", "§7other players: §f$1K §7· §f$10K §7· §f$100K §7· §f$1M", "§7Buy one, hold it, use it:", "§7it opens and shows its", "§7REAL value. §aWin§7 or §close§7!", "",
+        `§e🎁 Random§7: calm, ${BOX_KIND.random.range}`, `§d❓ Mystery§7: wild, ${BOX_KIND.mystery.range}`, `§8On average a box gives back a bit`, `§8less than its price (~${Math.round(boxEv("random") * 100)}% / ~${Math.round(boxEv("mystery") * 100)}%)`,
+        ...(isStaff(player) ? ["", `§c⚙ Admin: boxes ${bc.boxOn ? "§aON" : "§cOFF"}`, "§eClick to switch"] : [])],
+      onClick: (p) => {
+        if (!isStaff(p)) return go(p);
+        saveSettings({ ...getSettings(), boxOn: !boxCfg().boxOn });
+        log("ADMIN", p.name, `mystery boxes ${boxCfg().boxOn ? "on" : "off"}`);
+        go(p);
+      },
+    });
+  } else f.set(8, {
     icon: getIcon("minecraft:book") ?? UNKNOWN_ICON,
     name: "§f§lHow it works",
     lore: ["§7Buy: click a listing.", "§7Sell: click an item in your", "§7inventory below.", "§a▼ green§7 = cheaper than /shop", "", `§7Listings last §f${cfg().hours}h§7, unsold`, "§7items come back in §eMy Listings§7.", `§7XP: at least §f$${xpMin()}§7 per XP.`],
@@ -504,7 +531,7 @@ export function openAH(player, page = 0, sort = 0, query = "", tab = 0) {
       onClick: (p) => (l.sellerId === p.id ? openMine(p) : confirmBuy(p, l.id, (q) => go(q))),
     });
   });
-  if (!list.length) f.set(22, { icon: getIcon("minecraft:barrier") ?? UNKNOWN_ICON, name: "§7Nothing here", lore: query ? [`§7No match for "${query}"`] : ["§7Try another tab"] });
+  if (!list.length) f.set(22, { icon: getIcon("minecraft:barrier") ?? UNKNOWN_ICON, name: "§7Nothing here", lore: query ? [`§7No match for "${query}"`] : T.id === "boxes" ? ["§7No boxes for sale right now", "§7— the sellers come back soon!"] : ["§7Try another tab"] });
 
   const mineN = lists().players.filter((l) => l.sellerId === player.id).length;
   const back = claims()[player.id]?.items?.length ?? 0;
@@ -532,11 +559,11 @@ export function openAH(player, page = 0, sort = 0, query = "", tab = 0) {
     },
   });
   f.set(49, {
-    icon: getIcon("minecraft:purple_shulker_box"),
-    green: true,
-    name: "§d§l🎲 Random & Mystery Boxes",
-    lore: ["§7Try your luck: §f$1K §7· §f$10K §7· §f$100K §7· §f$1M", "§asometimes you win§7, §csometimes you lose", "§eClick to open", "", "§8To sell: click an item in your inventory below"],
-    onClick: (p) => openBoxes(p, (q) => openAH(q, page, sort, query, tab)),
+    icon: "textures/smp/blocks/purple_shulker_box",
+    green: tab !== BOX_TAB,
+    name: tab === BOX_TAB ? "§d§l🎲 Mystery Boxes §r§a✔" : "§d§l🎲 Random & Mystery Boxes",
+    lore: tab === BOX_TAB ? ["§eClick to show everything", "", "§8To sell: click an item in your inventory below"] : ["§7Shulkers of luck, sold by players:", "§f$1K §7· §f$10K §7· §f$100K §7· §f$1M", "§asometimes you win§7, §csometimes you lose", "§eClick to show the boxes", "", "§8To sell: click an item in your inventory below"],
+    onClick: (p) => go(p, { tab: tab === BOX_TAB ? 0 : BOX_TAB, page: 0 }),
   });
   if (page < pages - 1) f.set(50, { icon: ICON.next, name: `§eNext Page §7(${page + 2}/${pages})`, onClick: (p) => go(p, { page: page + 1 }) });
   f.set(51, { icon: getIcon("minecraft:clock"), name: "§b§lRefresh", onClick: (p) => go(p) });

@@ -1,0 +1,23 @@
+{
+ "format_version": "1.21.0",
+ "minecraft:item": {
+  "description": {
+   "identifier": "smp:box_random_x",
+   "menu_category": {
+    "category": "items"
+   }
+  },
+  "components": {
+   "minecraft:icon": {
+    "textures": {
+     "default": "smp_box_random_x"
+    }
+   },
+   "minecraft:display_name": {
+    "value": "§c§l✦ Insane Random Box"
+   },
+   "minecraft:max_stack_size": 1,
+   "minecraft:glint": true
+  }
+ }
+}

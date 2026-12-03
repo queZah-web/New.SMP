@@ -11,10 +11,13 @@ const EXTRA = {
   golden_nautilus_armor: "textures/items/gold_horse_armor", banner: "textures/blocks/wool_colored_white",
 };
 
+// the Random / Mystery Boxes (mystery.js) look like shulkers
+const BOX_COLORS = { random_s: "yellow", random_m: "orange", random_l: "magenta", random_x: "black", mystery_s: "lime", mystery_m: "light_blue", mystery_l: "purple", mystery_x: "red" };
 export function getIcon(typeId) {
   if (typeId?.startsWith("smp:spawner_")) return `textures/smp/spawners/${typeId.slice(12)}`;
   if (typeId?.startsWith("smp:farm_")) return `textures/smp/farms/${typeId.slice(9)}`;
   if (typeId?.startsWith("smp:crown_")) return `textures/smp/crowns/${typeId.slice(10)}_icon`;
+  if (typeId?.startsWith("smp:box_")) return `textures/smp/blocks/${BOX_COLORS[typeId.slice(8)] ?? "purple"}_shulker_box`;
   if (!typeId || !typeId.startsWith("minecraft:")) return undefined;
   const n = typeId.slice(10);
   if (BLOCK_ICONS.has(n)) return `textures/smp/blocks/${n}`;

@@ -1,0 +1,23 @@
+{
+ "format_version": "1.21.0",
+ "minecraft:item": {
+  "description": {
+   "identifier": "smp:box_mystery_l",
+   "menu_category": {
+    "category": "items"
+   }
+  },
+  "components": {
+   "minecraft:icon": {
+    "textures": {
+     "default": "smp_box_mystery_l"
+    }
+   },
+   "minecraft:display_name": {
+    "value": "§d§l✦ Epic Mystery Box"
+   },
+   "minecraft:max_stack_size": 1,
+   "minecraft:glint": true
+  }
+ }
+}

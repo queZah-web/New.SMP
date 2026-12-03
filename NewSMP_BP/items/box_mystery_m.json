@@ -1,0 +1,23 @@
+{
+ "format_version": "1.21.0",
+ "minecraft:item": {
+  "description": {
+   "identifier": "smp:box_mystery_m",
+   "menu_category": {
+    "category": "items"
+   }
+  },
+  "components": {
+   "minecraft:icon": {
+    "textures": {
+     "default": "smp_box_mystery_m"
+    }
+   },
+   "minecraft:display_name": {
+    "value": "§b§l✦ Big Mystery Box"
+   },
+   "minecraft:max_stack_size": 1,
+   "minecraft:glint": false
+  }
+ }
+}
