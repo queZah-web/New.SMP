@@ -54,6 +54,30 @@ export function goWarp(player, name) {
   });
 }
 
+/** /setwarp <name> — staff: a warp where you stand */
+export function setWarpCmd(p, name) {
+  if (!isStaff(p)) return fail(p, "Only staff can add warps.");
+  const n = cleanName(name);
+  if (!n) return fail(p, "Write: /setwarp <name>");
+  if (find(n)) return fail(p, `There is already a warp "${n}" (/deletewarp ${n} first).`);
+  if (getWarps().length >= 28) return fail(p, "28 warps is the most.");
+  const l = p.location;
+  const held = p.getComponent("minecraft:inventory")?.container?.getItem(p.selectedSlotIndex);
+  const w = { name: n, desc: "", icon: held?.typeId ?? "minecraft:ender_pearl", dim: p.dimension.id, x: Math.floor(l.x) + 0.5, y: Math.floor(l.y), z: Math.floor(l.z) + 0.5, ry: Math.round(p.getRotation().y / 45) * 45, on: true };
+  saveWarps([...getWarps(), w]);
+  ok(p, `Warp §e${n}§a added! §7Players: /warp ${n}`);
+  log("ADMIN", p.name, `added the warp ${n} at ${w.x} ${w.y} ${w.z}`);
+}
+/** /deletewarp <name> — staff */
+export function delWarpCmd(p, name) {
+  if (!isStaff(p)) return fail(p, "Only staff can delete warps.");
+  const w = find(name ?? "");
+  if (!w) return fail(p, `No warp "${name}".`);
+  saveWarps(getWarps().filter((x) => x !== w && x.name !== w.name));
+  ok(p, `Warp §e${w.name}§a deleted.`);
+  log("ADMIN", p.name, `deleted the warp ${w.name}`);
+}
+
 /** /warp: every warp as a button */
 export function openWarps(player, goBack) {
   const staff = isStaff(player);

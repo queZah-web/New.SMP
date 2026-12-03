@@ -401,7 +401,7 @@ function disband(player) {
 }
 
 // ---------------------------------------------------------------- home, bank, settings
-function goClanHome(player) {
+export function goClanHome(player) {
   const c = clanOf(player);
   if (!c?.home) return fail(player, "Your clan has no home yet."), openClan(player);
   if (blockedByCombat(player)) return;
@@ -536,7 +536,7 @@ function openSettings(player) {
   f.border(GLASS_DARK).show(player);
 }
 
-function topClans(player, back) {
+export function topClans(player, back) {
   const f = new ChestForm("§8§l🏆 Top Clans");
   frame(f, "yellow");
   const list = [...all().values()].map((c) => ({ c, w: worth(c) })).sort((a, b) => b.w - a.w).slice(0, 21);

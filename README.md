@@ -660,3 +660,8 @@
 ## ⬚ Block Outline (v3.1)
 - **Full Frame** مصلح: لا أعمدة أو خطوط خارج المكعب بعد الآن (كان وجه من كل خط مقلوباً).
 - **Corners Only** بقي كما هو بدون أي تغيير.
+
+## ⌨ الأوامر (v3.2)
+- `/tpa` يفتح قائمة التي بي (اذهب للاعب / اجلب لاعب) — `/tpa <اسم>` و `/tphere <اسم>` (يكفي جزء من الاسم). أيقونة الجلب صارت Lodestone.
+- جديد: `/bal` `/clanhome` `/clantop` `/report` `/commands` — للستاف: `/sc` `/reports` `/watch` `/setwarp` `/deletewarp` `/crategive` `/end open|close|start <دقائق>|cancel` `/backset on|off`.
+- `/commands` مرتبة حسب الأقسام. أي أمر يفشل تسجيله لا يوقف باقي الأوامر.

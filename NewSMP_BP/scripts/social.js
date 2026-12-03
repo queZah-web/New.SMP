@@ -194,9 +194,9 @@ export function openTpa(player) {
     onClick: (p) => pickPlayer(p, "§8§lTeleport to...", (q, t) => sendTpa(q, t), openTpa),
   });
   f.set(24, {
-    icon: getIcon("minecraft:lead") ?? UNKNOWN_ICON,
+    icon: getIcon("minecraft:lodestone") ?? UNKNOWN_ICON,
     name: "§b§lBring a Player Here",
-    lore: ["§7They come to you", "§7(if they accept)", "", "§e/tpahere <player>", "§eClick to choose"],
+    lore: ["§7They come to you", "§7(if they accept)", "", "§e/tphere <player>", "§eClick to choose"],
     onClick: (p) => pickPlayer(p, "§8§lBring here...", (q, t) => sendTpa(q, t, true), openTpa),
   });
   const mine = live(player.id);
@@ -495,16 +495,21 @@ export function openMenu(player) {
   f.show(player);
 }
 
-function showCommands(p) {
-  p.sendMessage([
+export function showCommands(p) {
+  const lines = [
     "§6§l✦ Commands ✦",
-    "§e/shop §7buy  §e/sell §7sell  §e/ah §7auction  §e/autosell §7(or /as)",
-    "§e/home §7/§e sethome §7/§e homes  §e/spawn  §e/warp §7(<name>)  §e/rtp  §e/tpa §7(§e/tpahere§7)  §e/back",
-    "§e/crates §7keys & prizes  §e/bounty §7put money on a head  §e/healthbar §7health bars",
-    "§e/daily §7reward  §e/kit §7kits  §e/mining §7tools  §e/upgrade §7tool stars  §e/nv",
-    "§e/clan  §e/cc <message> §7clan chat  §e/pay <player> <amount>  §e/baltop",
-    "§e/crowns  §e/dashboard  §e/outline  §e/event join  §e/sumo join  §e/arena §7fights (§e/arena leave§7)",
-  ].join("\n"));
+    "§b§lMenus: §r§e/menu §7· §e/settings §7· §e/dashboard §7· §e/commands",
+    "§a§lMoney: §r§e/shop §7· §e/sell §7· §e/ah §7· §e/autosell §7(§e/as§7) · §e/pay §7· §e/money §7(§e/bal§7) · §e/baltop",
+    "§d§lTeleport: §r§e/spawn §7· §e/home §7/ §e/sethome §7/ §e/homes §7· §e/warp §7· §e/rtp §7· §e/back",
+    "§5§lTPA: §r§e/tpa §7(menu) · §e/tpa <player> §7· §e/tphere <player> §7· §e/tpaccept §7· §e/tpdeny",
+    "§6§lRewards: §r§e/daily §7· §e/kit §7· §e/crates §7· §e/bounty §7· §e/crowns §7· §e/ranks",
+    "§3§lTools: §r§e/mining §7· §e/upgrade §7· §e/nv §7· §e/healthbar §7· §e/outline",
+    "§c§lClans: §r§e/clan §7· §e/cc <message> §7· §e/clanhome §7· §e/clantop",
+    "§e§lFun: §r§e/arena §7· §e/event join §7· §e/sumo join",
+    "§7§lHelp: §r§e/report <player> <reason>",
+  ];
+  if (isStaff(p)) lines.push("§4§lStaff: §r§e/opr §7· §e/sc §7· §e/reports §7· §e/watch §7· §e/setwarp §7· §e/deletewarp §7· §e/crategive §7· §e/end §7· §e/endlock §7· §e/backset §7· §e/setspawn");
+  p.sendMessage(lines.join("\n"));
 }
 
 // clean up expired tpa requests

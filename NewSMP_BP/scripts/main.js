@@ -1,4 +1,7 @@
 import { setSpawnCmd } from "./spawn.js";
+import { staffChat, report, openReports, watch, crateGive, endCommand, backSet } from "./staffcmds.js";
+import { setWarpCmd, delWarpCmd } from "./warps.js";
+import { goClanHome, topClans } from "./clans.js";
 import { endOpen, setEndOpen } from "./endlock.js";
 import { isStaff } from "./ranks.js";
 import { sumoBlocks, joinSumo, leaveSumo, openSumo } from "./sumo.js";
@@ -21,7 +24,7 @@ import { openAH, sellHand as ahSellHand } from "./auction.js";
 import { startMoney, setMoney, addMoney, getMoney, rememberName } from "./economy.js";
 import {
   openMenu, openHomes, setHome, delHome, goHome, setSpawn, goSpawn, openPay,
-  sendTpa, tpAccept, tpDeny, openTpa, pay, showMoney, openBaltop,
+  sendTpa, tpAccept, tpDeny, openTpa, showCommands, pay, showMoney, openBaltop,
 } from "./social.js";
 import { fmt, ok, fail } from "./utils.js";
 import { log } from "./logs.js";
@@ -118,7 +121,13 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
     }
     if (mandatory) def.mandatoryParameters = mandatory;
     if (optional) def.optionalParameters = optional;
-    reg.registerCommand(def, handler);
+    // one command that can't be registered (e.g. the same name in another add-on)
+    // must never stop all the commands after it
+    try {
+      reg.registerCommand(def, handler);
+    } catch (e) {
+      console.warn(`[SMP] /${name} could not be registered: ${e}`);
+    }
   };
   const P = (name) => ({ type: CustomCommandParamType.PlayerSelector, name });
   const I = (name) => ({ type: CustomCommandParamType.Integer, name });
@@ -244,8 +253,34 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("crates", "Crates: keys, prizes, open", forPlayer(openCrates, true));
   cmd("endlock", "Open / close the End (admin)", forPlayer((p) => (isStaff(p) ? setEndOpen(p, !endOpen()) : p.sendMessage("§cOnly admins can do that."))));
   cmd("setspawn", "Set server spawn where you stand (admin)", forPlayer(setSpawnCmd));
-  cmd("tpa", "Teleport requests: go to a player / bring one here", forPlayer((p, t) => (t?.[0] ? sendTpa(p, t[0]) : openTpa(p)), true), { optional: [P("player")] });
-  cmd("tpahere", "Ask a player to teleport to you", forPlayer((p, t) => (t?.[0] ? sendTpa(p, t[0], true) : openTpa(p)), true), { optional: [P("player")] });
+  // /tpa → the menu (go to a player / bring a player here). A name: part of it is enough.
+  const tpaTo = (here) => forPlayer((p, name) => {
+    if (!name) return openTpa(p);
+    const t = findPlayer(name);
+    if (!t) return fail(p, `No online player called §e${name}`);
+    sendTpa(p, t, here);
+  }, true);
+  cmd("tpa", "TPA menu: go to a player / bring one here (/tpa <player>)", tpaTo(false), { optional: [S("player")] });
+  cmd("tphere", "Ask a player to teleport to you", tpaTo(true), { optional: [S("player")] });
+  cmd("tpahere", "Ask a player to teleport to you (= /tphere)", tpaTo(true), { optional: [S("player")] });
+  // v3.2: the commands of the old add-on
+  cmd("commands", "All the commands", forPlayer(showCommands));
+  cmd("bal", "Show your balance (= /money)", forPlayer(showMoney));
+  cmd("clanhome", "Teleport to your clan home", forPlayer(goClanHome));
+  cmd("clantop", "The top clans", forPlayer((p) => topClans(p, openClan), true));
+  cmd("sc", "Staff chat: /sc <message> (only staff see it)", forPlayer((p, m) => staffChat(p, m)), { mandatory: [S("message")] });
+  cmd("report", "Report a player to the staff: /report <player> <reason>", forPlayer((p, name, why) => {
+    const t = findPlayer(name);
+    if (!t) return fail(p, name ? `No online player called §e${name}` : "Write: /report <player> <reason>");
+    report(p, t, why);
+  }), { optional: [S("player"), S("reason")] });
+  cmd("reports", "Staff: the reports of the players", forPlayer(openReports, true));
+  cmd("watch", "Staff: watch a player (spectator), /watch again = back", forPlayer((p, name) => watch(p, name ? findPlayer(name) : undefined)), { optional: [S("player")] });
+  cmd("setwarp", "Staff: add a warp where you stand: /setwarp <name>", forPlayer((p, n) => setWarpCmd(p, n)), { mandatory: [S("name")] });
+  cmd("deletewarp", "Staff: delete a warp: /deletewarp <name>", forPlayer((p, n) => delWarpCmd(p, n)), { mandatory: [S("name")] });
+  cmd("crategive", "Staff: give crate keys: /crategive <player> [amount] [crate]", forPlayer((p, t, n, k) => crateGive(p, t, n, k)), { mandatory: [P("player")], optional: [I("amount"), S("crate")] });
+  cmd("end", "Staff: the End: /end open | close | status | start <minutes> | cancel", forPlayer((p, a, m) => endCommand(p, a, m)), { optional: [S("action"), I("minutes")] });
+  cmd("backset", "Staff: /back on or off: /backset on | off | status", forPlayer((p, a) => backSet(p, a)), { optional: [S("action")] });
   cmd("tpaccept", "Accept a teleport request", forPlayer(tpAccept));
   cmd("tpdeny", "Deny a teleport request", forPlayer(tpDeny));
   cmd(
