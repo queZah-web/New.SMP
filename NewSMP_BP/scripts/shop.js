@@ -9,7 +9,7 @@ import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced, setPriceInf
 import { CATALOG } from "./catalog.js";
 import { ITEM_ORDER } from "./shoporder.js";
 import { recordSale } from "./valuables.js";
-import { LAYOUT, PVP_ITEMS, GROUPS, SHOP_SLOTS, bucket, rankIn } from "./shoplayout.js";
+import { LAYOUT, PVP_ITEMS, GROUPS, SHOP_SLOTS, SHOP_HEARTS, SHOP_FREE, bucket, rankIn } from "./shoplayout.js";
 import { OVERRIDES, DISABLED } from "./prices.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { openAutoSell } from "./autosell.js";
@@ -290,7 +290,7 @@ function shopInventory(form) {
 // ============================== /shop ==============================
 //  Row 0:   [RESOURCES]      [balance]      [ITEMS]
 //  Rows 1-4: resource categories (3 x 4) | divider | item categories (3 x 4)
-//  Row 5:   [Auto Sell] [Sell Items] [Search] [Sell Everything] [Close]
+//  Row 5:   [Auto Sell] [Sell Items] [Sell Everything] ░ [Search] ░ [Auction House] ░ [Close]   (gray glass around)
 // the auction house is opened through a link (auction.js imports shop.js)
 let openAHLink;
 export const setShopAHLink = (fn) => (openAHLink = fn);
@@ -299,8 +299,9 @@ export function openShop(player) {
   const f = new ChestForm("§8§lSMP Shop");
   const { cats } = data();
   const shown = (c) => (c.special ? ecfg().enchOn : c.items.length) && !c.hidden;
-  // the Lifesteal hearts: in the middle of the second row
-  f.set(13, {
+  f.set(4, balanceItem(player));
+  // the Lifesteal hearts: in the middle of the last row
+  f.set(SHOP_HEARTS, {
     icon: "textures/items/smp_heart",
     name: "§c§l❤ Hearts",
     lore: ["§7Lifesteal hearts: more max", "§7health for good", "", `§7Next heart: ${fmt(nextPrice(player))}`, "", "§eClick to open"],
@@ -319,8 +320,8 @@ export function openShop(player) {
     if (slot === undefined) extra.push(cat);
     else f.set(slot, btn(cat));
   }
-  // a category without a place (never by default) goes in the free row
-  rowCols(Math.min(9, extra.length)).forEach((col, i) => f.set(36 + col, btn(extra[i])));
+  // a category without a place (never by default) goes in a free slot
+  extra.slice(0, SHOP_FREE.length).forEach((cat, i) => f.set(SHOP_FREE[i], btn(cat)));
 
   f.set(45, {
     icon: getIcon("minecraft:hopper"),
@@ -343,20 +344,20 @@ export function openShop(player) {
       openShop(p);
     },
   });
-  f.set(49, balanceItem(player));
   f.set(51, {
     icon: getIcon("minecraft:bell"),
     name: "§6§lAuction House",
     lore: ["Buy and sell with players", "", "§eClick to open"],
     onClick: (p) => openAHLink?.(p),
   });
-  f.set(52, {
+  f.set(49, {
     icon: getIcon("minecraft:spyglass") ?? getIcon("minecraft:compass"),
     name: "§e§lSearch",
     lore: ["Find any item by name", "", "§eClick to search"],
     onClick: (p) => searchShop(p),
   });
   f.set(53, closeBtn());
+  f.fillGlass();
   shopInventory(f).show(player);
 }
 

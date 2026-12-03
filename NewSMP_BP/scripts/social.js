@@ -369,27 +369,26 @@ export function openMenu(player) {
       },
     ],
   ];
-  // plugin-style layout (like a Java server): a chess pattern, your head on top
-  //   row 1: 5 money buttons   row 2: 4 travel   row 3: 5 more   row 4: 4 rewards
+  // plugin-style layout: a gray glass frame, one group per row (7 in each), your head on top
+  //   row 1 💰 Shop  Sell  Auction  AutoSell  Pay  TopBalances  Ranks
+  //   row 2 🌍 Homes Spawn RTP  TPA  Back  Arenas  Clan
+  //   row 3 🎁 Daily Kits  Mining  Upgrade  NightVision  Crowns  DeathFight
+  //   row 4 ⚙       Settings  .  Dashboard  .  Crown on/off  .  Commands
   const [money, travel, rewards, you] = rows;
   const byName = (list, key) => list.find((x) => x.name.includes(key));
-  const place = (row, cols, list) => list.forEach((it, i) => it && f.set(row * 9 + cols[i], it));
-  const FIVE = [0, 2, 4, 6, 8], FOUR = [1, 3, 5, 7];
+  const place = (first, list) => list.forEach((it, i) => it && f.set(first + i, it));
   f.set(4, {
     icon: headIcon(player.name),
     name: `§f§l${player.name}`,
     lore: [`§7Money: ${fmt(getMoney(player))}`, "", "§7Everything of the server", "§7in one place."],
   });
-  place(1, FIVE, [byName(money, "Shop"), byName(money, "Sell"), byName(money, "Auction"), byName(money, "Auto Sell"), byName(money, "Pay")]);
-  place(2, FIVE, [byName(travel, "Homes"), byName(travel, "Spawn"), byName(travel, "Arenas"), byName(travel, "Random"), byName(travel, "Teleport Request")]);
-  place(3, FIVE, [byName(travel, "Back"), byName(travel, "Clan"), byName(travel, "Death Fight"), byName(money, "Top Balances"), byName(rewards, "Crowns")]);
-  place(4, FOUR, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Mining"), byName(rewards, "Upgrade")]);
-  place(5, [0, 2, 6, 8], [byName(you, "Settings"), byName(rewards, "Night Vision"), byName(you, "Dashboard"), byName(you, "Commands")]);
-  f.set(2, byName(you, "Ranks")); // top row: ranks · your head · crown on / off
-  f.set(6, you.find((x) => x.name.includes("Crown:")));
-  // admins: the spawn settings, top right
+  place(10, [byName(money, "Shop"), byName(money, "Sell"), byName(money, "Auction"), byName(money, "Auto Sell"), byName(money, "Pay"), byName(money, "Top Balances"), byName(you, "Ranks")]);
+  place(19, [byName(travel, "Homes"), byName(travel, "Spawn"), byName(travel, "Random"), byName(travel, "Teleport Request"), byName(travel, "Back"), byName(travel, "Arenas"), byName(travel, "Clan")]);
+  place(28, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Mining"), byName(rewards, "Upgrade"), byName(rewards, "Night Vision"), byName(rewards, "Crowns"), byName(travel, "Death Fight")]);
+  [byName(you, "Settings"), byName(you, "Dashboard"), you.find((x) => x.name.includes("Crown:")), byName(you, "Commands")].forEach((it, i) => it && f.set([37, 39, 41, 43][i], it));
+  // admins: the spawn settings, bottom right
   if (isStaff(player)) {
-    f.set(8, { icon: I("minecraft:lodestone"), name: "§c§l✦ Spawn Settings", lore: ["§7Admin only", `§7Spawn: ${spawnText()}`, "", "§7Set it where you stand,", "§7wait time, new players", "", "§eClick to open"], onClick: (p) => openSpawnAdmin(p, openMenu) });
+    f.set(53, { icon: I("minecraft:lodestone"), name: "§c§l✦ Spawn Settings", lore: ["§7Admin only", `§7Spawn: ${spawnText()}`, "", "§7Set it where you stand,", "§7wait time, new players", "", "§eClick to open"], onClick: (p) => openSpawnAdmin(p, openMenu) });
   }
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.fillGlass();

@@ -118,14 +118,19 @@ export function rankIn(cat, typeId) {
   return undefined;
 }
 
-// where every category sits on the main /shop page (PVP in the middle, the rest around it)
-//   row 0  Stone  Dirt   Wood   Glass  Wool   Concrete Dyes  Nether  Lighting
-//   row 1  Ores   Farm   Saplng Plants  .     Ocean   Food   Mobs    Eggs
-//   row 2  Weapon Tools  Armor  Enchant PVP   Brewing Redst  Transp  Workst
-//   row 3   .     Deco   Shulk  Rare    .     Collect Spawn  Farms    .
+// where every category sits on the main /shop page (a plugin-style page: gray glass top
+// and bottom, one group per row, PVP and Hearts in the middle column)
+//   row 0  ░ ░ ░ ░ Money ░ ░ ░ ░
+//   row 1  Stone  Dirt   Wood   Glass  Wool   Concrete Dyes  Nether  Lighting     (blocks)
+//   row 2  Ores   Farm   Saplng Plants  ░     Ocean   Food   Mobs    Eggs         (nature)
+//   row 3  Weapon Tools  Armor  Enchant PVP   Brewing Redst  Transp  Workst       (gear)
+//   row 4   ░     Deco   Shulk  Rare   Hearts Collect Spawn  Farms    ░          (more)
+//   row 5  AutoSell Sell SellAll ░ Search ░ Auction ░ Close
 export const SHOP_SLOTS = {
-  stone: 0, earth: 1, wood: 2, glass: 3, wool: 4, concrete: 5, colors: 6, nether: 7, lighting: 8,
-  ores: 9, farming: 10, saplings: 11, plants: 12, ocean: 14, food: 15, mobs: 16, eggs: 17,
-  weapons: 18, tools: 19, armor: 20, enchants: 21, pvp: 22, magic: 23, redstone: 24, transport: 25, utility: 26,
-  deco: 28, shulkers: 29, special: 30, collect: 32, spawners: 33, farms: 34,
+  stone: 9, earth: 10, wood: 11, glass: 12, wool: 13, concrete: 14, colors: 15, nether: 16, lighting: 17,
+  ores: 18, farming: 19, saplings: 20, plants: 21, ocean: 23, food: 24, mobs: 25, eggs: 26,
+  weapons: 27, tools: 28, armor: 29, enchants: 30, pvp: 31, magic: 32, redstone: 33, transport: 34, utility: 35,
+  deco: 37, shulkers: 38, special: 39, collect: 41, spawners: 42, farms: 43,
 };
+export const SHOP_HEARTS = 40;
+export const SHOP_FREE = [22, 36, 44, 0, 1, 2, 3, 5, 6, 7, 8]; // a new category without a place goes here
