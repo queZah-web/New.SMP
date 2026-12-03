@@ -7,6 +7,7 @@ import { getIcon } from "./icons.js";
 import { ICON, fail, fmt, ok, getContainer } from "./utils.js";
 import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
+import { isNewbie, playedMs } from "./newbie.js";
 
 // ======================================================================
 //  DAILY REWARD (/daily) — 7-day cycle with a streak
@@ -143,15 +144,15 @@ export const KITS = [
       ["minecraft:cooked_beef", 16], ["minecraft:torch", 16], ["minecraft:oak_log", 16], ["minecraft:white_bed", 1]] },
   { key: "daily", name: "§e§lDaily Kit", icon: "minecraft:bread", hours: 24, color: "yellow",
     desc: "Every day", items: [["minecraft:bread", 16], ["minecraft:torch", 16], ["minecraft:iron_ingot", 4], ["minecraft:coal", 8]] },
-  { key: "miner", name: "§b§lMiner Kit", icon: "minecraft:iron_pickaxe", hours: 72, color: "cyan",
+  { key: "miner", name: "§b§lMiner Kit", icon: "minecraft:iron_pickaxe", hours: 72, newWait: 1, color: "cyan",
     desc: "Every 3 days", items: [
       ["minecraft:iron_pickaxe", 1, { efficiency: 2, unbreaking: 1 }], ["minecraft:iron_shovel", 1, { efficiency: 1 }],
       ["minecraft:torch", 32], ["minecraft:cooked_porkchop", 16], ["minecraft:ladder", 16]] },
-  { key: "farmer", name: "§2§lFarmer Kit", icon: "minecraft:iron_hoe", hours: 72, color: "lime",
+  { key: "farmer", name: "§2§lFarmer Kit", icon: "minecraft:iron_hoe", hours: 72, newWait: 1, color: "lime",
     desc: "Every 3 days", items: [
       ["minecraft:iron_hoe", 1, { efficiency: 1 }], ["minecraft:wheat_seeds", 32], ["minecraft:carrot", 16], ["minecraft:potato", 16],
       ["minecraft:bone_meal", 32], ["minecraft:water_bucket", 1]] },
-  { key: "warrior", name: "§c§lWarrior Kit", icon: "minecraft:iron_sword", hours: 168, color: "red",
+  { key: "warrior", name: "§c§lWarrior Kit", icon: "minecraft:iron_sword", hours: 168, newWait: 2, color: "red",
     desc: "Every 7 days", items: [
       ["minecraft:iron_sword", 1, { sharpness: 1 }], ["minecraft:shield", 1], ["minecraft:iron_helmet", 1], ["minecraft:iron_chestplate", 1],
       ["minecraft:iron_leggings", 1], ["minecraft:iron_boots", 1], ["minecraft:bow", 1], ["minecraft:arrow", 32], ["minecraft:golden_apple", 2],
@@ -178,10 +179,16 @@ function makeItem([id, n, ench]) {
   return it; // normal items: they can be sold like anything else
 }
 
+// new players: the Daily Kit at once, the 3-day kits after 1 hour of PLAYING, the 7-day kit
+// after 2 hours of playing — then the normal waiting time (3 / 7 days) after each claim
 function kitState(p, k) {
   const s = load(p, "smp:kits", {});
   const last = s[k.key] ?? 0;
   if (k.once) return { ready: !last, left: 0, used: !!last };
+  if (!last && k.newWait && isNewbie(p)) {
+    const left = k.newWait * 3600000 - playedMs(p);
+    return { ready: left <= 0, left, used: false, play: left > 0 };
+  }
   const left = last + k.hours * 3600000 - Date.now();
   return { ready: left <= 0, left, used: !!last };
 }
@@ -203,7 +210,7 @@ export function openKits(player) {
     f.set(slot, {
       icon: getIcon(k.icon),
       name: k.name,
-      lore: [`§7${k.desc}`, `§7${k.items.length} items`, "", st.ready ? "§a§lREADY — click to open" : k.once ? "§8Already claimed" : `§cReady in §f${clock(st.left)}`],
+      lore: [`§7${k.desc}`, `§7${k.items.length} items`, "", st.ready ? "§a§lREADY — click to open" : k.once ? "§8Already claimed" : st.play ? `§cAfter §f${k.newWait}h§c of playing §7(${clock(st.left)} left)` : `§cReady in §f${clock(st.left)}`],
       onClick: (p) => openKit(p, k),
     });
   });
@@ -215,7 +222,7 @@ export function openKits(player) {
 function openKit(player, k) {
   const st = kitState(player, k);
   const f = new ChestForm(`§8§l${k.name.replace(/§./g, "")}`);
-  f.set(4, { icon: getIcon(k.icon), name: k.name, lore: [`§7${k.desc}`, st.ready ? "§aReady" : k.once ? "§8Already claimed" : `§cReady in §f${clock(st.left)}`] });
+  f.set(4, { icon: getIcon(k.icon), name: k.name, lore: [`§7${k.desc}`, st.ready ? "§aReady" : k.once ? "§8Already claimed" : st.play ? `§cNew players: after §f${k.newWait}h§c of playing §7(${clock(st.left)} left)` : `§cReady in §f${clock(st.left)}`] });
   const inner = [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34];
   k.items.forEach(([id, n, ench], i) => {
     f.set(inner[i], {

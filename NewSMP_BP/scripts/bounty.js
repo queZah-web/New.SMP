@@ -84,6 +84,7 @@ export async function placeBounty(player, target, goBack) {
   try {
     target.onScreenDisplay.setTitle("§c§l🎯 BOUNTY!", { subtitle: `§7There is §6${fmt(e.total)}§7 on your head`, fadeInDuration: 5, stayDuration: 50, fadeOutDuration: 10 });
     target.playSound("mob.wither.spawn", { volume: 0.4, pitch: 1.4 });
+    notify(target, `BOUNTY on you: $${e.total.toLocaleString("en-US")}`, "r");
     target.sendMessage(`§c§l🎯 §r§e${player.name}§c put §6${fmt(add)}§c on your head! §7Total: §6${fmt(e.total)}§7. Watch out!`);
   } catch {}
   if (e.total >= c.bountyAnnounce) world.sendMessage(`§c§l🎯 WANTED: §r§f${target.name} §7— bounty §6${fmt(e.total)}§7. Kill them to claim it!`);
@@ -118,6 +119,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
       moneyFx(killer, e.total);
       killer.onScreenDisplay.setTitle("§6§l🎯 BOUNTY CLAIMED", { subtitle: `§a+${fmt(e.total)}`, fadeInDuration: 3, stayDuration: 50, fadeOutDuration: 10 });
       killer.playSound("random.levelup");
+      notify(killer, `Bounty claimed: +$${e.total.toLocaleString("en-US")}`, "y");
     } catch {}
     world.sendMessage(`§6§l🎯 ${killer.name}§r§6 claimed the bounty on §c${e.name}§6: §a${fmt(e.total)}§6!`);
     log("PAY", killer.name, `claimed the bounty on ${e.name} (${e.total})`);

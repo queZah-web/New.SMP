@@ -1,5 +1,5 @@
 import { system, world, GameMode } from "@minecraft/server";
-import { shopItem } from "./shop.js";
+import { shopItem, gearValue } from "./shop.js";
 import { INFO_MARK, isInfoLine, isPlainItem, sameKind, fmt, getContainer, ownLore } from "./utils.js";
 import { isContainer } from "./chests.js";
 
@@ -47,10 +47,17 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 /** the line(s) a stack should have ([] = none) */
 function wantFor(it) {
   const other = ownLore(it);
-  if (other.length) return null; // someone else's lore: leave the item alone
-  if (isPlainItem(it)) return infoLines(it.typeId, it.amount);
-  if (it.maxAmount === 1 && sellEach(it.typeId)) return [`${INFO_MARK}§8Can't be sold §7(enchanted / damaged / renamed)`];
-  return [];
+  const stars = other.length > 0 && other.every((l) => l.startsWith("§6Speed ")); // upgraded tools keep their stars line
+  if (other.length && !stars) return null; // someone else's lore: leave the item alone
+  if (!stars && isPlainItem(it) && it.typeId !== "minecraft:enchanted_book") return infoLines(it.typeId, it.amount);
+  if (it.maxAmount === 1) {
+    // tools / armor / books with enchantments or stars: their price at full durability
+    // (so the line never changes while you use the tool)
+    const v = gearValue(null, it);
+    if (v) return [...other, `${INFO_MARK}§a§lSell §r${fmt(v)} §8(in /sell)`];
+    if (sellEach(it.typeId)) return [...other, `${INFO_MARK}§8Can't be sold`];
+  }
+  return other.length ? null : [];
 }
 /** puts `it` onto other stacks that are exactly the same (same line now); returns what is left */
 function mergeInto(c, size, slot, it) {
@@ -73,8 +80,7 @@ function tidySlot(c, size, i, skipSlot) {
   const want = wantFor(it);
   if (want === null) return;
   const lore = it.getLore();
-  const own = lore.filter(isInfoLine);
-  if (same(own, want)) return;
+  if (same(lore, want)) return;
   if (i === skipSlot && it.maxAmount === 1) return; // never swap the tool in your hand while you use it
   it.setLore(want.length ? want : undefined);
   const left = want.length && it.maxAmount > 1 ? mergeInto(c, size, i, it) : it.amount;

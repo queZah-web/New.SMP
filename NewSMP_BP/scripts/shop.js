@@ -19,9 +19,9 @@ import { isBundle } from "./bundles.js";
 import { generatorDefs } from "./generators.js";
 import { crownPerks } from "./crowns.js";
 import { rankPerks, bestRank, was, wasSell } from "./playerranks.js";
-import { openEnchantShop, openShopEnchant, isEnchantableId, enchList, ecfg } from "./enchants.js";
+import { openEnchantShop, openShopEnchant, isEnchantableId, enchList, ecfg, enchPrice } from "./enchants.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
-import { ICON, countItem, fail, fmt, fmtSell, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer, isPlainItem } from "./utils.js";
+import { ICON, countItem, fail, fmt, fmtSell, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer, isPlainItem, ownLore } from "./utils.js";
 
 // ======================= data (validated once) =======================
 // CATALOG is generated from vanilla recipes (tools/gen_catalog.py); OVERRIDES lets admins change prices.
@@ -264,10 +264,62 @@ const isPlainStack = (it) => isPlainItem(it);
 
 // Inventory tooltips + click used on every shop screen: click an item → its trade page
 // price lines for the item info of inventory items in every menu
+// ======================= tools / armor with enchantments, stars, damage =======================
+// They can be sold one by one in /sell (or /sell hand, after a "sure?"), never by "sell all" /
+// auto sell / chest sell (nobody loses their best sword by mistake). Worth: the item's normal
+// sell price + 10% of what its enchantments cost in the enchant shop + 25% of what its stars
+// cost, times the durability left (at least 10%). Always far below what it cost to make.
+const STAR = "§6Speed ";
+export const GEAR_ENCH_PCT = 10, GEAR_STAR_PCT = 25;
+/** worth of one tool / armor / book at full durability (0 = can't be sold) */
+export function gearValue(player, it) {
+  if (!it || it.maxAmount !== 1) return 0;
+  if (ownLore(it).some((l) => !l.startsWith(STAR))) return 0; // special items (kits, crowns, events...)
+  try {
+    if (it.getComponent("minecraft:inventory")?.container) return 0; // shulkers / bundles
+  } catch {}
+  const def = shopItem(it.typeId);
+  const book = it.typeId === "minecraft:enchanted_book";
+  if (!book && (!def || !(def.sell > 0) || def.isHeart || def.gen)) return 0;
+  let v = def && def.sell > 0 ? (player ? sellPriceFor(player, def) : Math.min(def.sell, sellCeiling(def))) : 0;
+  let stars = 0;
+  try {
+    for (const e of it.getComponent("minecraft:enchantable")?.getEnchantments() ?? []) {
+      const id = e.type.id.replace("minecraft:", "");
+      let lv = e.level;
+      if (id === "efficiency" && lv > 5) {
+        stars = Math.min(5, lv - 5);
+        lv = 5;
+      }
+      const p = enchPrice(id, lv);
+      if (Number.isFinite(p)) v += Math.floor((p * GEAR_ENCH_PCT) / 100);
+    }
+  } catch {}
+  const up = getSettings().upPrices ?? [25000, 50000, 90000, 150000, 250000];
+  for (let i = 0; i < stars; i++) v += Math.floor(((up[i] ?? 0) * GEAR_STAR_PCT) / 100);
+  return Math.max(0, Math.floor(v));
+}
+/** what it sells for right now (with its damage) */
+export function gearSellNow(player, it) {
+  const v = gearValue(player, it);
+  if (!v) return 0;
+  let f = 1;
+  try {
+    const d = it.getComponent("minecraft:durability");
+    if (d?.maxDurability) f = Math.max(0.1, 1 - d.damage / d.maxDurability);
+  } catch {}
+  return Math.max(1, Math.floor(v * f));
+}
+const gearLore = (player, it) => {
+  const now = gearSellNow(player, it), full = gearValue(player, it);
+  return [`§c§lSell §r${fmtSell(now)}`, ...(now < full ? [`§7Full durability: ${fmtSell(full)}`] : []), "§8Sold one by one in /sell"];
+};
 setPriceInfo((player, it) => {
   const def = shopItem(it.typeId);
+  if (!isPlainStack(it) || it.typeId === "minecraft:enchanted_book") {
+    return gearValue(player, it) ? gearLore(player, it) : ["§8This item can't be sold"];
+  }
   if (!def || def.sell <= 0) return ["§8Can't be sold in the shop"];
-  if (!isPlainStack(it)) return ["§8Renamed, enchanted or damaged:", "§8can't be sold"];
   const each = sellPriceFor(player, def);
   return it.amount > 1 ? [`§c§lSell §r${fmtSell(each)} §7each`, `§7These ${it.amount}: ${fmtSell(each * it.amount)}`] : [`§c§lSell §r${fmtSell(each)}`];
 });
@@ -648,22 +700,29 @@ export function openSell(player, page = 0) {
   f.inventory(
     (it) => {
       const def = shopItem(it.typeId);
-      if (!def || def.sell <= 0 || !isPlainStack(it)) return {};
+      if (!isPlainStack(it) || it.typeId === "minecraft:enchanted_book") return gearValue(player, it) ? { lore: ["§eClick to sell it"] } : {};
+      if (!def || def.sell <= 0) return {};
       return { lore: ["§eClick to sell this stack"] };
     },
     (p, slot) => {
-      sellSlot(p, slot);
-      openSell(p, page);
+      if (sellSlot(p, slot, (q) => openSell(q, page)) !== "asked") openSell(p, page);
     }
   );
   f.bottomBar().show(player);
 }
 
 /** Sell exactly one inventory slot. */
-export function sellSlot(player, slot) {
+export function sellSlot(player, slot, back) {
   const c = getContainer(player);
   const it = c?.getItem(slot);
   if (!it) return fail(player, "That slot is empty.");
+  if (!isPlainStack(it) || it.typeId === "minecraft:enchanted_book") {
+    const v = gearSellNow(player, it);
+    if (v > 0) {
+      confirmGear(player, slot, it, v, back);
+      return "asked";
+    }
+  }
   const def = shopItem(it.typeId);
   if (!def || def.sell <= 0) return fail(player, `${prettyName(it.typeId)} cannot be sold.`);
   if (!isPlainStack(it)) return fail(player, "Renamed, enchanted or damaged items can't be sold.");
@@ -690,6 +749,32 @@ export function sellAll(player) {
   moneyFx(player, earned);
   ok(player, `Sold §e${items}§r items for ${fmt(earned)}`);
   log("SELL", player.name, `sold everything: ${items} items for $${earned}`);
+}
+
+/** a tool / armor piece: asks first (it may be your best one) */
+function confirmGear(player, slot, it, v, back) {
+  const f = new ChestForm("§8§lSell this item?");
+  const name = it.nameTag ?? prettyName(it.typeId);
+  f.set(13, { icon: getIcon(it.typeId) ?? UNKNOWN_ICON, name: `§f§l${name}`, lore: gearLore(player, it) });
+  f.set(29, {
+    icon: "textures/smp/pane_lime",
+    name: `§a§lYes, sell it for ${fmtSell(v)}`,
+    onClick: (p) => {
+      const c = getContainer(p);
+      const now = c?.getItem(slot);
+      // still the same item in that slot?
+      if (!now || now.typeId !== it.typeId || gearSellNow(p, now) !== v) return fail(p, "The item changed — try again.");
+      c.setItem(slot, undefined);
+      addMoney(p, v);
+      moneyFx(p, v);
+      recordSale(p, it.typeId, 1, v, "sell gear");
+      ok(p, `Sold §e${name}§r for ${fmt(v)}`);
+      log("SELL", p.name, `sold ${it.typeId} (gear) for $${v}`);
+      back?.(p);
+    },
+  });
+  f.set(33, { icon: "textures/smp/pane_red", name: "§c§lNo, keep it", onClick: (p) => back?.(p) });
+  f.show(player);
 }
 
 export function sellHand(player) {

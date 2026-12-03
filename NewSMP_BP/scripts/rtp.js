@@ -6,6 +6,7 @@ import { system, world } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced, GLASS_DARK } from "./chestui.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
+import { freeRtps, useFreeRtp } from "./newbie.js";
 import { getIcon } from "./icons.js";
 import { ICON, fail, fmt, ok } from "./utils.js";
 import { getSettings, saveSettings } from "./settings.js";
@@ -44,17 +45,19 @@ export function openRtp(player) {
   for (let i = 0; i < 9; i++) f.set(i, { icon: "textures/smp/pane_lime", name: "" });
   for (let i = 45; i < 54; i++) f.set(i, { icon: "textures/smp/pane_lime", name: "" });
   const r = range();
-  f.set(4, { icon: getIcon("minecraft:compass"), name: "§a§lRandom Teleport", lore: [`§7Anywhere up to §f${r.toLocaleString()}§7 blocks`, "§7from the center of the world.", "§7Always a safe place.", "", `§7Wait between teleports: §f${c.rtpCooldown}s`] });
+  const free = freeRtps(player);
+  f.set(4, { icon: getIcon("minecraft:compass"), name: "§a§lRandom Teleport", green: free > 0, lore: [`§7Anywhere up to §f${r.toLocaleString()}§7 blocks`, "§7from the center of the world.", "§7Always a safe place.", "", `§7Wait between teleports: §f${c.rtpCooldown}s`, ...(free > 0 ? ["", `§a§l🎁 ${free} FREE teleport${free > 1 ? "s" : ""} left!`] : [])] });
+  const priceLine = (pr) => (free > 0 ? `§a§lFREE §r§7(${free} left)` : pr > 0 ? `Price: ${priceFor(player, pr)}` : "§aFree");
   f.set(20, {
     icon: getIcon("minecraft:grass_block"),
     name: "§a§lSurface",
-    lore: ["§7A random place on the ground,", "§7never in lava or a cactus.", "§7Water only sometimes.", "", c.rtpPrice > 0 ? `Price: ${priceFor(player, c.rtpPrice)}` : "§aFree", "§eClick to teleport"],
+    lore: ["§7A random place on the ground,", "§7never in lava or a cactus.", "§7Water only sometimes.", "", priceLine(c.rtpPrice), "§eClick to teleport"],
     onClick: (p) => startRtp(p, false),
   });
   f.set(24, {
     icon: getIcon("minecraft:deepslate_diamond_ore") ?? getIcon("minecraft:diamond_ore"),
     name: "§b§lCave",
-    lore: ["§7A random safe cave underground:", "§7solid floor, room to stand,", "§7no lava next to you.", "", c.rtpCavePrice > 0 ? `Price: ${priceFor(player, c.rtpCavePrice)}` : "§aFree", "§eClick to teleport"],
+    lore: ["§7A random safe cave underground:", "§7solid floor, room to stand,", "§7no lava next to you.", "", priceLine(c.rtpCavePrice), "§eClick to teleport"],
     onClick: (p) => startRtp(p, true),
   });
   f.set(22, { icon: getIcon("minecraft:ender_pearl"), name: "§7§lHow it works", lore: ["§7You float high in the air for", "§7a moment while the place loads.", "§7If nothing safe is found you", "§7go back and get your money back."] });
@@ -86,7 +89,7 @@ export function startRtp(player, cave) {
   if (blockedByCombat(player)) return;
   const wait = c.rtpCooldown * 1000 - (Date.now() - (last.get(player.id) ?? 0));
   if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before the next /rtp.`);
-  const price = discounted(player, cave ? c.rtpCavePrice : c.rtpPrice);
+  const price = freeRtps(player) > 0 ? 0 : discounted(player, cave ? c.rtpCavePrice : c.rtpPrice);
   if (price > 0 && getMoney(player) < price) return fail(player, `/rtp costs ${fmt(price)}`);
   afterCountdown(player, cave ? "a §a§lrandom cave" : "a §a§lrandom place", () => doRtp(player, cave));
 }
@@ -97,7 +100,8 @@ function doRtp(player, cave) {
   if (blockedByCombat(player)) return;
   const wait = c.rtpCooldown * 1000 - (Date.now() - (last.get(player.id) ?? 0));
   if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before the next /rtp.`);
-  const price = discounted(player, cave ? c.rtpCavePrice : c.rtpPrice);
+  const isFree = freeRtps(player) > 0; // new players: the first ones are free
+  const price = isFree ? 0 : discounted(player, cave ? c.rtpCavePrice : c.rtpPrice);
   if (price > 0 && !takeMoney(player, price)) return fail(player, `/rtp costs ${fmt(price)}`);
   busy.add(player.id);
   const from = { ...player.location }, fromDim = player.dimension;
@@ -170,7 +174,8 @@ function doRtp(player, cave) {
     } catch {}
     last.set(player.id, Date.now());
     player.playSound("mob.endermen.portal");
-    ok(player, `🌍 Teleported to §e${Math.floor(spot.x)} ${Math.floor(spot.y)} ${Math.floor(spot.z)}${price > 0 ? `§r for ${fmt(price)}` : ""}`);
+    const freeLeft = isFree ? useFreeRtp(player) : -1; // used only when it worked
+    ok(player, `🌍 Teleported to §e${Math.floor(spot.x)} ${Math.floor(spot.y)} ${Math.floor(spot.z)}${price > 0 ? `§r for ${fmt(price)}` : ""}${isFree ? `§r §a(free — ${freeLeft > 0 ? `${freeLeft} free left` : "that was your last free one"})` : ""}`);
     log("PAY", player.name, `rtp${cave ? " cave" : ""} to ${Math.floor(spot.x)} ${Math.floor(spot.y)} ${Math.floor(spot.z)}${price > 0 ? ` for $${price}` : ""}`);
   }, 10);
 }

@@ -37,6 +37,7 @@ export const CRATES = {
   mythic: { name: "Mythic", c: "§c", block: "minecraft:red_shulker_box", glass: "minecraft:red_stained_glass", price: 1500000, fx: "minecraft:basic_flame_particle" },
 };
 const KEYS = Object.keys(CRATES);
+const NOTE = { common: "w", rare: "b", epic: "p", legendary: "y", mythic: "r" }; // notification colours
 export const crateDefaults = { crOn: true, crPrices: {}, crOff: [] };
 const cfg = () => ({ ...crateDefaults, ...getSettings() });
 const icon = (id) => getIcon(id) ?? UNKNOWN_ICON;
@@ -211,10 +212,9 @@ export function openCrate(player, k) {
     const last = step === STEPS;
     const shown = last ? win : pick(list);
     try {
-      player.onScreenDisplay.setTitle(last ? `${CRATES[k].c}§l✦ ${plain(prizeTitle(win))} ✦` : `§7» ${prizeTitle(shown)} §7«`, {
-        subtitle: last ? `§7from the ${label(k)}` : `${CRATES[k].c}${"▮".repeat(1 + (step % 8))}`,
-        fadeInDuration: 0, stayDuration: last ? 60 : 8, fadeOutDuration: last ? 15 : 0,
-      });
+      // the spinning line in the notification field (like the roulette; a plain title would be
+      // covered by the side dashboard every second)
+      notify(player, last ? `> ${plain(prizeTitle(win))} <` : plain(prizeTitle(shown)), NOTE[k]);
       player.playSound(last ? "random.totem" : "note.hat", { pitch: last ? 1 : 0.8 + (step / STEPS) * 1.2, volume: last ? 0.6 : 0.8 });
     } catch {}
     if (!last) {
@@ -224,8 +224,6 @@ export function openCrate(player, k) {
     }
     opening.delete(player.id);
     if (!claim(player, id)) return;
-    if (win.money) moneyFx(player, win.money);
-    else notify(player, `${CRATES[k].c}✦ ${plain(prizeTitle(win))}`);
     player.sendMessage(`§6✦ ${label(k)}§r§7: you won ${prizeTitle(win)}§7!`);
     try {
       const l = player.location;
@@ -251,10 +249,9 @@ export function quickOpen(player, k, n) {
     if (w.money) money += w.money;
     tell(player, k, w, list);
   }
-  if (money) moneyFx(player, money);
   player.sendMessage(`§6✦ ${label(k)} ×${n}§r§7:\n${wins.map((w) => "§8 • " + prizeTitle(w)).join("\n")}`);
   try {
-    player.onScreenDisplay.setTitle(`${CRATES[k].c}§l✦ ×${n} OPENED`, { subtitle: "§7see the chat", fadeInDuration: 2, stayDuration: 35, fadeOutDuration: 10 });
+    notify(player, `${CRATES[k].name} x${n} opened - see chat`, NOTE[k]);
     player.playSound("random.levelup");
   } catch {}
 }
@@ -317,14 +314,12 @@ export function openCrateMenu(player, k, goBack) {
     name: n ? `§a§l▶ OPEN §r§7(1 key)` : "§c§lNo key",
     green: n > 0,
     lore: n ? [`§7You have §a${n}§7 key${n > 1 ? "s" : ""}`, "", "§eClick to open!"] : ["§7Buy a key first"],
-    close: n > 0,
-    onClick: (p) => openCrate(p, k),
+    onClick: (p) => (keyCount(p, k) > 0 ? openCrate(p, k) : (fail(p, "Buy a key first."), re(p))),
   });
   f.set(51, {
     icon: icon("minecraft:hopper"),
     name: "§d§lQuick Open ×5",
     lore: ["§7No animation, 5 at once", `§7You have §f${n}§7 key${n === 1 ? "" : "s"}`, "", "§eClick to open"],
-    close: n >= 5,
     onClick: (p) => (keyCount(p, k) >= 5 ? quickOpen(p, k, 5) : (fail(p, "You need 5 keys."), re(p))),
   });
   if (goBack) f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
