@@ -19,7 +19,7 @@ import { headIcon, ICON, fail, fmt, ok, getContainer, prettyName } from "./utils
 import { getMoney, setMoney } from "./economy.js";
 import { catalogItem, shopCategories, invalidateShop } from "./shop.js";
 import { getSettings, saveSettings, getPriceEdits, savePriceEdits } from "./settings.js";
-import { getLogs, clearLogs, LOG_TYPES, log, timeAgo } from "./logs.js";
+import { getLogs, clearLogs, LOG_TYPES, LOG_MINS, logMin, log, timeAgo } from "./logs.js";
 import { getOwners, getChests, removeChestAt, isContainer } from "./chests.js";
 import { borderInfo, setBorder } from "./border.js";
 import { ItemTypes } from "@minecraft/server";
@@ -32,6 +32,7 @@ import { restockNow } from "./holograms.js";
 import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRule } from "./dashboard.js";
 import { xcfg, nvName } from "./extras.js";
 import { wcfg, clearLagNow, resetClearLagTimer } from "./worldrules.js";
+import { openClearItems, clKeep, CL_GROUPS } from "./clearitems.js";
 import { openEnchantAdmin } from "./enchants.js";
 import { openValuables } from "./valuables.js";
 import { GROUP_NAME } from "./shoplayout.js";
@@ -949,6 +950,20 @@ function openLogs(admin, page, filter) {
     }, (q) => openLogs(q, page, filter)),
   });
   if (page < pages - 1) f.set(51, { icon: ICON.next, name: "§eNext Page", onClick: (p) => openLogs(p, page + 1, filter) });
+  {
+    const m = logMin();
+    f.set(50, {
+      icon: icon("minecraft:gold_ingot"),
+      name: `§6§lLog money from: §f$${m.toLocaleString("en-US")}`,
+      lore: ["§7Only these are logged:", "§b• diamonds, netherite and", "§b  other valuable items", `§6• money of $${m.toLocaleString("en-US")} or more`, "§c• everything the admins do", "§7Cheap things (sugar cane,", "§7cobblestone...) are NOT logged,", "§7so the log stays small: no lag.", "", ...LOG_MINS.map((x) => (x === m ? "§a» $" : "§7  $") + x.toLocaleString("en-US")), "", "§eClick to change"],
+      onClick: (p) => {
+        const n = LOG_MINS[(LOG_MINS.indexOf(m) + 1) % LOG_MINS.length];
+        saveSettings({ ...getSettings(), logMin: n });
+        log("ADMIN", p.name, `logs: money from $${n}`);
+        openLogs(p, page, filter);
+      },
+    });
+  }
   f.set(53, close());
   f.bottomBar().show(admin);
 }
@@ -1226,7 +1241,16 @@ function editWorldRules(admin) {
   toggle(11, "noGoldFarms", icon("minecraft:gold_ingot"), "No Gold Farms", ["Zombified piglins can't come", "out of nether portals in the", "Overworld (stops portal gold farms).", "§7Piglins in the Nether stay normal."]);
   toggle(15, "noPowderSnow", icon("minecraft:powder_snow_bucket"), "No Powder Snow in Dispensers", ["Powder snow buckets are taken", "out of dispensers (given back", "as an empty bucket)."]);
   toggle(13, "javaRegen", icon("minecraft:golden_apple"), "Java Health Regen", ["Healing like Minecraft Java:", "§aFull food bar: fast healing", "§a(½ heart every 0.5 s)", "§7Food 18+: ½ heart every 4 s", "§7OFF = normal Bedrock healing"]);
-  toggle(29, "clOn", icon("minecraft:lava_bucket"), "Clear Lag", ["Removes items lying on the", "ground every few minutes.", "§aItems from a player's death", "§aare never removed §7(they", "§7despawn normally after 5 min)."]);
+  toggle(29, "clOn", icon("minecraft:lava_bucket"), "Clear Lag", ["Removes blocks and cheap items", "lying on the ground every few", "minutes. §aOres, tools, armor and", "§avaluables stay §7(What to Clear).", "§aDeath loot is never removed."]);
+  {
+    const k = clKeep();
+    f.set(34, {
+      icon: icon("minecraft:hopper"),
+      name: "§e§l🧹 What to Clear",
+      lore: [...CL_GROUPS.map((g) => `${k[g.k] ? "§a✔ KEEP " : "§c✘ CLEAR"} §7${g.name}`), "", "§eClick to choose"],
+      onClick: (p) => openClearItems(p, editWorldRules),
+    });
+  }
   f.set(30, {
     icon: icon("minecraft:clock"),
     amount: Math.min(64, c.clMinutes),
@@ -1305,7 +1329,7 @@ function editWorldRules(admin) {
   f.set(40, {
     icon: icon("minecraft:tnt"),
     name: "§c§lClear Now",
-    lore: ["Remove items on the ground", "right now (death loot stays)", "", "§eClick to clear"],
+    lore: ["Clear Lag right now", "(what you chose in What to Clear;", "death loot stays)", "", "§eClick to clear"],
     onClick: (p) => {
       const n = clearLagNow();
       ok(p, `Removed §e${n}§r items.`);

@@ -1,4 +1,5 @@
 import { isDeathLoot } from "./worldrules.js";
+import { keepOnGround } from "./clearitems.js";
 import { system, world, Player } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced } from "./chestui.js";
@@ -223,7 +224,8 @@ system.runInterval(() => {
 // death loot stays (clear lag keeps it too)
 const protectedItem = (e) => {
   try {
-    return e.typeId === "minecraft:item" && isDeathLoot(e);
+    // death loot, and what the admin keeps (ores, tools, armor, valuables... — Clear Lag » What to Clear)
+    return e.typeId === "minecraft:item" && (isDeathLoot(e) || keepOnGround(e.getComponent("minecraft:item")?.itemStack));
   } catch {
     return false;
   }

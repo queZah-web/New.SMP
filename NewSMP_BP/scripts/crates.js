@@ -262,7 +262,7 @@ function buyKeys(player, k, n) {
   moneyFx(player, cost, true);
   addKeys(player, k, n);
   ok(player, `+${n} ${label(k)} §akey${n > 1 ? "s" : ""}! §7(you have ${keyCount(player, k)})`);
-  log("PAY", player.name, `bought ${n} ${CRATES[k].name} key(s) for ${cost}`);
+  log("PAY", player.name, `bought ${n} ${CRATES[k].name} key(s) for $${cost}`);
 }
 
 // ---------------------------------------------------------------- menus

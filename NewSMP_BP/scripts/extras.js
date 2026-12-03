@@ -65,7 +65,7 @@ export function goBack(player) {
   if (b.why !== "death" && !c.backTeleports) return fail(player, "/back only works after you die.");
   const wait = c.backCooldown * 1000 - (Date.now() - (lastBack.get(player.id) ?? 0));
   if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before using /back again.`);
-  const price = discounted(player, c.backPrice);
+  const price = c.backPrice; // the same for everybody (no rank discount)
   if (price > 0 && getMoney(player) < price) return fail(player, `/back costs §e${fmt(price)}§r — you have ${fmt(getMoney(player))}.`);
   const go = (q) => afterCountdown(q, `your §e§l${b.why === "death" ? "death point" : "last place"}`, () => doBack(q));
   if (!(price > 0)) return go(player);
@@ -94,7 +94,7 @@ function doBack(player) {
   if (b.why !== "death" && !c.backTeleports) return fail(player, "/back only works after you die.");
   const wait = c.backCooldown * 1000 - (Date.now() - (lastBack.get(player.id) ?? 0));
   if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before using /back again.`);
-  const backPrice = discounted(player, c.backPrice);
+  const backPrice = c.backPrice;
   if (backPrice > 0 && !takeMoney(player, backPrice)) return fail(player, `/back costs ${fmt(backPrice)}`);
   const here = player.location, hereDim = player.dimension.id;
   try {

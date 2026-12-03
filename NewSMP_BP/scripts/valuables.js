@@ -66,7 +66,13 @@ export function recordSale(player, id, n, money, via) {
 system.runInterval(() => {
   if (!dirty) return;
   dirty = false;
-  saveBig("smp:valuable", load());
+  const d = load();
+  const names = Object.keys(d.players);
+  if (names.length > 120) {
+    // keep the 120 players who sold valuables last
+    names.sort((a, b) => d.players[b].last - d.players[a].last).slice(120).forEach((n) => delete d.players[n]);
+  }
+  saveBig("smp:valuable", d);
 }, 200);
 
 const name = (id) => prettyName(id.replace(/^minecraft:/, ""));

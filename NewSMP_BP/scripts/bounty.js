@@ -134,7 +134,7 @@ system.runInterval(() => {
   save(all().filter((c) => c.end > now));
   for (const c of gone) {
     refund(c.by, c.amt, `Nobody killed §c${c.tgt}§a in time — your bounty`);
-    log("PAY", c.by, `bounty on ${c.tgt} ended, ${c.amt} back`);
+    log("PAY", c.by, `bounty on ${c.tgt} ended, $${c.amt} back`);
     try {
       online(c.tgt)?.sendMessage(`§a🎯 A bounty on you (§6${fmt(c.amt)}§a) ended. You survived!`);
       for (const h of c.hunters) online(h)?.sendMessage(`§7🎯 The bounty on §c${c.tgt}§7 ended (time is up).`);
@@ -176,7 +176,7 @@ export async function placeBounty(player, target, goBack) {
     notify(target, `BOUNTY on you: $${total.toLocaleString("en-US")}`, "r");
   } catch {}
   world.sendMessage(`§c§l🎯 BOUNTY! §r§f${target.name} §7is wanted: §6${fmt(amt)}§7${anon ? "" : ` (by §f${player.name}§7)`} for §f${TIMES.find((t) => t[0] === hours)[1]}§7.${total > amt ? ` Total on them: §6${fmt(total)}§7.` : ""} §eAccept it in /bounty and hunt them!`);
-  log("PAY", player.name, `bounty ${amt} on ${target.name} for ${hours}h`);
+  log("PAY", player.name, `bounty $${amt} on ${target.name} for ${hours}h`);
   goBack?.(player);
 }
 
@@ -217,7 +217,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
         for (const h of c.hunters) if (!same(h, killer.name)) online(h)?.sendMessage(`§7🎯 §e${killer.name}§7 was faster: the bounty on §c${c.tgt}§7 is gone.`);
       } catch {}
     }
-    log("PAY", killer.name, `claimed bounties on ${deadEntity.name} (${total})`);
+    log("PAY", killer.name, `claimed bounties on ${deadEntity.name} ($${total})`);
   });
 });
 
@@ -310,7 +310,7 @@ function openContract(player, id, back) {
           save(all().filter((c) => c.id !== id));
           addMoney(p, x.amt);
           ok(p, `Bounty on ${x.tgt} cancelled: ${fmt(x.amt)} back.`);
-          log("PAY", p.name, `cancelled bounty on ${x.tgt} (${x.amt} back)`);
+          log("PAY", p.name, `cancelled bounty on ${x.tgt} ($${x.amt} back)`);
           back(p);
         },
       });
@@ -356,7 +356,7 @@ function openContract(player, id, back) {
               notify(t, "A HUNTER is after you!", "r");
             }
           } catch {}
-          log("PAY", p.name, `accepted the bounty on ${x.tgt} (${x.amt})`);
+          log("PAY", p.name, `accepted the bounty on ${x.tgt} ($${x.amt})`);
           re(p);
         },
       });

@@ -4,6 +4,7 @@ import { actionBar } from "./regen.js";
 import { system, world, Player, ItemStack } from "@minecraft/server";
 import { getSettings } from "./settings.js";
 import { log } from "./logs.js";
+import { keepOnGround, clKeep } from "./clearitems.js";
 
 // ======================================================================
 //  WORLD RULES (admin: /opr → Edit → World Rules & Clear Lag)
@@ -129,6 +130,7 @@ function clearLagSay(msg) {
 }
 export function clearLagNow() {
   const c = wcfg();
+  const keep = clKeep(), ids = getSettings().clKeepIds ?? [];
   let n = 0;
   for (const d of ["overworld", "nether", "the_end"]) {
     let list = [];
@@ -140,6 +142,8 @@ export function clearLagNow() {
     for (const e of list) {
       try {
         if (protectedItems.has(e.id)) continue;
+        // ores, tools, armor, valuables... stay (the admin chooses: What to Clear)
+        if (e.typeId === "minecraft:item" && keepOnGround(e.getComponent("minecraft:item")?.itemStack, keep, ids)) continue;
         e.remove();
         n++;
       } catch {}
@@ -157,7 +161,7 @@ system.runInterval(() => {
   if (!next) next = now + c.clMinutes * 60000;
   const left = Math.ceil((next - now) / 1000);
   if (c.clWarn && (left === 60 || left === 30 || left === 10 || (left <= 5 && left > 0)))
-    clearLagSay(`§e🧹 Clear Lag in §c${left}s§e — items on the ground will be removed.`);
+    clearLagSay(`§e🧹 Clear Lag in §c${left}s§e — blocks and cheap items on the ground will be removed.`);
   if (now >= next) {
     clearLagNow();
     next = now + c.clMinutes * 60000;
