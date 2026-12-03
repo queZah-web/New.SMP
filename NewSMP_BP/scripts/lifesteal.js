@@ -42,95 +42,9 @@ system.runTimeout(() => {
   } catch {}
 }, 30);
 
-// ---------------------------------------------------------------- heart lock (v3.15)
-//  Only to stop heart FARMS (alts killed again and again), normal PvP is free:
-//   • the player who DIED can always eat their own heart back
-//   • a PvP kill: the killer can use the heart AT ONCE — unless he already
-//     got a heart from the SAME player in the last 24 h (that is a farm):
-//     then this heart is locked 24 h for everyone but its owner
-//   • no player killer (fall, lava, mobs...): locked 24 h for everyone but
-//     its owner (an alt jumping off a tower for his friend)
-//  Lore: "From: <name>" + (locked) the time hidden as invisible colour codes:
-//  §u§l + one §<digit> per digit of the time in seconds.
-export const LOCK_MS = 24 * 3600000;
-const LOCK_MARK = "§u§l";
-const PAIRS = "smp:heart_pairs"; // "killer>victim" -> time of the last heart
-function pairs() {
-  try {
-    const o = JSON.parse(world.getDynamicProperty(PAIRS) ?? "{}");
-    const now = Date.now();
-    for (const k in o) if (now - o[k] > LOCK_MS) delete o[k];
-    return o;
-  } catch {
-    return {};
-  }
-}
-/** the heart item that drops when `victim` dies (killer: a player name or undefined) */
-function deathHeart(victim, killer) {
-  const it = new ItemStack(HEART, 1);
-  let locked = !killer || !victim;
-  if (killer && victim && killer.toLowerCase() !== victim.toLowerCase()) {
-    const o = pairs();
-    const k = `${killer.toLowerCase()}>${victim.toLowerCase()}`;
-    if (o[k]) locked = true; // the same player again within 24 h: a farm
-    else o[k] = Date.now();
-    try {
-      world.setDynamicProperty(PAIRS, JSON.stringify(o));
-    } catch {}
-  }
-  const lore = [`§7From: §f${victim ?? "?"}`];
-  if (locked) {
-    const until = Date.now() + LOCK_MS;
-    const d = new Date(until + 3 * 3600000); // Iraq time (UTC+3)
-    const two = (x) => String(x).padStart(2, "0");
-    const code = LOCK_MARK + [...String(Math.ceil(until / 1000))].map((x) => "§" + x).join(""); // lore lines max 50 chars
-    lore.push(`§c⏳ Locked 24h${code}`, `§7(only §f${victim ?? "?"}§7 can use it now)`, `§7Free from: §f${two(d.getUTCDate())}/${two(d.getUTCMonth() + 1)} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`);
-  }
-  try {
-    it.setLore(lore);
-  } catch {}
-  return it;
-}
-/** the time (ms) this heart is locked until, or 0 */
-export function heartLockedUntil(stack) {
-  try {
-    for (const l of stack?.getLore?.() ?? []) {
-      const m = l.match(/§u§l((?:§\d)+)/);
-      if (m) return (Number(m[1].replace(/§/g, "")) || 0) * 1000;
-    }
-  } catch {}
-  return 0;
-}
-const heartFrom = (stack) => {
-  try {
-    for (const l of stack?.getLore?.() ?? []) {
-      const m = l.match(/^§7From: §f(.+)$/);
-      if (m) return m[1];
-    }
-  } catch {}
-  return undefined;
-};
-/** locked for THIS player? (the owner of the heart is never locked) */
-function lockedFor(p, stack) {
-  if (!heartFrom(stack)) return 0; // old hearts (v3.12–v3.14, locked for everybody): free now
-  const until = heartLockedUntil(stack);
-  if (until <= Date.now()) return 0;
-  if (heartFrom(stack)?.toLowerCase() === p.name.toLowerCase()) return 0;
-  return until;
-}
-const waitText = (ms) => {
-  const m = Math.max(1, Math.floor(ms / 60000));
-  return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
-};
-world.beforeEvents.itemUse.subscribe((ev) => {
-  if (ev.itemStack?.typeId !== HEART) return;
-  const until = lockedFor(ev.source, ev.itemStack);
-  if (until) {
-    ev.cancel = true;
-    const p = ev.source;
-    system.run(() => fail(p, `§cThis heart is locked (anti-farm): you can use it in §e${waitText(until - Date.now())}§c.`));
-  }
-});
+// ---------------------------------------------------------------- hearts are never locked (v3.16)
+//  (v3.12–v3.15 had a 24 h lock on dropped hearts: removed — hearts that still
+//  carry the old "Locked" text can be eaten normally)
 const icon = (id) => getIcon(id) ?? UNKNOWN_ICON;
 const HEART_ICON = "textures/items/smp_heart";
 
@@ -351,7 +265,7 @@ function confirmRevive(player, name, goBack) {
 /** a heart pops out of the ground: totem sparkles, a sound, and it jumps up a little */
 export function dropHeart(dim, loc, victim, killer) {
   const at = { x: loc.x, y: loc.y + 0.6, z: loc.z };
-  const e = dim.spawnItem(deathHeart(victim, killer), at);
+  const e = dim.spawnItem(new ItemStack(HEART, 1), at);
   try {
     e.clearVelocity();
     e.applyImpulse({ x: 0, y: 0.32, z: 0 });
@@ -373,15 +287,6 @@ export function dropHeart(dim, loc, victim, killer) {
 world.afterEvents.itemCompleteUse.subscribe(({ source, itemStack }) => {
   if (itemStack?.typeId !== HEART || source?.typeId !== "minecraft:player") return;
   const p = source, c = cfg();
-  // still locked (should be stopped before): give it back
-  if (lockedFor(p, itemStack)) {
-    const inv = p.getComponent("minecraft:inventory")?.container;
-    const back = itemStack.clone();
-    back.amount = 1;
-    const left = inv?.addItem(back);
-    if (left) p.dimension.spawnItem(left, p.location);
-    return fail(p, `§cThis heart is locked for §e${waitText(lockedFor(p, itemStack) - Date.now())}§c.`);
-  }
   const n = heartsOf(p);
   if (n >= Math.min(60, c.lsMax)) {
     // full: give it back
