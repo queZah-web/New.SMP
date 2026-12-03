@@ -21,8 +21,10 @@ import { log } from "./logs.js";
 //     how far. It is the same for everybody (a name tag is seen by all).
 // ======================================================================
 export const HB_STYLE = ["Bar + %", "Segments + %", "Bar + HP", "Hearts + HP"];
+/** admin: health bars on / off for everybody */
+export const hbOn = () => cfg().hbPlayers || cfg().hbMobs;
 export const HB_RANGE = [12, 16, 24, 32];
-export const hbDefaults = { hbPlayers: true, hbMobs: true, hbStyle: 0, hbRange: 1 };
+export const hbDefaults = { hbPlayers: true, hbMobs: true, hbStyle: 3, hbRange: 1 }; // the hearts look (❤ 8/8) is the normal one
 const cfg = () => ({ ...hbDefaults, ...getSettings() });
 // (old per-player choices are not used any more)
 export const hbPref = () => ({ on: cfg().hbPlayers || cfg().hbMobs });
@@ -174,8 +176,10 @@ export function openHealthBar(player, goBack) {
   const look = (s) => hpLineDemo(s);
   f.set(4, {
     icon: "textures/items/smp_heart",
-    name: "§c§l❤ Health Bars",
-    lore: ["§7A health bar under the name", "§7of players, monsters and", "§7animals — stuck to them,", "§7never shaking or blinking.", "", "§7Now:", look(c.hbStyle), "", admin ? "§eAdmin: change it below" : "§7Set by the admins (the same", admin ? "" : "§7for everybody)."].filter((x) => x !== ""),
+    green: hbOn(),
+    onClick: (p) => (isStaff(p) ? (toggleHb(p), re(p)) : re(p)),
+    name: `§c§l❤ Health Bars: ${hbOn() ? "§aON" : "§cOFF"}`,
+    lore: ["§7A health bar under the name", "§7of players, monsters and", "§7animals — stuck to them,", "§7never shaking or blinking.", "", "§7Now:", look(c.hbStyle), "", admin ? `§eAdmin: click to switch ${hbOn() ? "OFF" : "ON"} for everybody` : "§7Set by the admins (the same", admin ? "" : "§7for everybody)."].filter((x) => x !== ""),
   });
   const can = admin ? "§eClick to switch" : "§8(admins only)";
   f.set(20, { icon: c.hbPlayers ? "textures/smp/pane_lime" : "textures/smp/pane_red", green: c.hbPlayers, name: `§f§lOver Players: ${c.hbPlayers ? "§aON" : "§cOFF"}`, lore: [can], onClick: (p) => set(p, "hbPlayers", !c.hbPlayers) });

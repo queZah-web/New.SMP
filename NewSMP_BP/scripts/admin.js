@@ -3,6 +3,7 @@ import { openBountyAdmin } from "./bounty.js";
 import { openCrateAdmin } from "./crates.js";
 import { openWarpAdmin, getWarps } from "./warps.js";
 import { endOpen, setEndOpen } from "./endlock.js";
+import { hbOn, openHealthBar } from "./hpbar.js";
 import { openArenaAdmin } from "./arenas.js";
 import { mobcapDefaults } from "./mobcap.js";
 import { openLifestealAdmin } from "./lifesteal.js";
@@ -190,6 +191,13 @@ export function openAdmin(player) {
       setEndOpen(p, !endOpen());
       openAdmin(p);
     },
+  });
+  f.set(40, {
+    icon: hbOn() ? "textures/items/smp_heart" : "textures/smp/pane_red",
+    green: hbOn(),
+    name: `§c§l❤ Health Bars: ${hbOn() ? "§aON" : "§cOFF"}`,
+    lore: ["§7Over everybody (players", "§7and mobs): on / off,", "§7the look, the distance", "", "§eClick to open"],
+    onClick: (p) => openHealthBar(p, openAdmin),
   });
   f.set(49, close());
   f.border().show(player);

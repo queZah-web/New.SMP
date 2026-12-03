@@ -164,47 +164,144 @@ function confirmDelete(player, name) {
 export { setSpawn, goSpawn };
 
 // ---------- tpa ----------
-const requests = new Map(); // targetId -> { fromId, expires }
+// /tpa → a menu: "Teleport to a player" or "Bring a player here" → choose the player.
+// The other player gets a menu at once: ACCEPT / DENY / BLOCK.
+//  • BLOCK lasts until one of the two leaves the game (then they can send again)
+//  • the same player can ask the same player once every 3 minutes (no spam)
+//  • /tpaccept and /tpdeny still work (the newest request)
+const requests = new Map(); // targetId -> [{ fromId, here, expires }]  (here = the target comes to the sender)
 const tpaSeconds = () => setting("tpaSeconds");
+const TPA_WAIT = 180000; // the same pair: once every 3 minutes
+const lastAsk = new Map(); // "fromId>targetId" -> time
+const sessionBlock = new Map(); // targetId -> Set(fromId)  (until one of them leaves)
+const byId = (id) => world.getAllPlayers().find((p) => p.id === id);
+world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+  sessionBlock.delete(playerId);
+  for (const s of sessionBlock.values()) s.delete(playerId);
+  requests.delete(playerId);
+  for (const [k, list] of requests) requests.set(k, list.filter((r) => r.fromId !== playerId));
+});
+const live = (targetId) => (requests.get(targetId) ?? []).filter((r) => r.expires > Date.now());
 
-export function sendTpa(player, target) {
-  if (!target || target.id === player.id) return fail(player, "Choose another player.");
+/** /tpa with nothing: the menu */
+export function openTpa(player) {
+  const f = new ChestForm("§8§l🌀 Teleport Requests");
+  f.set(4, { icon: getIcon("minecraft:ender_pearl") ?? UNKNOWN_ICON, name: "§5§l🌀 TPA", lore: ["§7Ask another player to", "§7teleport. They must accept.", "", `§7Requests end after §f${tpaSeconds()}s`, "§7The same player: once every §f3 min"] });
+  f.set(20, {
+    icon: getIcon("minecraft:ender_eye") ?? UNKNOWN_ICON,
+    name: "§a§lTeleport to a Player",
+    lore: ["§7You go to them", "§7(if they accept)", "", "§e/tpa <player>", "§eClick to choose"],
+    onClick: (p) => pickPlayer(p, "§8§lTeleport to...", (q, t) => sendTpa(q, t), openTpa),
+  });
+  f.set(24, {
+    icon: getIcon("minecraft:lead") ?? UNKNOWN_ICON,
+    name: "§b§lBring a Player Here",
+    lore: ["§7They come to you", "§7(if they accept)", "", "§e/tpahere <player>", "§eClick to choose"],
+    onClick: (p) => pickPlayer(p, "§8§lBring here...", (q, t) => sendTpa(q, t, true), openTpa),
+  });
+  const mine = live(player.id);
+  f.set(31, mine.length
+    ? { icon: getIcon("minecraft:paper") ?? UNKNOWN_ICON, green: true, name: `§e§lRequests for you: §f${mine.length}`, lore: ["§eClick to answer"], onClick: (p) => askNext(p) }
+    : { icon: getIcon("minecraft:paper") ?? UNKNOWN_ICON, name: "§7No requests for you" });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: openMenu });
+  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
+  f.fillGlass();
+  f.show(player);
+}
+
+export function sendTpa(player, target, here = false) {
+  if (!target || !target.isValid || target.id === player.id) return fail(player, "Choose another player.");
   if (!pref(target, "tpa")) return fail(player, `§e${target.name}§r doesn't accept teleport requests.`);
-  if (isBlocked(target, player)) return fail(player, `§e${target.name}§r blocked your teleport requests.`);
-  requests.set(target.id, { fromId: player.id, expires: Date.now() + tpaSeconds() * 1000 });
-  ok(player, `Teleport request sent to §e${target.name}`);
-  target.sendMessage(`§e${player.name}§r wants to teleport to you.\n§a/tpaccept §7or §c/tpdeny §7(${tpaSeconds()}s)`);
-  target.playSound("random.orb");
+  if (isBlocked(target, player) || sessionBlock.get(target.id)?.has(player.id)) return fail(player, `§e${target.name}§r blocked your teleport requests.`);
+  const key = player.id + ">" + target.id;
+  const wait = TPA_WAIT - (Date.now() - (lastAsk.get(key) ?? 0));
+  const secs = Math.ceil(wait / 1000);
+  if (wait > 0) return fail(player, `You can ask §e${target.name}§r again in §e${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}§r (once every 3 minutes).`);
+  lastAsk.set(key, Date.now());
+  const list = live(target.id).filter((r) => r.fromId !== player.id);
+  list.push({ fromId: player.id, here, expires: Date.now() + tpaSeconds() * 1000 });
+  requests.set(target.id, list);
+  ok(player, `${here ? "Request to bring" : "Teleport request sent to"} §e${target.name}${here ? "§r here sent" : ""} §7(${tpaSeconds()}s)`);
+  target.sendMessage(here ? `§e${player.name}§r wants you to teleport to THEM. §a/tpaccept §7or §c/tpdeny` : `§e${player.name}§r wants to teleport to you. §a/tpaccept §7or §c/tpdeny`);
+  try {
+    target.playSound("random.orb");
+  } catch {}
+  askNext(target);
 }
 
-function takeRequest(player) {
-  const r = requests.get(player.id);
-  requests.delete(player.id);
-  if (!r || r.expires < Date.now()) return undefined;
-  return world.getAllPlayers().find((p) => p.id === r.fromId);
+/** the request menu for the player who was asked (the newest request) */
+function askNext(target) {
+  const r = live(target.id).at(-1);
+  if (!r) return;
+  const from = byId(r.fromId);
+  if (!from) return;
+  const f = new ChestForm(`§8§l🌀 ${from.name}`);
+  f.set(13, {
+    icon: headIcon(from.name),
+    name: `§e§l${from.name}`,
+    lore: r.here ? ["§7wants you to teleport", "§7§lto them§r§7."] : ["§7wants to teleport", "§7§lto you§r§7."],
+  });
+  const still = (p) => {
+    const x = live(p.id).find((q) => q.fromId === r.fromId && q.here === r.here);
+    if (!x) fail(p, "That request is gone (too late, or they left).");
+    return x;
+  };
+  f.set(29, { icon: "textures/smp/pane_lime", green: true, name: "§a§lACCEPT", lore: [r.here ? "§7You go to them" : "§7They come to you", "", "§eClick to accept"], onClick: (p) => still(p) && answer(p, r.fromId, "accept") });
+  f.set(31, { icon: "textures/smp/pane_red", name: "§c§lDENY", lore: ["§eClick to deny"], onClick: (p) => still(p) && answer(p, r.fromId, "deny") });
+  f.set(33, {
+    icon: getIcon("minecraft:barrier") ?? UNKNOWN_ICON,
+    name: "§4§lBLOCK",
+    lore: ["§7Deny, and they can't send", "§7you requests any more —", "§7until one of you leaves", "§7the game."],
+    onClick: (p) => answer(p, r.fromId, "block"),
+  });
+  f.fillGlass();
+  f.show(target);
 }
 
-export function tpAccept(player) {
-  const from = takeRequest(player);
-  if (!from) return fail(player, "You have no pending teleport requests.");
-  if (blockedByCombat(from)) return fail(player, `§e${from.name}§r is in combat and can't teleport now.`);
+function answer(player, fromId, what) {
+  const list = live(player.id);
+  const r = list.find((q) => q.fromId === fromId);
+  requests.set(player.id, list.filter((q) => q.fromId !== fromId));
+  const from = byId(fromId);
+  if (what === "block") {
+    if (!sessionBlock.has(player.id)) sessionBlock.set(player.id, new Set());
+    sessionBlock.get(player.id).add(fromId);
+    ok(player, `§e${from?.name ?? "That player"}§r can't send you teleport requests now (until one of you leaves).`);
+    if (from) fail(from, `§e${player.name}§r denied your teleport request.`);
+    return;
+  }
+  if (!r || !from) return fail(player, "That request is gone (too late, or they left).");
+  if (what === "deny") {
+    fail(from, `§e${player.name}§r denied your teleport request.`);
+    return ok(player, "Request denied.");
+  }
+  // accept: who moves
+  const mover = r.here ? player : from;
+  const dest = r.here ? from : player;
+  if (blockedByCombat(mover)) return fail(player, `§e${mover.name}§r is in combat and can't teleport now.`);
   ok(player, `Accepted §e${from.name}§r's request.`);
-  afterCountdown(from, `§e§l${player.name}`, () => {
-    if (!player.isValid || !from.isValid || blockedByCombat(from)) return;
-    rememberBack(from, "teleport");
+  if (mover !== player) ok(from, `§e${player.name}§r accepted! ${tpWaitSecs() ? "Don't move..." : ""}`);
+  afterCountdown(mover, `§e§l${dest.name}`, () => {
+    if (!player.isValid || !from.isValid || blockedByCombat(mover)) return;
+    rememberBack(mover, "teleport");
     try {
-      from.teleport(player.location, { dimension: player.dimension });
-      from.playSound("mob.endermen.portal");
+      mover.teleport(dest.location, { dimension: dest.dimension });
+      mover.playSound("mob.endermen.portal");
     } catch {}
-    ok(from, `Teleported to §e${player.name}`);
+    ok(mover, `Teleported to §e${dest.name}`);
   });
 }
 
+export function tpAccept(player) {
+  const r = live(player.id).at(-1);
+  if (!r) return fail(player, "You have no pending teleport requests.");
+  answer(player, r.fromId, "accept");
+}
+
 export function tpDeny(player) {
-  const from = takeRequest(player);
-  if (!from) return fail(player, "You have no pending teleport requests.");
-  fail(from, `§e${player.name}§r denied your teleport request.`);
-  ok(player, "Request denied.");
+  const r = live(player.id).at(-1);
+  if (!r) return fail(player, "You have no pending teleport requests.");
+  answer(player, r.fromId, "deny");
 }
 
 // ---------- money ----------
@@ -250,14 +347,14 @@ export function openBaltop(player) {
 }
 
 // ---------- player picker (for /pay and /tpa from the menu) ----------
-function pickPlayer(player, title, onPick) {
+function pickPlayer(player, title, onPick, back = openMenu) {
   const others = world.getAllPlayers().filter((p) => p.id !== player.id);
   const f = new ChestForm(title);
   others.slice(0, INNER_SLOTS.length).forEach((o, i) => {
     f.set(INNER_SLOTS[i], { icon: headIcon(o.name), name: `§e${o.name}`, lore: [`§7Money: ${fmt(getMoney(o))}`, "", "§eClick to select"], onClick: (p) => onPick(p, o) });
   });
   if (!others.length) f.set(22, { icon: ICON.close, name: "§cNo other players online" });
-  f.set(45, { icon: ICON.back, name: "§eBack", onClick: openMenu });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: back });
   f.border().show(player);
 }
 
@@ -333,7 +430,7 @@ export function openMenu(player) {
       { icon: I("minecraft:iron_sword"), name: "§c§l⚔ Arenas", lore: ["Jungle (money), Heart Sky", "(hearts), Chaos (random kits)", "", "§e/arena"], onClick: (p) => openArenas(p, openMenu) },
       { icon: I("minecraft:compass"), name: "§b§l✦ Warps", lore: ["Places of the server", "", "§e/warp"], onClick: (p) => openWarps(p, openMenu) },
       { icon: I("minecraft:grass_block"), name: "§a§lRandom Teleport", lore: ["A random safe place", "(surface or cave)", "", "§e/rtp"], onClick: (p) => openRtp(p) },
-      { icon: I("minecraft:ender_pearl"), name: "§5§lTeleport Request", lore: ["Ask to teleport to a player", "", "§e/tpa <player>"], onClick: (p) => pickPlayer(p, "§lTeleport to...", sendTpa) },
+      { icon: I("minecraft:ender_pearl"), name: "§5§lTeleport Request", lore: ["Go to a player, or bring", "a player to you", "", "§e/tpa"], onClick: (p) => openTpa(p) },
       { icon: I("minecraft:recovery_compass"), name: "§e§lBack", lore: ["Go back to where you", "died or last teleported", "", "§e/back"], onClick: (p) => goBack(p) },
       { icon: "textures/items/banner_pattern", name: "§9§lClan", lore: ["Members, home, bank, chat", "", "§e/clan"], onClick: (p) => openClan(p) },
       {
@@ -402,7 +499,7 @@ function showCommands(p) {
   p.sendMessage([
     "§6§l✦ Commands ✦",
     "§e/shop §7buy  §e/sell §7sell  §e/ah §7auction  §e/autosell §7(or /as)",
-    "§e/home §7/§e sethome §7/§e homes  §e/spawn  §e/warp §7(<name>)  §e/rtp  §e/tpa <player>  §e/back",
+    "§e/home §7/§e sethome §7/§e homes  §e/spawn  §e/warp §7(<name>)  §e/rtp  §e/tpa §7(§e/tpahere§7)  §e/back",
     "§e/crates §7keys & prizes  §e/bounty §7put money on a head  §e/healthbar §7health bars",
     "§e/daily §7reward  §e/kit §7kits  §e/mining §7tools  §e/upgrade §7tool stars  §e/nv",
     "§e/clan  §e/cc <message> §7clan chat  §e/pay <player> <amount>  §e/baltop",
@@ -413,5 +510,10 @@ function showCommands(p) {
 // clean up expired tpa requests
 system.runInterval(() => {
   const now = Date.now();
-  for (const [k, v] of requests) if (v.expires < now) requests.delete(k);
+  for (const [k, v] of requests) {
+    const left = v.filter((r) => r.expires > now);
+    if (left.length) requests.set(k, left);
+    else requests.delete(k);
+  }
+  for (const [k, t] of lastAsk) if (now - t > TPA_WAIT) lastAsk.delete(k);
 }, 200);

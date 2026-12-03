@@ -21,7 +21,7 @@ import { openAH, sellHand as ahSellHand } from "./auction.js";
 import { startMoney, setMoney, addMoney, getMoney, rememberName } from "./economy.js";
 import {
   openMenu, openHomes, setHome, delHome, goHome, setSpawn, goSpawn, openPay,
-  sendTpa, tpAccept, tpDeny, pay, showMoney, openBaltop,
+  sendTpa, tpAccept, tpDeny, openTpa, pay, showMoney, openBaltop,
 } from "./social.js";
 import { fmt, ok, fail } from "./utils.js";
 import { log } from "./logs.js";
@@ -244,7 +244,8 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("crates", "Crates: keys, prizes, open", forPlayer(openCrates, true));
   cmd("endlock", "Open / close the End (admin)", forPlayer((p) => (isStaff(p) ? setEndOpen(p, !endOpen()) : p.sendMessage("§cOnly admins can do that."))));
   cmd("setspawn", "Set server spawn where you stand (admin)", forPlayer(setSpawnCmd));
-  cmd("tpa", "Ask to teleport to a player", forPlayer((p, t) => sendTpa(p, t?.[0])), { mandatory: [P("player")] });
+  cmd("tpa", "Teleport requests: go to a player / bring one here", forPlayer((p, t) => (t?.[0] ? sendTpa(p, t[0]) : openTpa(p)), true), { optional: [P("player")] });
+  cmd("tpahere", "Ask a player to teleport to you", forPlayer((p, t) => (t?.[0] ? sendTpa(p, t[0], true) : openTpa(p)), true), { optional: [P("player")] });
   cmd("tpaccept", "Accept a teleport request", forPlayer(tpAccept));
   cmd("tpdeny", "Deny a teleport request", forPlayer(tpDeny));
   cmd(

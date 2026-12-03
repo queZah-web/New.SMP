@@ -4,17 +4,17 @@
     "name": "§5『Zyther SMP²』 §7- Resources",
     "description": "Java-style Chest UI for New SMP",
     "uuid": "900ea3c4-8afd-47dc-8256-b476bcffd92b",
-    "version": [2, 9, 0],
+    "version": [3, 0, 0],
     "min_engine_version": [1, 26, 60]
   },
   "modules": [
     {
       "type": "resources",
       "uuid": "6f90855f-9ca5-42b7-9180-91193f8b9dc2",
-      "version": [2, 9, 0]
+      "version": [3, 0, 0]
     }
   ],
   "dependencies": [
-    { "uuid": "b6d95d7b-7a7e-4fc7-b076-920ab1a4b8e0", "version": [2, 9, 0] }
+    { "uuid": "b6d95d7b-7a7e-4fc7-b076-920ab1a4b8e0", "version": [3, 0, 0] }
   ]
 }
