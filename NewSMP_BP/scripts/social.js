@@ -1,3 +1,4 @@
+import { openEventsMenu, sumoState } from "./sumo.js";
 import { openArenas } from "./arenas.js";
 import { world, system } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
@@ -333,9 +334,9 @@ export function openMenu(player) {
       { icon: "textures/items/banner_pattern", name: "§9§lClan", lore: ["Members, home, bank, chat", "", "§e/clan"], onClick: (p) => openClan(p) },
       {
         icon: I("minecraft:iron_sword"),
-        name: "§c§lDeath Fight",
-        lore: [ev.phase === "lobby" ? "§aOpen now — click to join!" : ev.phase === "idle" ? "§7No event right now" : "§cRunning", "", "§e/event join"],
-        onClick: (p) => (eventState().phase === "lobby" ? joinEvent(p) : p.sendMessage("§7No Death Fight to join right now.")),
+        name: "§e§l⚔ Events",
+        lore: ["Death Fight and Sumo:", ev.phase === "lobby" || sumoState().phase === "lobby" ? "§aAn event is open — join!" : "§7No event right now", "", "§eClick to open"],
+        onClick: (p) => openEventsMenu(p, openMenu, { state: eventState, join: joinEvent }),
       },
     ],
     // 🎁 REWARDS & TOOLS
@@ -384,7 +385,7 @@ export function openMenu(player) {
   });
   place(10, [byName(money, "Shop"), byName(money, "Sell"), byName(money, "Auction"), byName(money, "Auto Sell"), byName(money, "Pay"), byName(money, "Top Balances"), byName(you, "Ranks")]);
   place(19, [byName(travel, "Homes"), byName(travel, "Spawn"), byName(travel, "Random"), byName(travel, "Teleport Request"), byName(travel, "Back"), byName(travel, "Arenas"), byName(travel, "Clan")]);
-  place(28, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Mining"), byName(rewards, "Upgrade"), byName(rewards, "Night Vision"), byName(rewards, "Crowns"), byName(travel, "Death Fight")]);
+  place(28, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Mining"), byName(rewards, "Upgrade"), byName(rewards, "Night Vision"), byName(rewards, "Crowns"), byName(travel, "Events")]);
   [byName(you, "Settings"), byName(you, "Dashboard"), you.find((x) => x.name.includes("Crown:")), byName(you, "Commands")].forEach((it, i) => it && f.set([37, 39, 41, 43][i], it));
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.fillGlass();
@@ -398,7 +399,7 @@ function showCommands(p) {
     "§e/home §7/§e sethome §7/§e homes  §e/spawn  §e/rtp  §e/tpa <player>  §e/back",
     "§e/daily §7reward  §e/kit §7kits  §e/mining §7tools  §e/upgrade §7tool stars  §e/nv",
     "§e/clan  §e/cc <message> §7clan chat  §e/pay <player> <amount>  §e/baltop",
-    "§e/crowns  §e/dashboard  §e/outline  §e/event join  §e/arena §7fights (§e/arena leave§7)",
+    "§e/crowns  §e/dashboard  §e/outline  §e/event join  §e/sumo join  §e/arena §7fights (§e/arena leave§7)",
   ].join("\n"));
 }
 

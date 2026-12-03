@@ -1,3 +1,4 @@
+import { openSumoAdmin, sumoState } from "./sumo.js";
 import { openArenaAdmin } from "./arenas.js";
 import { mobcapDefaults } from "./mobcap.js";
 import { openLifestealAdmin } from "./lifesteal.js";
@@ -222,7 +223,13 @@ function openEvents(admin) {
   if (!guard(admin)) return;
   const f = new ChestForm("§8§l⚔ Events");
   const s = eventState();
-  f.set(22, {
+  f.set(24, {
+    icon: icon("minecraft:stick"),
+    name: "§b§l🥋 Sumo",
+    lore: ["Push them off the ring:", "1v1, 2v2 or 3v3 tournament", `Now: §f${sumoState().phase}${sumoState().players.size ? ` (${sumoState().players.size} players)` : ""}`, "", "§eClick to manage"],
+    onClick: (p) => openSumoAdmin(p, openEvents),
+  });
+  f.set(20, {
     icon: "textures/items/diamond_sword",
     name: "§c§l⚔ Death Fight",
     lore: ["Last one standing wins", `Now: §f${s.phase}${s.players.size ? ` (${s.players.size} players)` : ""}`, "", "§eClick to manage"],

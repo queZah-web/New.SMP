@@ -188,7 +188,7 @@ function tellArena(key, msg) {
 const countIn = (key) => [...live.values()].filter((s) => s.a === key).length;
 
 /** run fn when the block at loc can be used (chunk loaded); onFail after ~15 s */
-function whenLoaded(dimId, loc, fn, onFail, tries = 75) {
+export function whenLoaded(dimId, loc, fn, onFail, tries = 75) {
   let ok = false;
   try {
     ok = !!world.getDimension(dimId).getBlock(loc);
@@ -442,7 +442,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
   }
   if (!tKey && !aKey) {
     // the world outside the arenas: player hits only when "PvP only in arenas" is off
-    if (att && att.id !== t.id && pvpOnly() && !(inEvent(t) && inEvent(att))) ev.cancel = true;
+    if (att && att.id !== t.id && pvpOnly() && !(inEvent(t) && inEvent(att)) && !(t.getDynamicProperty("smp:sumo") && att.getDynamicProperty?.("smp:sumo"))) ev.cancel = true;
     return;
   }
   if (src?.cause === "void" || src?.cause === "selfDestruct") return;
@@ -638,7 +638,7 @@ function resetVault(blocks, before) {
     } catch {}
   }
 }
-function vaultItems(player, v) {
+export function vaultItems(player, v) {
   const id = vaultName(player);
   let blocks, before, made = false;
   try {
@@ -680,7 +680,7 @@ function vaultItems(player, v) {
     return false;
   }
 }
-function restoreItems(player, v) {
+export function restoreItems(player, v) {
   const id = vaultName(player);
   let blocks, before;
   try {
@@ -724,7 +724,7 @@ function restoreItems(player, v) {
 }
 
 // ---------------------------------------------------------------- the Chaos kits
-function clearBag(player) {
+export function clearBag(player) {
   try {
     player.getComponent("minecraft:inventory")?.container?.clearAll();
     const eq = player.getComponent("minecraft:equippable");

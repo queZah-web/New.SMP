@@ -196,11 +196,15 @@ let building = false;
 export const arenaBuilding = () => building;
 /** build an arena at the admin's feet. onDone(origin) */
 export function buildArena(admin, themeKey, label, onDone) {
+  return buildFrom(admin, design(themeKey), label, onDone);
+}
+/** build any design (Map "x|y|z" -> id) at the admin's feet, a little every tick */
+export function buildFrom(admin, map, label, onDone) {
   if (building) return notify(admin, "§cSomething is being built already");
   building = true;
   const dim = admin.dimension;
   const o = { x: Math.floor(admin.location.x), y: Math.floor(admin.location.y), z: Math.floor(admin.location.z) };
-  const blocks = [...design(themeKey)];
+  const blocks = [...map];
   try {
     dim.runCommand(`tickingarea add circle ${o.x} ${o.y} ${o.z} 4 smp_arena_build true`);
   } catch {}
