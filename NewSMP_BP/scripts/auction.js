@@ -10,6 +10,7 @@ import { log } from "./logs.js";
 import { shopItem, shopCategories, catalogItem, maxDiscount } from "./shop.js";
 import { getSettings, saveSettings } from "./settings.js";
 import { giveXp } from "./generators.js";
+import { openBoxes } from "./mystery.js";
 import { enchPrice, enchList } from "./enchants.js";
 
 // ======================================================================
@@ -531,9 +532,11 @@ export function openAH(player, page = 0, sort = 0, query = "", tab = 0) {
     },
   });
   f.set(49, {
-    icon: getIcon("minecraft:emerald"),
-    name: "§a§lSell Something",
-    lore: ["§fClick an item in your", "§finventory below to sell it.", "", "§7XP from farms / spawners:", "§7open the farm → §eSell XP"],
+    icon: getIcon("minecraft:purple_shulker_box"),
+    green: true,
+    name: "§d§l🎲 Random & Mystery Boxes",
+    lore: ["§7Try your luck: §f$1K §7· §f$10K §7· §f$100K §7· §f$1M", "§asometimes you win§7, §csometimes you lose", "§eClick to open", "", "§8To sell: click an item in your inventory below"],
+    onClick: (p) => openBoxes(p, (q) => openAH(q, page, sort, query, tab)),
   });
   if (page < pages - 1) f.set(50, { icon: ICON.next, name: `§eNext Page §7(${page + 2}/${pages})`, onClick: (p) => go(p, { page: page + 1 }) });
   f.set(51, { icon: getIcon("minecraft:clock"), name: "§b§lRefresh", onClick: (p) => go(p) });
