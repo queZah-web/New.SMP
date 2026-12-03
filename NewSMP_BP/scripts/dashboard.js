@@ -7,6 +7,8 @@ import { getIcon } from "./icons.js";
 import { headIcon, ICON, ok, ownName } from "./utils.js";
 import { getSettings } from "./settings.js";
 import { rankLabel } from "./ranks.js";
+import { pref as prefOf } from "./prefs.js";
+const HIDE_HEARTS = "§u§q§u"; // = tools/gen_hud.py
 
 // ======================================================================
 //  DASHBOARD — a side panel on every player's screen (like DonutSMP).
@@ -197,10 +199,12 @@ const lastBody = new Map(); // playerId -> { title part, body } (notifications r
 function draw(player, c = cfg(), fast = false) {
   const p = prefs(player);
   try {
+    // /settings → Extra Hearts OFF: a code the HUD reads (only 10 hearts drawn)
+    const hh = prefOf(player, "showHearts") === false ? HIDE_HEARTS : "";
     const note = noteField(player);
     if (!p.on) {
       // no dashboard: only the notification (or nothing, gone in 2 ticks)
-      player.onScreenDisplay.setTitle(note + MARK + "§0", { fadeInDuration: 0, stayDuration: hasNote(player) ? 60 : 2, fadeOutDuration: 0, subtitle: " " });
+      player.onScreenDisplay.setTitle(note + MARK + "§0" + hh, { fadeInDuration: 0, stayDuration: hasNote(player) || hh ? 60 : 2, fadeOutDuration: 0, subtitle: " " });
       return;
     }
     let part = fast ? lastBody.get(player.id) : undefined;
@@ -210,7 +214,7 @@ function draw(player, c = cfg(), fast = false) {
       part = { head: MARK + "§" + p.pos + "§" + widthCode(name, text) + name, text };
       lastBody.set(player.id, part);
     }
-    player.onScreenDisplay.setTitle(note + part.head, { fadeInDuration: 0, stayDuration: 60, fadeOutDuration: 0, subtitle: part.text });
+    player.onScreenDisplay.setTitle(note + part.head + hh, { fadeInDuration: 0, stayDuration: 60, fadeOutDuration: 0, subtitle: part.text });
   } catch {}
 }
 setNoteRedraw((player) => draw(player, cfg(), true));

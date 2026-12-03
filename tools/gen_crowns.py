@@ -117,8 +117,8 @@ def crown_cubes(style):
                   cube([sx + 0.4, sy + 1.6, sz - 0.05], [0.8, 0.8, 0.1], "eye"), cube([sx + 1.8, sy + 1.6, sz - 0.05], [0.8, 0.8, 0.1], "eye")]
     return cubes
 
-# worn crown: 75% size, sitting on top of the head / helmet (helmet top is y=33)
-SCALE, BASE_Y, NEW_Y = 0.75, 32.4, 33.0
+# worn crown: 81% size, sitting on top of the head / helmet (helmet top is y=33)
+SCALE, BASE_Y, NEW_Y = 0.81, 32.4, 32.6  # v3.6: 8% bigger (was 0.75), a little lower on the head (was 33.0)
 def small(cubes):
     out = []
     for c in cubes:

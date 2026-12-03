@@ -39,6 +39,7 @@ for x in range(64):
 line.save(os.path.join(T, "board_line.png"))
 
 MARK = "§s§b"
+HIDE_HEARTS = "§u§q§u"  # /settings → Extra Hearts OFF (scripts/dashboard.js)
 POS = {  # marker digit: (anchor, offset)
     "1": ("right_middle", [-8, 9]),
     "2": ("left_middle", [8, 9]),
@@ -75,7 +76,7 @@ def board(marker, anchor, offset, w):
                     "text": "#text", "shadow": True, "text_alignment": "center", "layer": 2, "localize": False,
                     "font_scale_factor": HEAD_SCALE,
                     "bindings": [glob("#hud_title_text_string"),
-                                 view(f"((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '{marker}')", "#text")]}}]}},
+                                 view(f"(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '{marker}') - '{HIDE_HEARTS}')", "#text")]}}]}},
                 {"gap1": {"type": "panel", "size": [w, HEAD_GAP]}},
                 {"line": {"type": "image", "texture": "textures/smp/board_line", "size": [w, 1], "layer": 2}},
                 {"gap2": {"type": "panel", "size": [w, 3]}},
@@ -165,17 +166,27 @@ ui["root_panel"]["modifications"][0]["value"].append({"smp_notes": {
 # shown as a small red number at the top right of the hearts. The number comes
 # with the saturation code on the actionbar: "!js.NN" + "HH" (HH = hearts above 20).
 # (vanilla: the hearts start at x -1, y 9 of the 180 / 200 wide panel; row 2 is 10 px higher)
+# /settings → Extra Hearts OFF: the title carries HIDE_HEARTS (scripts/dashboard.js) and
+# only the normal first row (10 hearts) is drawn, without the number — the hearts stay.
+has_hide = f"(not ((#hud_title_text_string - '{HIDE_HEARTS}') = #hud_title_text_string))"
 def hearts_clip():
     return {"type": "panel", "size": [86, 20], "anchor_from": "top_left", "anchor_to": "top_left", "offset": [-2, -1],
             "clips_children": True, "layer": 1,
+            "bindings": [glob("#hud_title_text_string"), view(f"(not {has_hide})", "#visible")],
             "controls": [{"heart_rend@hud.heart_renderer": {"anchor_from": "top_left", "anchor_to": "top_left", "offset": [1, 10]}}]}
+def hearts_clip1():
+    return {"type": "panel", "size": [86, 10], "anchor_from": "top_left", "anchor_to": "top_left", "offset": [-2, 9],
+            "clips_children": True, "layer": 1,
+            "bindings": [glob("#hud_title_text_string"), view(has_hide, "#visible")],
+            "controls": [{"heart_rend1@hud.heart_renderer": {"anchor_from": "top_left", "anchor_to": "top_left", "offset": [1, 0]}}]}
 extra_labels = []
 for h in range(1, 100):
     extra_labels.append({f"x{h}": {
         "type": "label", "text": str(h), "color": [1, 0.33, 0.33], "shadow": True, "localize": False,
         "font_scale_factor": 0.75, "anchor_from": "top_left", "anchor_to": "top_left", "layer": 4,
         "visible": f"({is_ours} and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '{h:02d}'))"}})
-ui["smp_heart_extra"] = {"type": "panel", "size": [24, 8], "$atext": "$actionbar_text", "controls": extra_labels}
+ui["smp_heart_extra"] = {"type": "panel", "size": [24, 8], "$atext": "$actionbar_text", "controls": extra_labels,
+                         "bindings": [glob("#hud_title_text_string"), view(f"(not {has_hide})", "#visible")]}
 def extra_area():
     return {"type": "panel", "size": [24, 8], "anchor_from": "top_left", "anchor_to": "top_left", "offset": [82, -3], "layer": 6,
             "bindings": [{"binding_name": "#show_survival_ui", "binding_name_override": "#visible"}],
@@ -183,6 +194,7 @@ def extra_area():
 for panel in ("centered_gui_elements_at_bottom_middle", "centered_gui_elements_at_bottom_middle_touch"):
     ui[panel]["modifications"] += [
         {"array_name": "controls", "operation": "replace", "control_name": "heart_rend", "value": {"smp_hearts_clip": hearts_clip()}},
+        {"array_name": "controls", "operation": "insert_back", "value": [{"smp_hearts_clip1": hearts_clip1()}]},
         {"array_name": "controls", "operation": "insert_back", "value": [{"smp_heart_extra": extra_area()}]},
     ]
 

@@ -90,7 +90,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§g')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§g') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -227,7 +227,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§h')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§h') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -364,7 +364,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§i')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§i') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -501,7 +501,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§j')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§j') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -638,7 +638,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§k')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§k') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -775,7 +775,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§l')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§l') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -912,7 +912,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§m')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§m') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -1049,7 +1049,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§n')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§n') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -1186,7 +1186,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§o')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§o') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -1323,7 +1323,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§p')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§p') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -1460,7 +1460,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§q')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§q') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -1597,7 +1597,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§r')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§r') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -1734,7 +1734,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§s')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§s') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -1871,7 +1871,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§t')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§t') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -2008,7 +2008,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§u')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§u') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -2145,7 +2145,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§v')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§1§v') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -2282,7 +2282,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§g')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§g') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -2419,7 +2419,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§h')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§h') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -2556,7 +2556,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§i')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§i') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -2693,7 +2693,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§j')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§j') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -2830,7 +2830,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§k')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§k') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -2967,7 +2967,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§l')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§l') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -3104,7 +3104,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§m')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§m') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -3241,7 +3241,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§n')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§n') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -3378,7 +3378,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§o')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§o') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -3515,7 +3515,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§p')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§p') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -3652,7 +3652,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§q')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§q') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -3789,7 +3789,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§r')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§r') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -3926,7 +3926,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§s')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§s') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -4063,7 +4063,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§t')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§t') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -4200,7 +4200,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§u')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§u') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -4337,7 +4337,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§v')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§2§v') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -4474,7 +4474,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§g')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§g') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -4611,7 +4611,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§h')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§h') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -4748,7 +4748,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§i')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§i') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -4885,7 +4885,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§j')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§j') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -5022,7 +5022,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§k')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§k') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -5159,7 +5159,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§l')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§l') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -5296,7 +5296,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§m')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§m') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -5433,7 +5433,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§n')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§n') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -5570,7 +5570,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§o')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§o') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -5707,7 +5707,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§p')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§p') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -5844,7 +5844,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§q')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§q') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -5981,7 +5981,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§r')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§r') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -6118,7 +6118,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§s')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§s') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -6255,7 +6255,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§t')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§t') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -6392,7 +6392,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§u')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§u') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -6529,7 +6529,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§v')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§3§v') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -6666,7 +6666,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§g')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§g') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -6803,7 +6803,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§h')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§h') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -6940,7 +6940,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§i')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§i') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -7077,7 +7077,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§j')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§j') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -7214,7 +7214,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§k')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§k') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -7351,7 +7351,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§l')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§l') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -7488,7 +7488,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§m')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§m') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -7625,7 +7625,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§n')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§n') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -7762,7 +7762,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§o')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§o') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -7899,7 +7899,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§p')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§p') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -8036,7 +8036,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§q')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§q') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -8173,7 +8173,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§r')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§r') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -8310,7 +8310,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§s')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§s') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -8447,7 +8447,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§t')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§t') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -8584,7 +8584,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§u')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§u') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -8721,7 +8721,7 @@
                  },
                  {
                   "binding_type": "view",
-                  "source_property_name": "((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§v')",
+                  "source_property_name": "(((#hud_title_text_string - ('%.44s' * #hud_title_text_string)) - '§s§b§4§v') - '§u§q§u')",
                   "target_property_name": "#text"
                  }
                 ]
@@ -11306,6 +11306,17 @@
       ],
       "clips_children": true,
       "layer": 1,
+      "bindings": [
+       {
+        "binding_name": "#hud_title_text_string",
+        "binding_type": "global"
+       },
+       {
+        "binding_type": "view",
+        "source_property_name": "(not (not ((#hud_title_text_string - '§u§q§u') = #hud_title_text_string)))",
+        "target_property_name": "#visible"
+       }
+      ],
       "controls": [
        {
         "heart_rend@hud.heart_renderer": {
@@ -11320,6 +11331,52 @@
       ]
      }
     }
+   },
+   {
+    "array_name": "controls",
+    "operation": "insert_back",
+    "value": [
+     {
+      "smp_hearts_clip1": {
+       "type": "panel",
+       "size": [
+        86,
+        10
+       ],
+       "anchor_from": "top_left",
+       "anchor_to": "top_left",
+       "offset": [
+        -2,
+        9
+       ],
+       "clips_children": true,
+       "layer": 1,
+       "bindings": [
+        {
+         "binding_name": "#hud_title_text_string",
+         "binding_type": "global"
+        },
+        {
+         "binding_type": "view",
+         "source_property_name": "(not ((#hud_title_text_string - '§u§q§u') = #hud_title_text_string))",
+         "target_property_name": "#visible"
+        }
+       ],
+       "controls": [
+        {
+         "heart_rend1@hud.heart_renderer": {
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+           1,
+           0
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
    },
    {
     "array_name": "controls",
@@ -11412,6 +11469,17 @@
       ],
       "clips_children": true,
       "layer": 1,
+      "bindings": [
+       {
+        "binding_name": "#hud_title_text_string",
+        "binding_type": "global"
+       },
+       {
+        "binding_type": "view",
+        "source_property_name": "(not (not ((#hud_title_text_string - '§u§q§u') = #hud_title_text_string)))",
+        "target_property_name": "#visible"
+       }
+      ],
       "controls": [
        {
         "heart_rend@hud.heart_renderer": {
@@ -11426,6 +11494,52 @@
       ]
      }
     }
+   },
+   {
+    "array_name": "controls",
+    "operation": "insert_back",
+    "value": [
+     {
+      "smp_hearts_clip1": {
+       "type": "panel",
+       "size": [
+        86,
+        10
+       ],
+       "anchor_from": "top_left",
+       "anchor_to": "top_left",
+       "offset": [
+        -2,
+        9
+       ],
+       "clips_children": true,
+       "layer": 1,
+       "bindings": [
+        {
+         "binding_name": "#hud_title_text_string",
+         "binding_type": "global"
+        },
+        {
+         "binding_type": "view",
+         "source_property_name": "(not ((#hud_title_text_string - '§u§q§u') = #hud_title_text_string))",
+         "target_property_name": "#visible"
+        }
+       ],
+       "controls": [
+        {
+         "heart_rend1@hud.heart_renderer": {
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
+          "offset": [
+           1,
+           0
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
    },
    {
     "array_name": "controls",
@@ -13308,6 +13422,17 @@
      "layer": 4,
      "visible": "((('%.4s' * $atext) = '!js.') and ((('%.8s' * $atext) - ('%.6s' * $atext)) = '99'))"
     }
+   }
+  ],
+  "bindings": [
+   {
+    "binding_name": "#hud_title_text_string",
+    "binding_type": "global"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not (not ((#hud_title_text_string - '§u§q§u') = #hud_title_text_string)))",
+    "target_property_name": "#visible"
    }
   ]
  }

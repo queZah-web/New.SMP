@@ -18,7 +18,7 @@ import { rankOf } from "./ranks.js";
 //   * Chat Color (white = off, 16 colours, your rank colour, rainbow)
 //  plus quick links: Vein Miner, Magnet, Crown, Dashboard
 // ======================================================================
-const DEF = { tpa: true, pay: true, clanInv: true, asMsg: true, clMsg: true, chatColor: "" };
+const DEF = { tpa: true, pay: true, clanInv: true, asMsg: true, clMsg: true, chatColor: "", showHearts: true };
 export function prefs(p) {
   try {
     return { ...DEF, ...JSON.parse(p.getDynamicProperty("smp:prefs") ?? "{}") };
@@ -113,6 +113,7 @@ export function openSettings(player) {
       },
       state: null,
     },
+    sw("showHearts", "minecraft:red_dye", "§c§l❤ Extra Hearts", s.showHearts, ["§7Your hearts above 10 are shown", "§7(2 rows + a number)"], ["§7Only 10 hearts on the screen,", "§7like normal Minecraft.", "§aYou still have ALL your hearts!"]),
     sw("clMsg", "minecraft:lava_bucket", "§e§lClear Lag Messages", s.clMsg, ["§7Warnings before items on the", "§7ground are cleared"], ["§7No clear lag messages"]),
     links.vein && { item: { ...links.vein(player), onClick: (p) => { links.toggleVein(p); openSettings(p); } }, state: links.veinOn(player) },
     links.magnet && { item: { ...links.magnet(player), onClick: (p) => { links.toggleMagnet(p); openSettings(p); } }, state: links.magnetOn(player) },
