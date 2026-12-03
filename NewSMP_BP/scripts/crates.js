@@ -26,6 +26,9 @@ import { actionBar } from "./regen.js";
 //     glowing pedestals in a half circle in front of you, with floating
 //     names. They can't be broken (admins: sneak + break removes one), are
 //     put back if pushed / blown up, and show you your keys when close.
+//   • FREE KEYS (v3.13) for playing (not AFK): Common every 30 min, Rare
+//     every 2 h, Epic every 6 h, Legendary every 12 h, Mythic every 24 h
+//     (online time, admin can change it) + 1 Common key on the first join
 //   • admin: on/off, key price, prizes (add the item in your hand with a
 //     chance, add money, remove), reset prizes, give keys
 // ======================================================================
@@ -269,7 +272,7 @@ function buyKeys(player, k, n) {
 /** /crates: the 5 crates with your keys */
 export function openCrates(player, goBack) {
   const f = new ChestForm("§8§l✦ Crates");
-  f.set(4, { icon: icon("minecraft:tripwire_hook"), name: "§6§l✦ Crates", lore: ["§7Buy keys, open crates,", "§7win money, gear, hearts,", "§7spins and better keys!", "", "§7Crates are at §d/spawn§7 too"] });
+  f.set(4, { icon: icon("minecraft:tripwire_hook"), name: "§6§l✦ Crates", lore: ["§7Buy keys, open crates,", "§7win money, gear, hearts,", "§7spins and better keys!", "", freeOn() ? "§a⏰ Free keys just for playing!" : "", freeOn() ? "§7(AFK time doesn't count)" : "", "§7Crates are at §d/spawn§7 too"].filter((x) => x !== "") });
   KEYS.forEach((k, i) => {
     const n = keyCount(player, k);
     f.set([20, 21, 22, 23, 24][i], {
@@ -277,7 +280,7 @@ export function openCrates(player, goBack) {
       name: label(k),
       amount: Math.max(1, Math.min(64, n)),
       green: n > 0,
-      lore: [`§7Your keys: ${n ? "§a" + n : "§c0"}`, `§7Key price: ${fmt(priceOf(k))}`, isOn(k) ? "" : "§cClosed", "", "§eClick to see the prizes"].filter((x) => x !== ""),
+      lore: [`§7Your keys: ${n ? "§a" + n : "§c0"}`, `§7Key price: ${fmt(priceOf(k))}`, freeOn() ? `§7Free key every §f${mins(freeEvery(k))}` : "", freeOn() ? `§7Next free key in: §b${mins(freeLeft(player, k))}` : "", isOn(k) ? "" : "§cClosed", "", "§eClick to see the prizes"].filter((x) => x !== ""),
       onClick: (p) => openCrateMenu(p, k, (q) => openCrates(q, goBack)),
     });
   });
@@ -485,6 +488,13 @@ export function openCrateAdmin(admin, goBack) {
     lore: ["§7To one player or to", "§7everybody online", "", "§eClick to give"],
     onClick: (p) => giveKeysForm(p, re),
   });
+  f.set(31, {
+    icon: freeOn() ? "textures/smp/pane_lime" : "textures/smp/pane_red",
+    green: freeOn(),
+    name: `§a§l⏰ Free Keys (playtime): ${freeOn() ? "§aON" : "§cOFF"}`,
+    lore: [...KEYS.map((k) => `${CRATES[k].c}${CRATES[k].name}§7: every §f${mins(freeEvery(k))}`), "§7+1 Common key on the first join", "§7AFK time doesn't count", "", "§eClick to edit"],
+    onClick: (p) => freeForm(p, re),
+  });
   f.set(42, {
     icon: icon("minecraft:barrier"),
     name: "§c§lRemove all placed crates",
@@ -626,4 +636,93 @@ async function giveKeysForm(admin, goBack) {
   ok(admin, `Gave ${n} ${CRATES[k].name} key(s) to ${who === 0 ? "everybody online" : list[0]?.name ?? "nobody"}.`);
   log("ADMIN", admin.name, `gave ${n} ${CRATES[k].name} keys to ${who === 0 ? "everybody" : list[0]?.name}`);
   goBack(admin);
+}
+
+// ---------------------------------------------------------------- free keys for playing (v3.13)
+export const FREE_MIN = { common: 30, rare: 120, epic: 360, legendary: 720, mythic: 1440 }; // minutes online
+const freeOn = () => cfg().crFreeOn !== false;
+const freeEvery = (k) => Math.max(1, Number(cfg().crFree?.[k] ?? FREE_MIN[k]) || FREE_MIN[k]);
+const TIME = "smp:key_time"; // { crate: minutes played since the last free key }
+function timeOf(p) {
+  try {
+    return JSON.parse(p.getDynamicProperty(TIME) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+const freeLeft = (p, k) => Math.max(1, freeEvery(k) - (timeOf(p)[k] ?? 0));
+function mins(m) {
+  m = Math.round(m);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60), r = m % 60;
+  return r ? `${h}h ${r}m` : `${h}h`;
+}
+// AFK: no move and no turning for 5 minutes = the time doesn't count
+const lastSeen = new Map(); // id -> { k: "x,y,z,yaw,pitch", idle: minutes }
+function active(p) {
+  let key = "";
+  try {
+    const l = p.location, r = p.getRotation?.() ?? { x: 0, y: 0 };
+    key = `${Math.round(l.x)},${Math.round(l.y)},${Math.round(l.z)},${Math.round(r.y / 5)},${Math.round(r.x / 5)}`;
+  } catch {}
+  const o = lastSeen.get(p.id);
+  const idle = o && o.k === key ? o.idle + 1 : 0;
+  lastSeen.set(p.id, { k: key, idle });
+  return idle < 5;
+}
+system.runInterval(() => {
+  if (!freeOn() || !cfg().crOn) return;
+  for (const p of world.getAllPlayers()) {
+    try {
+      if (!active(p)) continue;
+      const t = timeOf(p);
+      const got = [];
+      for (const k of KEYS) {
+        if (!isOn(k)) continue;
+        t[k] = (t[k] ?? 0) + 1;
+        if (t[k] >= freeEvery(k)) {
+          t[k] = 0;
+          addKeys(p, k, 1);
+          got.push(k);
+        }
+      }
+      p.setDynamicProperty(TIME, JSON.stringify(t));
+      if (!got.length) continue;
+      const best = got[got.length - 1];
+      p.sendMessage(`§a§l⏰ Free key${got.length > 1 ? "s" : ""}! §r${got.map((k) => `${CRATES[k].c}+1 ${CRATES[k].name}`).join("§7, ")} §7for playing — open with §e/crates`);
+      notify(p, `+1 ${CRATES[best].name} key - /crates`, NOTE[best]);
+      p.playSound(best === "mythic" || best === "legendary" ? "random.totem" : "random.levelup", { pitch: 1.3 });
+      if (best === "mythic" || best === "legendary") world.sendMessage(`§6✦ §e${p.name}§7 got a free ${label(best)} §7key for playing!`);
+    } catch {}
+  }
+}, 1200); // once a minute
+world.afterEvents.playerLeave?.subscribe?.(({ playerId }) => lastSeen.delete(playerId));
+// 1 Common key on the first join: everybody can open a crate
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (!initialSpawn) return;
+  system.runTimeout(() => {
+    try {
+      if (!player.isValid || player.getDynamicProperty("smp:starter_key")) return;
+      player.setDynamicProperty("smp:starter_key", true);
+      addKeys(player, "common", 1);
+      player.sendMessage("§a§l🔑 Welcome gift: §r§f1 Common Crate key! §7Open it with §e/crates§7. You get more keys just for playing.");
+    } catch {}
+  }, 80);
+});
+async function freeForm(admin, back) {
+  const c = cfg();
+  const form = new ModalFormData().title("Free Keys (playtime)").toggle("Free keys ON", { defaultValue: freeOn() });
+  for (const k of KEYS) form.textField(`${CRATES[k].name}: minutes online for 1 key`, String(FREE_MIN[k]), { defaultValue: String(freeEvery(k)) });
+  const res = await showForced(admin, form);
+  if (res && !res.canceled) {
+    const v = res.formValues;
+    const crFree = {};
+    KEYS.forEach((k, i) => {
+      const n = Math.floor(Number(v[i + 1]));
+      crFree[k] = n >= 1 && n <= 100000 ? n : freeEvery(k);
+    });
+    saveSettings({ ...getSettings(), crFreeOn: !!v[0], crFree });
+    log("ADMIN", admin.name, `free crate keys ${v[0] ? "on" : "off"}: ${KEYS.map((k) => crFree[k]).join("/")} min`);
+  }
+  back(admin);
 }
