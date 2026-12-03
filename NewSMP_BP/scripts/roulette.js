@@ -1,4 +1,5 @@
 import { system, world, ItemStack } from "@minecraft/server";
+import { actionBar } from "./regen.js";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
@@ -35,7 +36,7 @@ export const TIERS = [
   { name: "Legendary", color: "§6", note: "y", chance: 4, glass: "textures/smp/pane_orange" },
   { name: "Mythic", color: "§c", note: "r", chance: 1, glass: "textures/smp/pane_red" },
 ];
-export const rouletteDefaults = { rlSpins: 3, rlToolsOn: true, rlArmorOn: true, rlSeason: 1 };
+export const rouletteDefaults = { rlSpins: 3, rlHours: 24, rlToolsOn: true, rlArmorOn: true, rlSeason: 1 };
 const cfg = () => ({ ...rouletteDefaults, ...getSettings() });
 const icon = (id) => getIcon(id) ?? UNKNOWN_ICON;
 const isOn = (w) => (w === "tools" ? cfg().rlToolsOn : cfg().rlArmorOn);
@@ -184,23 +185,54 @@ function tickerText(p) {
 }
 
 // ---------------------------------------------------------------- spins
+// FREE SPINS COME BACK WITH TIME: rlSpins (3) spins every rlHours (24) hours = one spin every
+// 8 hours, up to 3 stored. The clock starts when you use a spin while full. Extra spins (prizes,
+// admins) never run out with time and are used after the free ones.
+const spinCap = () => Math.max(0, cfg().rlSpins | 0);
+export const spinPeriod = () => (Math.max(1, Number(cfg().rlHours ?? 24)) * 3600000) / Math.max(1, spinCap());
 function spinData(player) {
   let d = {};
   try {
     d = JSON.parse(player.getDynamicProperty("smp:spins") ?? "{}");
   } catch {}
-  const season = cfg().rlSeason;
-  if (d.s !== season) d = { s: season, tools: { used: 0, extra: d.tools?.extra ?? 0 }, armor: { used: 0, extra: d.armor?.extra ?? 0 } };
-  d.tools ??= { used: 0, extra: 0 };
-  d.armor ??= { used: 0, extra: 0 };
+  const season = cfg().rlSeason, cap = spinCap(), now = Date.now(), per = spinPeriod();
+  if (d.s !== season) d = { s: season, tools: { free: cap, t: now, extra: d.tools?.extra ?? 0 }, armor: { free: cap, t: now, extra: d.armor?.extra ?? 0 } };
+  for (const w of ["tools", "armor"]) {
+    const x = (d[w] ??= { free: cap, t: now, extra: 0 });
+    if (x.used !== undefined) {
+      // the old way (3 spins for good): what is left becomes the free spins now
+      x.free = Math.max(0, cap - x.used);
+      x.t = now;
+      delete x.used;
+    }
+    x.free = Math.min(cap, x.free ?? cap);
+    if (x.free >= cap) x.t = now;
+    else {
+      const k = Math.floor((now - (x.t ?? now)) / per);
+      if (k > 0) {
+        x.free = Math.min(cap, x.free + k);
+        x.t = x.free >= cap ? now : x.t + k * per;
+      }
+    }
+  }
   return d;
+}
+/** ms until the next free spin (0 = all free spins are there) */
+export function nextSpinIn(player, wheel) {
+  const x = spinData(player)[wheel];
+  if (x.free >= spinCap()) return 0;
+  return Math.max(0, spinPeriod() - (Date.now() - x.t));
+}
+export function timeText(ms) {
+  const m = Math.ceil(ms / 60000), h = Math.floor(m / 60);
+  return h ? `${h}h ${m % 60}m` : `${m}m`;
 }
 function saveSpins(player, d) {
   player.setDynamicProperty("smp:spins", JSON.stringify(d));
 }
 export function spinsLeft(player, wheel) {
   const d = spinData(player)[wheel];
-  return Math.max(0, cfg().rlSpins + (d.extra ?? 0) - (d.used ?? 0));
+  return Math.max(0, (d.free ?? 0) + (d.extra ?? 0));
 }
 
 // what was won but not given yet (the player left during the spin)
@@ -276,15 +308,19 @@ function spin(player, wheel) {
   if (!isOn(wheel)) return fail(player, "This roulette is closed right now.");
   if (spinning.has(player.id)) return fail(player, "Your wheel is still spinning!");
   if (spinsLeft(player, wheel) < 1) {
-    notify(player, "§cNo spins left");
-    return fail(player, "You have no spins left on this roulette.");
+    notify(player, `§cNext spin in ${timeText(nextSpinIn(player, wheel))}`);
+    return fail(player, `No spins right now. Your next free spin: §e${timeText(nextSpinIn(player, wheel))}`);
   }
   const list = prizes(wheel);
   if (!list.length) return fail(player, "This roulette has no prizes yet.");
   // the result is decided now and the spin is used now (leaving can't cheat)
   const won = { ...pick(list), w: wheel };
   const d = spinData(player);
-  d[wheel].used++;
+  const x = d[wheel];
+  if (x.free > 0) {
+    if (x.free >= spinCap()) x.t = Date.now(); // the clock for the next one starts now
+    x.free--;
+  } else x.extra = Math.max(0, (x.extra ?? 0) - 1);
   saveSpins(player, d);
   setPending(player, won); // given at the end — or on the next join if they leave
   spinning.add(player.id);
@@ -362,7 +398,12 @@ export function openWheel(player, wheel) {
   });
   f.set(49, left > 0 && isOn(wheel)
     ? { icon: "textures/smp/pane_lime", name: `§a§l🎰 SPIN! §r§7(${left} left)`, lore: ["§7Good luck!", "", "§eClick to spin"], green: true, amount: left, onClick: (p) => spin(p, wheel), close: false }
-    : { icon: "textures/smp/pane_red", name: isOn(wheel) ? "§c§lNo spins left" : "§c§lClosed", lore: isOn(wheel) ? ["§7Ask an admin for more spins"] : ["§7The roulette is closed now"] });
+    : { icon: "textures/smp/pane_red", name: isOn(wheel) ? `§c§lNext spin in ${timeText(nextSpinIn(player, wheel))}` : "§c§lClosed", lore: isOn(wheel) ? [`§7${spinCap()} free spins every ${cfg().rlHours}h`, `§7(one every ${timeText(spinPeriod())})`] : ["§7The roulette is closed now"] });
+  f.set(40, {
+    icon: icon("minecraft:clock"),
+    name: "§e§l⏱ Your Spins",
+    lore: [`§7Ready now: §a${left}`, nextSpinIn(player, wheel) > 0 ? `§7Next free spin in: §e${timeText(nextSpinIn(player, wheel))}` : "§aAll your free spins are ready", "", `§7You get §f${spinCap()} §7free spins`, `§7every §f${cfg().rlHours}h §7(one every §f${timeText(spinPeriod())}§7),`, `§7up to §f${spinCap()} §7saved.`],
+  });
   f.set(53, { icon: ICON.close, name: "§cClose", close: true });
   f.fillGlass().show(player);
 }
@@ -398,7 +439,7 @@ export function openRouletteAdmin(admin, goBack) {
           const l = p.location;
           const e = p.dimension.spawnEntity("smp:roulette", { x: Math.floor(l.x) + 0.5, y: Math.floor(l.y), z: Math.floor(l.z) + 0.5 });
           e.setProperty("smp:kind", w.kind);
-          e.nameTag = `${w.name}\n§7Click to spin!`;
+          e.nameTag = wheelTag(key);
           const yaw = Math.round(p.getRotation().y / 90) * 90 + 180;
           e.setRotation({ x: 0, y: yaw });
           ok(p, `${w.short} placed. Step back to see it.`);
@@ -435,12 +476,13 @@ export function openRouletteAdmin(admin, goBack) {
   });
   f.set(40, {
     icon: icon("minecraft:paper"),
-    name: `§e§lSpins per Player: §f${c.rlSpins}`,
-    lore: ["§7Free spins every player has", "§7on each wheel (0 = none)", "", "§eClick to change"],
+    name: `§e§lFree Spins: §f${c.rlSpins} §7every §f${c.rlHours}h`,
+    lore: [`§7One spin comes back every §f${timeText(spinPeriod())}`, `§7(up to ${c.rlSpins} saved), on each wheel`, "", "§eClick to change"],
     onClick: async (p) => {
-      const res = await showForced(p, new ModalFormData().title("Spins per player").slider("Spins on each wheel", 0, 20, { valueStep: 1, defaultValue: Math.min(20, c.rlSpins) }));
+      const res = await showForced(p, new ModalFormData().title("Free spins").slider("Free spins on each wheel", 0, 20, { valueStep: 1, defaultValue: Math.min(20, c.rlSpins) })
+        .slider("...every how many hours", 1, 72, { valueStep: 1, defaultValue: Math.min(72, Number(c.rlHours ?? 24)) }));
       if (res && !res.canceled) {
-        saveSettings({ ...getSettings(), rlSpins: Number(res.formValues[0]) });
+        saveSettings({ ...getSettings(), rlSpins: Number(res.formValues[0]), rlHours: Number(res.formValues[1]) });
         log("ADMIN", p.name, `roulette spins per player: ${res.formValues[0]}`);
       }
       reopen(p);
@@ -450,7 +492,7 @@ export function openRouletteAdmin(admin, goBack) {
   f.set(41, {
     icon: icon("minecraft:tnt"),
     name: "§c§lReset Everyone",
-    lore: ["§7Everybody gets their free", "§7spins again (a new round)", "", "§eClick to reset"],
+    lore: ["§7Everybody gets ALL their free", "§7spins right now (a new round)", "", "§eClick to reset"],
     onClick: (p) => {
       saveSettings({ ...getSettings(), rlSeason: (c.rlSeason ?? 1) + 1 });
       ok(p, "Everyone has their spins again.");
@@ -469,7 +511,7 @@ function pickPlayer(admin, then) {
     f.set(9 + i, {
       icon: headIcon(t.name),
       name: `§f§l${t.name}`,
-      lore: Object.keys(WHEELS).map((w) => `§7${WHEELS[w].short}: §f${spinsLeft(t, w)} left`),
+      lore: Object.keys(WHEELS).map((w) => `§7${WHEELS[w].short}: §f${spinsLeft(t, w)} ready${nextSpinIn(t, w) ? ` §8(next ${timeText(nextSpinIn(t, w))})` : ""}`),
       onClick: (a) => then(a, t),
     });
   });
@@ -618,6 +660,30 @@ export function placeWheel(key, dim, loc, yaw) {
   for (const e of dim.getEntities({ type: "smp:roulette", location: loc, maxDistance: 3 })) e.remove();
   const e = dim.spawnEntity("smp:roulette", loc);
   e.setProperty("smp:kind", w.kind);
-  e.nameTag = `${w.name}\n§7Click to spin!`;
+  e.nameTag = wheelTag(key);
   e.setRotation({ x: 0, y: yaw });
 }
+
+// ---------------------------------------------------------------- over the wheel
+// the sign shows the rule for everybody; close to a wheel YOU see your own spins and the
+// time to your next one (above the hotbar, only for you), every second
+const wheelTag = (key) => `${WHEELS[key].name}\n§7${spinCap()} free spins every ${cfg().rlHours}h\n§eClick to spin!`;
+system.runInterval(() => {
+  for (const p of world.getAllPlayers()) {
+    if (spinning.has(p.id)) continue;
+    try {
+      const e = p.dimension.getEntities({ type: "smp:roulette", location: p.location, maxDistance: 7, closest: 1 })[0];
+      if (!e) continue;
+      const key = Object.keys(WHEELS).find((k) => WHEELS[k].kind === e.getProperty("smp:kind"));
+      if (!key) continue;
+      const tag = wheelTag(key);
+      if (e.nameTag !== tag) e.nameTag = tag;
+      if (!isOn(key)) {
+        actionBar(p, `${WHEELS[key].short}§7: §cclosed`);
+        continue;
+      }
+      const left = spinsLeft(p, key), next = nextSpinIn(p, key);
+      actionBar(p, `§d🎰 ${WHEELS[key].short}§7: ${left ? `§a${left} spin${left > 1 ? "s" : ""} ready` : "§cno spins"}${next ? ` §7· next in §e${timeText(next)}` : " §7· §afull"}`);
+    } catch {}
+  }
+}, 20);

@@ -104,7 +104,7 @@ function doRtp(player, cave) {
   rememberBack(player, "teleport");
   const allowWater = !cave && Math.random() * 100 < c.rtpWater;
   const ow = world.getDimension("overworld");
-  let tries = 0, ticks = 0, pt = randomPoint();
+  let tries = 0, ticks = 0, pt = randomPoint(), scan = null;
   const hover = () => {
     try {
       player.teleport({ x: pt.x + 0.5, y: 300, z: pt.z + 0.5 }, { dimension: ow });
@@ -135,14 +135,27 @@ function doRtp(player, cave) {
     let spot;
     try {
       ow.getTopmostBlock({ x: pt.x, z: pt.z }); // throws while the chunk is not loaded yet
-      spot = cave ? findCave(ow, pt) : findSurface(ow, pt, allowWater);
+      if (cave) {
+        if (!ow.getBlock({ x: pt.x, y: -58, z: pt.z })) throw new Error("not loaded");
+        if (!scan) {
+          scan = { done: false, spot: undefined };
+          system.runJob(caveJob(ow, pt, scan));
+          return;
+        }
+        if (!scan.done) {
+          if (ticks > 60) scan.stop = true;
+          return;
+        }
+        spot = scan.spot;
+        scan = null;
+      } else spot = findSurface(ow, pt, allowWater);
     } catch {
       if (ticks > 40) giveUp("The area didn't load. Try again.");
       else hover();
       return;
     }
     if (!spot) {
-      if (++tries >= 6) return giveUp(`No safe ${cave ? "cave" : "place"} found. You got your money back.`);
+      if (++tries >= (cave ? 8 : 6)) return giveUp(`No safe ${cave ? "cave" : "place"} found. You got your money back.`);
       pt = randomPoint();
       ticks = 0;
       hover();
@@ -188,38 +201,58 @@ function findSurface(dim, pt, allowWater) {
   return water;
 }
 
-/** around the point: an underground pocket with a solid floor and no lava */
-function findCave(dim, pt) {
-  const solid = (b) => b && !b.isAir && !b.isLiquid && !BAD.has(b.typeId) && !WATER.has(b.typeId);
-  for (let r = 0; r <= 12; r += 4) {
-    for (let dx = -r; dx <= r; dx += 4) {
-      for (let dz = -r; dz <= r; dz += 4) {
-        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-        const x = pt.x + dx, z = pt.z + dz;
-        const top = dim.getTopmostBlock({ x, z });
-        const roof = top ? top.location.y : 64;
-        for (let y = Math.min(40, roof - 8); y > -55; y--) {
-          const feet = dim.getBlock({ x, y, z });
-          if (!feet?.isAir) continue;
-          const head = dim.getBlock({ x, y: y + 1, z }), floor = dim.getBlock({ x, y: y - 1, z });
-          if (!head?.isAir || !solid(floor)) continue;
-          // no lava / water around you or under the floor
-          let safe = true;
-          for (const [ax, ay, az] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [1, 1, 0], [-1, 1, 0], [0, 1, 1], [0, 1, -1], [0, -2, 0], [0, 2, 0]]) {
-            const b = dim.getBlock({ x: x + ax, y: y + ay, z: z + az });
-            if (!b || b.isLiquid || BAD.has(b.typeId)) { safe = false; break; }
+/** around the point (up to 24 blocks away, every 2nd column, from 6 below the ground down to
+ *  y -54): a cave spot with a solid floor, 2 blocks of air, room around, no lava / fire /
+ *  magma / water close, not on sculk (the deep dark). A little every tick (runJob). */
+const NO_FLOOR = new Set(["minecraft:sculk", "minecraft:sculk_vein", "minecraft:sculk_catalyst", "minecraft:sculk_shrieker", "minecraft:sculk_sensor",
+  "minecraft:pointed_dripstone", "minecraft:powder_snow", "minecraft:bedrock", "minecraft:leaves", "minecraft:scaffolding", "minecraft:sweet_berry_bush"]);
+function* caveJob(dim, pt, out) {
+  const at = (x, y, z) => {
+    try {
+      return dim.getBlock({ x, y, z });
+    } catch {
+      return undefined;
+    }
+  };
+  const danger = (b) => !b || b.isLiquid || BAD.has(b.typeId) || WATER.has(b.typeId) || b.typeId === "minecraft:powder_snow";
+  const solid = (b) => b && !b.isAir && !b.isLiquid && !danger(b) && !NO_FLOOR.has(b.typeId) && !isAirish(b) && !b.typeId.endsWith("_leaves");
+  const cols = [];
+  for (let dx = -24; dx <= 24; dx += 2) for (let dz = -24; dz <= 24; dz += 2) cols.push([dx, dz]);
+  cols.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]) + (Math.random() - 0.5) * 6);
+  for (const [dx, dz] of cols) {
+    if (out.stop) break;
+    const x = pt.x + dx, z = pt.z + dz;
+    let roof = 64;
+    try {
+      roof = dim.getTopmostBlock({ x, z })?.location.y ?? 64;
+    } catch {}
+    let up2 = at(x, Math.min(60, roof - 6) + 1, z), up1 = at(x, Math.min(60, roof - 6), z);
+    for (let y = Math.min(60, roof - 6); y > -54; y--) {
+      const floor = at(x, y - 1, z);
+      // feet = up1 (at y), head = up2 (y + 1)
+      if (up1?.isAir && up2?.isAir && solid(floor)) {
+        let ok = true, open = 0;
+        for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const f = at(x + ax, y, z + az), h = at(x + ax, y + 1, z + az), under = at(x + ax, y - 1, z + az);
+          if (danger(f) || danger(h) || (under && (under.typeId.includes("lava") || under.typeId === "minecraft:magma"))) {
+            ok = false;
+            break;
           }
-          if (!safe) continue;
-          // a real cave, not a tiny hole: some open space around
-          let open = 0;
-          for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (dim.getBlock({ x: x + ax, y, z: z + az })?.isAir) open++;
-          if (open < 3) continue;
-          return { x: x + 0.5, y, z: z + 0.5 };
+          if (f.isAir && h.isAir && Math.abs(ax) + Math.abs(az) === 1) open++;
+        }
+        const below = at(x, y - 2, z), top = at(x, y + 2, z);
+        if (ok && open >= 2 && !danger(below) && !(top && top.typeId.includes("lava"))) {
+          out.spot = { x: x + 0.5, y, z: z + 0.5 };
+          out.done = true;
+          return;
         }
       }
+      up2 = up1;
+      up1 = floor;
     }
+    yield;
   }
-  return undefined;
+  out.done = true;
 }
 
 // ---------------------------------------------------------------- admin
