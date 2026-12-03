@@ -19,7 +19,7 @@ import { isOwner } from "./ranks.js";
 //     a Heart item drops where you died (with a little show).
 //   • ELIMINATION (on by default): losing the LAST heart = banned. Friends can
 //     bring them back at the Revive Beacon at spawn ($1,000,000, they come
-//     back with 3 hearts). Elimination off: nobody goes under the minimum.
+//     back with 10 hearts = a full row). Elimination off: nobody goes under the minimum.
 //   • the Heart item: hold use (like eating) = +1 heart (up to the maximum,
 //     default 40). Anybody can pick it up. Sells for $100,000 in /sell, or
 //     any price on /ah.
@@ -32,8 +32,55 @@ import { isOwner } from "./ranks.js";
 //  Admin: /opr → Lifesteal.
 // ======================================================================
 export const HEART = "smp:heart";
-export const lsDefaults = { lsElim: true, reviveOn: true, revivePrice: 1000000, reviveHearts: 3, lsOn: true, lsStart: 10, lsMin: 3, lsMax: 40, lsSell: 100000, lsPrice: 500000, lsStep: 250000, lsCap: 4000000, lsDaily: 3, lsShop: true };
+export const lsDefaults = { lsElim: true, reviveOn: true, revivePrice: 1000000, reviveHearts: 10, lsOn: true, lsStart: 10, lsMin: 3, lsMax: 40, lsSell: 100000, lsPrice: 500000, lsStep: 250000, lsCap: 4000000, lsDaily: 3, lsShop: true };
 const cfg = () => ({ ...lsDefaults, ...getSettings() });
+// v3.12: revived players come back with a full row (10 hearts) — changed once, the admin can still edit it
+system.runTimeout(() => {
+  try {
+    const s = getSettings();
+    if (!s.lsV312) saveSettings({ ...s, reviveHearts: 10, lsV312: true });
+  } catch {}
+}, 30);
+
+// ---------------------------------------------------------------- heart lock (v3.12)
+//  a heart that DROPS when somebody dies can't be used for 24 hours
+//  (stops heart farms with alts). The time is hidden in the lore as
+//  invisible colour codes: §u§l + one §<digit> per digit of the time (s).
+export const LOCK_MS = 24 * 3600000;
+const LOCK_MARK = "§u§l";
+function lockedHeart(until) {
+  const it = new ItemStack(HEART, 1);
+  const d = new Date(until + 3 * 3600000); // Iraq time (UTC+3)
+  const two = (x) => String(x).padStart(2, "0");
+  const code = LOCK_MARK + [...String(Math.ceil(until / 1000))].map((x) => "§" + x).join(""); // seconds (lore lines max 50 chars)
+  try {
+    it.setLore([`§c⏳ Locked for 24h${code}`, "§7(dropped when a player died)", `§7Usable from: §f${two(d.getUTCDate())}/${two(d.getUTCMonth() + 1)} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`]);
+  } catch {}
+  return it;
+}
+/** the time (ms) this heart can be used from, or 0 */
+export function heartLockedUntil(stack) {
+  try {
+    for (const l of stack?.getLore?.() ?? []) {
+      const m = l.match(/§u§l((?:§\d)+)/);
+      if (m) return (Number(m[1].replace(/§/g, "")) || 0) * 1000;
+    }
+  } catch {}
+  return 0;
+}
+const waitText = (ms) => {
+  const m = Math.max(1, Math.floor(ms / 60000));
+  return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+};
+world.beforeEvents.itemUse.subscribe((ev) => {
+  if (ev.itemStack?.typeId !== HEART) return;
+  const until = heartLockedUntil(ev.itemStack);
+  if (until > Date.now()) {
+    ev.cancel = true;
+    const p = ev.source;
+    system.run(() => fail(p, `§cThis heart is locked: you can use it in §e${waitText(until - Date.now())}§c.`));
+  }
+});
 const icon = (id) => getIcon(id) ?? UNKNOWN_ICON;
 const HEART_ICON = "textures/items/smp_heart";
 
@@ -253,7 +300,7 @@ function confirmRevive(player, name, goBack) {
 /** a heart pops out of the ground: totem sparkles, a sound, and it jumps up a little */
 export function dropHeart(dim, loc) {
   const at = { x: loc.x, y: loc.y + 0.6, z: loc.z };
-  const e = dim.spawnItem(new ItemStack(HEART, 1), at);
+  const e = dim.spawnItem(lockedHeart(Date.now() + LOCK_MS), at); // usable after 24h
   try {
     e.clearVelocity();
     e.applyImpulse({ x: 0, y: 0.32, z: 0 });
@@ -275,6 +322,15 @@ export function dropHeart(dim, loc) {
 world.afterEvents.itemCompleteUse.subscribe(({ source, itemStack }) => {
   if (itemStack?.typeId !== HEART || source?.typeId !== "minecraft:player") return;
   const p = source, c = cfg();
+  // still locked (should be stopped before): give it back
+  if (heartLockedUntil(itemStack) > Date.now()) {
+    const inv = p.getComponent("minecraft:inventory")?.container;
+    const back = itemStack.clone();
+    back.amount = 1;
+    const left = inv?.addItem(back);
+    if (left) p.dimension.spawnItem(left, p.location);
+    return fail(p, `§cThis heart is locked for §e${waitText(heartLockedUntil(itemStack) - Date.now())}§c.`);
+  }
   const n = heartsOf(p);
   if (n >= Math.min(60, c.lsMax)) {
     // full: give it back
