@@ -1,3 +1,4 @@
+import { selPref, openSelection, toggleSel } from "./selection.js";
 import { world } from "@minecraft/server";
 import { ChestForm, rowCols } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
@@ -66,6 +67,22 @@ export function openSettings(player) {
     sw("clanInv", "minecraft:white_banner", "§9§lClan Invites", s.clanInv, ["§7Clans can invite you"], ["§7No clan invites"]),
   ];
   top[3].item.icon = "textures/items/banner_pattern";
+  {
+    const o = selPref(player);
+    top.push({
+      item: {
+        icon: getIcon("minecraft:glass") ?? UNKNOWN_ICON,
+        name: "§f§l⬚ Block Outline",
+        lore: ["§7A frame around the block you", "§7look at (only you see it).", "§7Colour, thickness, style...", "", "§eClick to set it up"],
+        onClick: (p) => openSelection(p, openSettings),
+      },
+      state: o.on,
+      toggle: (p) => {
+        toggleSel(p);
+        openSettings(p);
+      },
+    });
+  }
   const bottom = [
     sw("asMsg", "minecraft:hopper", "§d§lAuto Sell Messages", s.asMsg, ["§7Shows what auto sell sold"], ["§7Auto sell is quiet"]),
     {
@@ -98,7 +115,7 @@ export function openSettings(player) {
     const cols = rowCols(list.length);
     list.forEach((x, i) => {
       f.set(row * 9 + cols[i], x.item);
-      if (x.state !== null) f.set((row + 1) * 9 + cols[i], { icon: x.state ? "textures/smp/pane_lime" : "textures/smp/pane_red", name: x.state ? "§a§lON" : "§c§lOFF", onClick: x.item.onClick });
+      if (x.state !== null) f.set((row + 1) * 9 + cols[i], { icon: x.state ? "textures/smp/pane_lime" : "textures/smp/pane_red", name: x.state ? "§a§lON" : "§c§lOFF", onClick: x.toggle ?? x.item.onClick });
     });
   };
   put(1, top);
