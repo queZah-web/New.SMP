@@ -1,3 +1,4 @@
+import { setSpawnCmd } from "./spawn.js";
 import { sumoBlocks, joinSumo, leaveSumo, openSumo } from "./sumo.js";
 import { openBounty } from "./bounty.js";
 import { openHealthBar } from "./hpbar.js";
@@ -239,7 +240,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("healthbar", "Health bars over players and mobs: style / off", forPlayer(openHealthBar, true));
   cmd("bounty", "Bounties: put money on a player's head", forPlayer(openBounty, true));
   cmd("crates", "Crates: keys, prizes, open", forPlayer(openCrates, true));
-  cmd("setspawn", "Set server spawn (admin)", forPlayer(setSpawn), { perm: CommandPermissionLevel.GameDirectors });
+  cmd("setspawn", "Set server spawn where you stand (admin)", forPlayer(setSpawnCmd));
   cmd("tpa", "Ask to teleport to a player", forPlayer((p, t) => sendTpa(p, t?.[0])), { mandatory: [P("player")] });
   cmd("tpaccept", "Accept a teleport request", forPlayer(tpAccept));
   cmd("tpdeny", "Deny a teleport request", forPlayer(tpDeny));

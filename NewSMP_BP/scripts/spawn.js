@@ -20,13 +20,16 @@ import { placeWheel } from "./roulette.js";
 
 // ======================================================================
 //  /spawn — teleport to the server spawn
-//  * a countdown like every teleport (tpwait.js); moving or a fight cancels it
+//  * straight away (default) — or, if an admin turns "Instant /spawn" off,
+//    a countdown like every teleport (tpwait.js); in a fight: no /spawn
+//  * admins choose the place: /setspawn (where you stand), or /opr → Spawn →
+//    Set Spawn Here / Type the Place (x y z, world, facing)
 //  * the spawn keeps the direction the admin was looking
 //  * new players can start at the spawn (on by default)
 //  Admin: /opr → Spawn (set it where you stand, go there, wait time,
 //  new players, remove), /setspawn, or /menu → Spawn Settings
 // ======================================================================
-export const spawnDefaults = { spawnFirstJoin: true };
+export const spawnDefaults = { spawnFirstJoin: true, spawnInstant: true };
 const cfg = () => ({ ...spawnDefaults, ...getSettings() });
 const DIM = { "minecraft:overworld": "Overworld", "minecraft:nether": "Nether", "minecraft:the_end": "The End" };
 const icon = (id) => getIcon(id) ?? UNKNOWN_ICON;
@@ -73,12 +76,44 @@ function jump(player, s) {
 
 export function goSpawn(player) {
   if (blockedByCombat(player)) return;
-  afterCountdown(player, "§d§lSpawn", () => {
+  const go = () => {
     if (blockedByCombat(player)) return;
     const s = getSpawn();
     if (s) return jump(player, s);
     worldSpawn(player);
-  });
+  };
+  if (cfg().spawnInstant) return go(); // straight to the spawn
+  afterCountdown(player, "§d§lSpawn", go);
+}
+/** /setspawn — admins only: the spawn = where you stand, the way you look */
+export function setSpawnCmd(player) {
+  if (!isStaff(player)) return fail(player, "Only admins can set the spawn.");
+  setSpawn(player);
+}
+const FACING = ["South", "South-West", "West", "North-West", "North", "North-East", "East", "South-East"];
+/** an admin types the place: x y z, the world, the way players look */
+async function typeSpawn(player, back) {
+  if (!isStaff(player)) return;
+  const s = getSpawn();
+  const l = s ?? player.location;
+  const dims = Object.keys(DIM);
+  const res = await showForced(player, new ModalFormData().title("Spawn: type the place")
+    .textField("X", "0", { defaultValue: String(Math.floor(l.x)) })
+    .textField("Y", "64", { defaultValue: String(Math.floor(l.y)) })
+    .textField("Z", "0", { defaultValue: String(Math.floor(l.z)) })
+    .dropdown("World", dims.map((d) => DIM[d]), { defaultValueIndex: Math.max(0, dims.indexOf(s?.dim ?? player.dimension.id)) })
+    .dropdown("Players look to", FACING, { defaultValueIndex: ((((s?.ry ?? 0) / 45) % 8) + 8) % 8 }));
+  if (!res || res.canceled) return back(player);
+  const [x, y, z] = res.formValues.slice(0, 3).map((v) => Math.floor(Number(String(v).trim())));
+  if (![x, y, z].every(Number.isFinite) || Math.abs(x) > 29999984 || Math.abs(z) > 29999984 || y < -64 || y > 319) {
+    fail(player, "Enter whole numbers: X and Z, and Y from -64 to 319.");
+    return back(player);
+  }
+  const sp = { x: x + 0.5, y, z: z + 0.5, dim: dims[Number(res.formValues[3])] ?? "minecraft:overworld", rx: 0, ry: Number(res.formValues[4]) * 45 };
+  world.setDynamicProperty("smp:spawn", JSON.stringify(sp));
+  ok(player, `Server spawn set! §7(${spawnText()}§7)`);
+  log("ADMIN", player.name, `set the spawn to ${sp.x} ${sp.y} ${sp.z} (${sp.dim}) by typing`);
+  back(player);
 }
 /** no spawn set by an admin: the middle of the spawn zone, else the world spawn, on the ground */
 function worldSpawn(player) {
@@ -144,7 +179,23 @@ export function openSpawnAdmin(player, goBack) {
   f.set(13, {
     icon: icon("minecraft:beacon"),
     name: "§d§l✦ Server Spawn",
-    lore: [`§7Where: ${spawnText()}`, s ? `§7Facing: §f${["South", "South-West", "West", "North-West", "North", "North-East", "East", "South-East"][(((s.ry ?? 0) / 45) % 8 + 8) % 8]}` : "", "", "§7Players go there with §e/spawn"].filter(Boolean),
+    lore: [`§7Where: ${spawnText()}`, s ? `§7Facing: §f${FACING[(((s.ry ?? 0) / 45) % 8 + 8) % 8]}` : "", "", "§7Players go there with §e/spawn", "§7Admins: §e/setspawn §7= here"].filter(Boolean),
+  });
+  f.set(20, {
+    icon: c.spawnInstant ? "textures/smp/pane_lime" : "textures/smp/pane_yellow",
+    name: `§d§l/spawn: ${c.spawnInstant ? "§aInstant" : "§eWith countdown"}`,
+    lore: [...(c.spawnInstant ? ["§7Players go to the spawn", "§7straight away (not in a fight)."] : ["§7Players wait the teleport", "§7countdown (and stand still)."]), "", "§eClick to switch"],
+    onClick: (p) => {
+      saveSettings({ ...getSettings(), spawnInstant: !cfg().spawnInstant });
+      log("ADMIN", p.name, `instant /spawn ${cfg().spawnInstant ? "on" : "off"}`);
+      reopen(p);
+    },
+  });
+  f.set(24, {
+    icon: icon("minecraft:compass"),
+    name: "§b§lType the Place",
+    lore: ["§7Set the spawn anywhere:", "§7X, Y, Z, the world and the", "§7way players look.", "", "§eClick to type"],
+    onClick: (p) => typeSpawn(p, reopen),
   });
   f.set(28, {
     icon: "textures/smp/pane_lime",
