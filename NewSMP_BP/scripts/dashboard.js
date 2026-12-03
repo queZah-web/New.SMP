@@ -131,9 +131,9 @@ function textWidth(line) {
 }
 const W_CODES = "ghijklmnopqrstuv"; // 50, 63, ... 245 px (see tools/gen_hud.py)
 function widthCode(title, bodyText) {
-  // header text is drawn at 110% size, body at 97% (see tools/gen_hud.py)
-  // (the real font is narrower than this measure: x0.72 keeps the panel tight around the text)
-  const need = Math.max(textWidth(title) * 1.1, ...bodyText.split("\n").map((l) => textWidth(l) * 0.97)) * 0.72 + 2;
+  // header text is drawn at 100% size, body at 90% (see tools/gen_hud.py). x0.95 = the real
+  // font (measured on a phone: x0.72 was too small, the server name went on 2 lines) + a margin
+  const need = Math.max(textWidth(title) * 1.0, ...bodyText.split("\n").map((l) => textWidth(l) * 0.9)) * 0.95 + 6;
   const i = Math.min(W_CODES.length - 1, Math.max(0, Math.ceil((need - 50) / 13)));
   return W_CODES[i];
 }

@@ -55,7 +55,7 @@ def view(src, target):
 # panel widths: the script measures the text and picks the smallest width
 # that fits, and adds its letter to the marker (§s§b§<pos>§<w>)
 WIDTHS = {ch: 50 + 13 * i for i, ch in enumerate("ghijklmnopqrstuv")}  # 50 .. 245 px
-HEAD_SCALE, BODY_SCALE = 1.1, 0.97  # smaller text so the panel takes little space
+HEAD_SCALE, BODY_SCALE = 1.0, 0.9  # smaller text so the panel takes little space (v2.7: -10% / -7%)
 
 def board(marker, anchor, offset, w):
     return {
@@ -70,7 +70,7 @@ def board(marker, anchor, offset, w):
             "anchor_from": "center", "anchor_to": "center", "layer": 1,
             "controls": [
                 {"header_panel": {"type": "panel", "size": [w, "100%c"], "controls": [{"header": {
-                    "type": "label", "anchor_from": "center", "anchor_to": "center", "size": [w, "default"],
+                    "type": "label", "anchor_from": "center", "anchor_to": "center", "size": ["default", "default"],
                     "text": "#text", "shadow": True, "text_alignment": "center", "layer": 2, "localize": False,
                     "font_scale_factor": HEAD_SCALE,
                     "bindings": [glob("#hud_title_text_string"),

@@ -74,7 +74,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 50,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -82,7 +82,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -139,7 +139,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -211,7 +211,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 63,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -219,7 +219,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -276,7 +276,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -348,7 +348,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 76,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -356,7 +356,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -413,7 +413,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -485,7 +485,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 89,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -493,7 +493,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -550,7 +550,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -622,7 +622,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 102,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -630,7 +630,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -687,7 +687,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -759,7 +759,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 115,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -767,7 +767,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -824,7 +824,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -896,7 +896,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 128,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -904,7 +904,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -961,7 +961,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -1033,7 +1033,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 141,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -1041,7 +1041,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -1098,7 +1098,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -1170,7 +1170,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 154,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -1178,7 +1178,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -1235,7 +1235,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -1307,7 +1307,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 167,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -1315,7 +1315,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -1372,7 +1372,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -1444,7 +1444,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 180,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -1452,7 +1452,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -1509,7 +1509,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -1581,7 +1581,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 193,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -1589,7 +1589,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -1646,7 +1646,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -1718,7 +1718,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 206,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -1726,7 +1726,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -1783,7 +1783,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -1855,7 +1855,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 219,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -1863,7 +1863,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -1920,7 +1920,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -1992,7 +1992,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 232,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -2000,7 +2000,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -2057,7 +2057,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -2129,7 +2129,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 245,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -2137,7 +2137,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -2194,7 +2194,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -2266,7 +2266,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 50,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -2274,7 +2274,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -2331,7 +2331,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -2403,7 +2403,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 63,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -2411,7 +2411,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -2468,7 +2468,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -2540,7 +2540,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 76,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -2548,7 +2548,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -2605,7 +2605,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -2677,7 +2677,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 89,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -2685,7 +2685,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -2742,7 +2742,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -2814,7 +2814,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 102,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -2822,7 +2822,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -2879,7 +2879,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -2951,7 +2951,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 115,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -2959,7 +2959,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -3016,7 +3016,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -3088,7 +3088,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 128,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -3096,7 +3096,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -3153,7 +3153,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -3225,7 +3225,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 141,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -3233,7 +3233,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -3290,7 +3290,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -3362,7 +3362,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 154,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -3370,7 +3370,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -3427,7 +3427,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -3499,7 +3499,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 167,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -3507,7 +3507,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -3564,7 +3564,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -3636,7 +3636,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 180,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -3644,7 +3644,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -3701,7 +3701,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -3773,7 +3773,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 193,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -3781,7 +3781,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -3838,7 +3838,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -3910,7 +3910,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 206,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -3918,7 +3918,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -3975,7 +3975,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -4047,7 +4047,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 219,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -4055,7 +4055,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -4112,7 +4112,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -4184,7 +4184,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 232,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -4192,7 +4192,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -4249,7 +4249,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -4321,7 +4321,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 245,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -4329,7 +4329,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -4386,7 +4386,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -4458,7 +4458,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 50,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -4466,7 +4466,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -4523,7 +4523,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -4595,7 +4595,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 63,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -4603,7 +4603,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -4660,7 +4660,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -4732,7 +4732,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 76,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -4740,7 +4740,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -4797,7 +4797,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -4869,7 +4869,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 89,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -4877,7 +4877,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -4934,7 +4934,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -5006,7 +5006,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 102,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -5014,7 +5014,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -5071,7 +5071,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -5143,7 +5143,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 115,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -5151,7 +5151,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -5208,7 +5208,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -5280,7 +5280,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 128,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -5288,7 +5288,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -5345,7 +5345,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -5417,7 +5417,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 141,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -5425,7 +5425,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -5482,7 +5482,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -5554,7 +5554,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 154,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -5562,7 +5562,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -5619,7 +5619,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -5691,7 +5691,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 167,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -5699,7 +5699,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -5756,7 +5756,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -5828,7 +5828,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 180,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -5836,7 +5836,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -5893,7 +5893,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -5965,7 +5965,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 193,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -5973,7 +5973,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -6030,7 +6030,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -6102,7 +6102,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 206,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -6110,7 +6110,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -6167,7 +6167,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -6239,7 +6239,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 219,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -6247,7 +6247,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -6304,7 +6304,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -6376,7 +6376,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 232,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -6384,7 +6384,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -6441,7 +6441,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -6513,7 +6513,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 245,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -6521,7 +6521,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -6578,7 +6578,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -6650,7 +6650,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 50,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -6658,7 +6658,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -6715,7 +6715,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -6787,7 +6787,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 63,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -6795,7 +6795,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -6852,7 +6852,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -6924,7 +6924,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 76,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -6932,7 +6932,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -6989,7 +6989,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -7061,7 +7061,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 89,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -7069,7 +7069,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -7126,7 +7126,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -7198,7 +7198,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 102,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -7206,7 +7206,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -7263,7 +7263,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -7335,7 +7335,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 115,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -7343,7 +7343,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -7400,7 +7400,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -7472,7 +7472,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 128,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -7480,7 +7480,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -7537,7 +7537,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -7609,7 +7609,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 141,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -7617,7 +7617,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -7674,7 +7674,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -7746,7 +7746,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 154,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -7754,7 +7754,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -7811,7 +7811,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -7883,7 +7883,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 167,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -7891,7 +7891,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -7948,7 +7948,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -8020,7 +8020,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 180,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -8028,7 +8028,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -8085,7 +8085,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -8157,7 +8157,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 193,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -8165,7 +8165,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -8222,7 +8222,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -8294,7 +8294,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 206,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -8302,7 +8302,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -8359,7 +8359,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -8431,7 +8431,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 219,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -8439,7 +8439,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -8496,7 +8496,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -8568,7 +8568,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 232,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -8576,7 +8576,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -8633,7 +8633,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
@@ -8705,7 +8705,7 @@
                 "anchor_from": "center",
                 "anchor_to": "center",
                 "size": [
-                 245,
+                 "default",
                  "default"
                 ],
                 "text": "#text",
@@ -8713,7 +8713,7 @@
                 "text_alignment": "center",
                 "layer": 2,
                 "localize": false,
-                "font_scale_factor": 1.1,
+                "font_scale_factor": 1.0,
                 "bindings": [
                  {
                   "binding_name": "#hud_title_text_string",
@@ -8770,7 +8770,7 @@
              "shadow": true,
              "layer": 2,
              "localize": false,
-             "font_scale_factor": 0.97,
+             "font_scale_factor": 0.9,
              "line_padding": 0.5,
              "bindings": [
               {
