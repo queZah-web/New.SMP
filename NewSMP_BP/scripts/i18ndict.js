@@ -3684,5 +3684,16 @@ export const AR = {
 "Every online player joins":"ينضم كل لاعب متصل",
 "(up to {}, the most players)":"(حتى {}، الحد الأقصى للاعبين)",
 "(they keep their items: they come":"(يحتفظون بأغراضهم: تعود",
-"back after the fight)":"إليهم بعد القتال)"
+"back after the fight)":"إليهم بعد القتال)",
+"Add Everyone (no admins)":"أضف الجميع (عدا المشرفين)",
+"Every online player joins,":"ينضم كل لاعب متصل،",
+"except the owner and admins (OP)":"عدا المالك والمشرفين (OP)",
+"No Heart Loss: ON":"منع خسارة القلوب: مفعّل",
+"No Heart Loss: OFF":"منع خسارة القلوب: معطّل",
+"Dying in Death Fight takes":"الموت في قتال الموت لا يأخذ",
+"no heart and drops no heart":"قلبًا ولا يُسقط قلبًا",
+"Dying in Death Fight takes a":"الموت في قتال الموت يأخذ",
+"heart and drops it (normal)":"قلبًا ويُسقطه (عادي)",
+"No heart lost:":"لم تخسر قلبًا:",
+"hearts don't drop in Death Fight.":"القلوب لا تسقط في قتال الموت."
 };

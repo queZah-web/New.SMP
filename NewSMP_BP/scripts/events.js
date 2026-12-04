@@ -6,6 +6,7 @@ import { fail, fmt, ok, getContainer } from "./utils.js";
 import { log } from "./logs.js";
 import { getSettings, saveSettings } from "./settings.js";
 import { vaultItems, restoreItems, whenLoaded } from "./arenas.js";
+import { heartsOf, setHearts, lsDefaults } from "./lifesteal.js";
 
 // ======================================================================
 //  EVENTS — DEATH FIGHT (last one standing)
@@ -28,7 +29,7 @@ import { vaultItems, restoreItems, whenLoaded } from "./arenas.js";
 export const dfDefaults = {
   dfArena: null, // { x, y, z, dim, size }
   dfSize: 50, dfCountdown: 10, dfMinutes: 10, dfJoinPrize: 40000, dfWinPrize: 150000,
-  dfSpacing: 7, dfDepth: 7, dfMaxPlayers: 20, dfBorderVisible: true, dfKit: false,
+  dfSpacing: 7, dfDepth: 7, dfMaxPlayers: 20, dfBorderVisible: true, dfKit: false, dfNoHeartLoss: true,
 };
 export const dcfg = () => ({ ...dfDefaults, ...getSettings() });
 const KIT = "smp:df_kit";
@@ -81,7 +82,31 @@ function keepLoaded(v) {
   } catch {}
 }
 /** the player's own items back (exactly the same, same slots) */
+// v3.26: everybody fights with 10 hearts; their own hearts come back after
+// (+/- what they won / lost in the fight when heart loss is on)
+const HKEY = "smp:df_hearts", NOLOSS = "smp:df_nohl";
+const lsOnNow = () => ({ ...lsDefaults, ...getSettings() }).lsOn;
+function fightHearts(p) {
+  p.setDynamicProperty(NOLOSS, dcfg().dfNoHeartLoss ? true : undefined);
+  if (!lsOnNow()) return;
+  p.setDynamicProperty(HKEY, heartsOf(p));
+  setHearts(p, 10);
+  system.run(() => {
+    try {
+      p.getComponent("minecraft:health")?.resetToMaxValue();
+    } catch {}
+  });
+}
+function heartsBack(p) {
+  p.setDynamicProperty(NOLOSS, undefined);
+  const orig = p.getDynamicProperty(HKEY);
+  if (typeof orig !== "number") return;
+  p.setDynamicProperty(HKEY, undefined);
+  const c = { ...lsDefaults, ...getSettings() };
+  setHearts(p, Math.max(c.lsMin, orig + (heartsOf(p) - 10)));
+}
 function giveBack(player, tries = 0) {
+  if (tries === 0) heartsBack(player);
   let v = null;
   try {
     v = JSON.parse(player.getDynamicProperty(VKEY) ?? "null");
@@ -148,12 +173,20 @@ export function adminAdd(target) {
   target.sendMessage("§c⚔ §rAn admin added you to §c§lDeath Fight§r! Your items are kept safe and come back after the fight.");
   return null;
 }
-/** every online player who is not in it yet; returns how many were added */
-export function adminAddAll() {
+/** every online player who is not in it yet (noStaff: not the owner / OPs); returns how many were added */
+export function adminAddAll(noStaff = false) {
   let n = 0;
-  for (const p of world.getAllPlayers()) if (!S.players.has(p.id) && !adminAdd(p)) n++;
+  for (const p of world.getAllPlayers()) if (!S.players.has(p.id) && !(noStaff && isStaff(p)) && !adminAdd(p)) n++;
   return n;
 }
+
+// before the fight starts (lobby, countdown): players in Death Fight can't hurt / be hurt by players
+world.beforeEvents.entityHurt.subscribe((e) => {
+  if (S.phase !== "lobby" && S.phase !== "countdown") return;
+  const a = e.damageSource?.damagingEntity, v = e.hurtEntity;
+  if (!(a instanceof Player) || !(v instanceof Player)) return;
+  if (S.players.has(v.id) || S.players.has(a.id)) e.cancel = true;
+});
 export function adminRemove(id) {
   const r = S.players.get(id);
   if (!r) return;
@@ -248,7 +281,10 @@ export function startEvent() {
         S.players.delete(id);
         continue;
       }
-      if (vaultItems(p, v)) p.setDynamicProperty(VKEY, JSON.stringify(v));
+      if (vaultItems(p, v)) {
+        p.setDynamicProperty(VKEY, JSON.stringify(v));
+        fightHearts(p);
+      }
       else {
         S.players.delete(id);
         p.sendMessage("§c✘ §rYour items could not be kept safe — you are not in Death Fight this time.");

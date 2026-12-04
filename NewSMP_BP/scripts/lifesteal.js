@@ -204,6 +204,10 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
   if (!c.lsOn) return;
   const p = deadEntity;
   if (p.getDynamicProperty("smp:arena")) return; // died in an arena: arenas.js decides
+  if (p.getDynamicProperty("smp:df_nohl") && p.getDynamicProperty("smp:df_vault")) {
+    p.sendMessage("§a🛡 No heart lost: §7hearts don't drop in Death Fight.");
+    return;
+  }
   const n = heartsOf(p);
   const shield = lossShield(p);
   if (shield > 0) {

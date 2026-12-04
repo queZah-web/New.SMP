@@ -411,6 +411,33 @@ function openDeathFight(admin) {
       reopen(p);
     },
   });
+  f.set(38, {
+    icon: icon("minecraft:iron_sword") ?? "textures/items/name_tag",
+    name: "§d§lAdd Everyone (no admins)",
+    lore: ["Every online player joins,", "except the owner and admins (OP)", "", running ? "§cA fight is running" : "§eClick to add"],
+    onClick: (p) => {
+      if (running) return reopen(p);
+      const n = adminAddAll(true);
+      if (n) ok(p, `Added §e${n}§r players to Death Fight`);
+      else fail(p, "Nobody new could be added.");
+      if (n) world.sendMessage(`§c⚔ §7${n} players were added to §c§lDeath Fight§r§7 by an admin.`);
+      log("ADMIN", p.name, `added ${n} players (no admins) to Death Fight`);
+      reopen(p);
+    },
+  });
+  f.set(16, {
+    icon: c.dfNoHeartLoss ? "textures/items/smp_heart" : "textures/smp/pane_red",
+    green: c.dfNoHeartLoss,
+    name: c.dfNoHeartLoss ? "§a§lNo Heart Loss: ON" : "§c§lNo Heart Loss: OFF",
+    lore: c.dfNoHeartLoss
+      ? ["Dying in Death Fight takes", "no heart and drops no heart"]
+      : ["Dying in Death Fight takes a", "heart and drops it (normal)"],
+    onClick: (p) => {
+      if (running) return fail(p, "Not while running"), reopen(p);
+      saveSettings({ ...getSettings(), dfNoHeartLoss: !dcfg().dfNoHeartLoss });
+      reopen(p);
+    },
+  });
   f.set(30, {
     icon: icon("minecraft:player_head") ?? "textures/items/name_tag",
     name: `§e§lPlayers (${s.players.size})`,
