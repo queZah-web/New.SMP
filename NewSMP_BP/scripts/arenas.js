@@ -243,7 +243,8 @@ export function joinArena(player, key) {
   if (key === "hearts") {
     const c = { ...lsDefaults, ...getSettings() };
     if (!c.lsOn) return fail(player, "Lifesteal is off, so the Heart arena is closed.");
-    if (heartsOf(player) < 2) return fail(player, "You need at least §c2 hearts§r to fight for hearts.");
+    const low = (getSettings().lsMin ?? lsDefaults.lsMin) + 1;
+    if (heartsOf(player) < low) return fail(player, `You need at least §c${low} hearts§r to fight for hearts.`);
     const bad = bannedItems(player);
     if (bad.length) return fail(player, `Not allowed in the Heart arena: §c${bad.join(", ")}§r. Put them in a chest first (they are never taken from you).`);
   }
@@ -389,7 +390,7 @@ function arenaDeath(victim, killer, dead = false) {
     const n = heartsOf(victim);
     if (lossShield(victim) > 0) {
       victim.sendMessage("§a🛡 No heart lost: §7you lost one a short time ago.");
-    } else if (n > 1) {
+    } else if (n > (getSettings().lsMin ?? lsDefaults.lsMin)) {
       setHearts(victim, n - 1);
       if (getSettings().lsLossCd) markHeartLoss(victim);
       system.run(() => {
@@ -399,7 +400,7 @@ function arenaDeath(victim, killer, dead = false) {
       });
       victim.sendMessage(`§c☠ You lost a heart §7(${n - 1} left)§c — it dropped in the arena.`);
       extra = " §c(-1 ❤)";
-    } else victim.sendMessage("§7You are on your last heart: nothing was lost.");
+    } else victim.sendMessage("§7You are at the lowest hearts: nothing was lost.");
   } else victim.sendMessage("§c☠ You died in the Chaos Arena. §7Your own items are back.");
   if (killer) {
     try {

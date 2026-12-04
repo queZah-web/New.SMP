@@ -317,6 +317,11 @@ export function openPunish(admin, goBack) {
   f.fillGlass().show(admin);
 }
 
+/** the punish page of a player by name (online or offline) — used by other admin pages */
+export function openPunishFor(admin, name, id) {
+  const p = online(name);
+  openTarget(admin, p ?? { name, id, isValid: false });
+}
 function openTarget(admin, target) {
   if (!isStaff(admin)) return;
   const on = target.isValid === true || !!online(target.name);

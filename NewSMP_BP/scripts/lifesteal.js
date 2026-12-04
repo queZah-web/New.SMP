@@ -11,6 +11,9 @@ import { notify, moneyFx } from "./notify.js";
 import { log } from "./logs.js";
 import { systemBan, systemUnban } from "./punish.js";
 import { isOwner } from "./ranks.js";
+import { heartsRegistry } from "./leaderboards.js";
+import { knownPlayers } from "./knownplayers.js";
+import { openPunishFor, banOf } from "./punish.js";
 
 // ======================================================================
 //  LIFESTEAL — hearts
@@ -32,8 +35,27 @@ import { isOwner } from "./ranks.js";
 //  Admin: /opr → Lifesteal.
 // ======================================================================
 export const HEART = "smp:heart";
-export const lsDefaults = { lsElim: true, reviveOn: true, revivePrice: 1000000, reviveHearts: 10, lsOn: true, lsStart: 10, lsMin: 3, lsMax: 40, lsGrow: false, lsGrowStart: 10, lsGrowStep: 1, lsGrowEvery: 24, lsGrowAt: 0, lsEatCd: 0, lsLossCd: 0, lsSell: 100000, lsPrice: 500000, lsStep: 250000, lsCap: 4000000, lsDaily: 3, lsShop: true };
+export const lsDefaults = { lsElim: false, reviveOn: true, revivePrice: 1000000, reviveHearts: 10, lsOn: true, lsStart: 10, lsMin: 3, lsMax: 40, lsGrow: false, lsGrowStart: 10, lsGrowStep: 1, lsGrowEvery: 24, lsGrowAt: 0, lsEatCd: 0, lsLossCd: 0, lsSell: 100000, lsPrice: 500000, lsStep: 250000, lsCap: 4000000, lsDaily: 3, lsShop: true };
 const cfg = () => ({ ...lsDefaults, ...getSettings() });
+// v3.21: the LOWEST is 3 hearts: at 3 nobody loses or drops a heart, and nobody
+// is banned any more. The players banned by elimination are unbanned (once) and
+// come back with 3 hearts.
+system.runTimeout(() => {
+  try {
+    const s = getSettings();
+    if (s.lsV321) return;
+    saveSettings({ ...s, lsElim: false, lsMin: 3, lsV321: true });
+    const e = elims();
+    for (const r of Object.values(e)) {
+      try {
+        systemUnban(r.name, "elimination removed (lowest is 3 hearts now)");
+        world.setDynamicProperty(`smp:revived:${r.name.toLowerCase()}`, 3);
+        log("ADMIN", "Lifesteal", `${r.name} unbanned: no more elimination`);
+      } catch {}
+    }
+    world.setDynamicProperty("smp:elim", "{}");
+  } catch {}
+}, 50);
 
 // ---------------------------------------------------------------- limits & timers (v3.20)
 //  • HEART LIMIT: the most hearts (up to 40). It can GROW: it starts at
@@ -253,6 +275,16 @@ function revive(name, by) {
 }
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (!initialSpawn) return;
+  const setKey = `smp:heartset:${player.name.toLowerCase()}`;
+  const hs = world.getDynamicProperty(setKey);
+  if (typeof hs === "number") {
+    world.setDynamicProperty(setKey, undefined);
+    system.runTimeout(() => {
+      if (!player.isValid) return;
+      setHearts(player, hs);
+      player.sendMessage(`§c§l❤ §r§7An admin changed your hearts: you have §c${heartsOf(player)}§7 hearts now.`);
+    }, 35);
+  }
   const key = `smp:revived:${player.name.toLowerCase()}`;
   const h = world.getDynamicProperty(key);
   if (typeof h !== "number") return;
@@ -478,7 +510,7 @@ export function openLifestealAdmin(admin, goBack) {
     },
   });
   sw(19, "lsOn", "Lose a heart on death", ["§7OFF: nobody loses hearts"]);
-  sw(20, "lsElim", "Elimination", ["§7ON: the last heart lost =", "§7banned until a friend revives", "§7them. OFF: nobody goes under", `§7the lowest (${c.lsMin}).`]);
+  f.set(20, { icon: icon("minecraft:shield"), name: `§a§l🛡 Lowest: ${c.lsMin} hearts`, lore: ["§7At the lowest nobody loses", "§7or drops a heart, and", "§7nobody is banned.", "", "§7Change it in §eNumbers"] });
   sw(21, "lsShop", "Heart shop", ["§7/shop → Hearts"]);
   sw(22, "reviveOn", "Reviving", ["§7The Revive Beacon works"]);
   f.set(29, {
@@ -515,6 +547,12 @@ export function openLifestealAdmin(admin, goBack) {
       }
       reopen(p);
     },
+  });
+  f.set(33, {
+    icon: HEART_ICON,
+    name: "§c§l❤ Hearts Manager",
+    lore: ["§7Every player (online and", "§7offline): see and change", "§7their hearts, sort, search,", "§7punish, and the history of", "§7every change.", "", "§eClick to open"],
+    onClick: (p) => openHeartsManager(p, 0, "high", "", reopen),
   });
   f.set(25, {
     icon: icon("minecraft:clock"),
@@ -625,4 +663,195 @@ export function placeReviveBeacon(dim, x, y, z) {
   dim.getBlock({ x, y: y + 1, z })?.setType("minecraft:beacon");
   const list = beacons().filter((b) => !(b.dim === dim.id && b.x === x && b.y === y + 1 && b.z === z));
   saveBeacons([...list, { dim: dim.id, x, y: y + 1, z }]);
+}
+
+// ---------------------------------------------------------------- hearts manager (v3.21)
+//  /opr → Lifesteal → ❤ Hearts Manager: every player who joined once (online
+//  and offline) with their hearts. Sort, search, change hearts (offline: given
+//  on their next join), punish, and a history of every change (last 120).
+const HLOG = "smp:heartlog"; // [[time, admin, player, from, to], ...]
+function heartLog() {
+  try {
+    return JSON.parse(world.getDynamicProperty(HLOG) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+function addHeartLog(admin, name, from, to) {
+  const l = heartLog();
+  l.unshift([Date.now(), admin, name, from, to]);
+  if (l.length > 120) l.length = 120;
+  try {
+    world.setDynamicProperty(HLOG, JSON.stringify(l));
+  } catch {}
+}
+const ago = (ms) => {
+  const m = Math.floor((Date.now() - ms) / 60000);
+  return m < 60 ? `${Math.max(0, m)}m ago` : m < 1440 ? `${Math.floor(m / 60)}h ago` : `${Math.floor(m / 1440)}d ago`;
+};
+/** every player: { name, id, hearts, online, seen } */
+function heartRows() {
+  const reg = heartsRegistry();
+  const byName = new Map();
+  for (const k of knownPlayers()) byName.set(k.name.toLowerCase(), { name: k.name, id: k.id, hearts: undefined, seen: k.seen });
+  for (const [id, [name, h]] of Object.entries(reg)) {
+    const r = byName.get(String(name).toLowerCase()) ?? { name, id, seen: 0 };
+    r.hearts = h;
+    r.id = r.id ?? id;
+    byName.set(String(name).toLowerCase(), r);
+  }
+  const on = new Map(world.getAllPlayers().map((p) => [p.name.toLowerCase(), p]));
+  for (const [k, p] of on) byName.set(k, { ...(byName.get(k) ?? {}), name: p.name, id: p.id, seen: Date.now() });
+  return [...byName.values()].map((r) => {
+    const p = on.get(r.name.toLowerCase());
+    const pend = world.getDynamicProperty(`smp:heartset:${r.name.toLowerCase()}`);
+    return { ...r, online: !!p, hearts: p ? heartsOf(p) : typeof pend === "number" ? pend : r.hearts ?? cfg().lsStart, pending: !p && typeof pend === "number" };
+  });
+}
+const SORTS = {
+  high: ["❤ Most hearts first", (a, b) => b.hearts - a.hearts || a.name.localeCompare(b.name)],
+  low: ["❤ Fewest hearts first", (a, b) => a.hearts - b.hearts || a.name.localeCompare(b.name)],
+  name: ["A-Z by name", (a, b) => a.name.localeCompare(b.name)],
+  online: ["● Online first", (a, b) => b.online - a.online || b.seen - a.seen],
+};
+const SORT_KEYS = Object.keys(SORTS);
+export function openHeartsManager(admin, page = 0, sort = "high", search = "", goBack) {
+  if (!isStaff(admin)) return;
+  const c = cfg();
+  let rows = heartRows();
+  if (search) rows = rows.filter((r) => r.name.toLowerCase().includes(search.toLowerCase()));
+  rows.sort(SORTS[sort]?.[1] ?? SORTS.high[1]);
+  const per = 45;
+  const pages = Math.max(1, Math.ceil(rows.length / per));
+  page = Math.max(0, Math.min(page, pages - 1));
+  const re = (p, pg = page, so = sort, se = search) => openHeartsManager(p, pg, so, se, goBack);
+  const f = new ChestForm(`§4§l❤ Hearts Manager ${page + 1}/${pages}`);
+  rows.slice(page * per, page * per + per).forEach((r, i) => {
+    const banned = !!banOf({ name: r.name });
+    f.set(i, {
+      icon: headIcon(r.name),
+      amount: Math.max(1, Math.min(64, r.hearts)),
+      name: `${banned ? "§c" : "§f"}§l${r.name} §r§c❤ ${r.hearts}`,
+      lore: [r.online ? "§a● online" : `§8● offline${r.seen ? ` §7(seen ${ago(r.seen)})` : ""}`, r.hearts <= c.lsMin ? "§7At the lowest" : r.hearts >= heartCap() ? "§7At the limit" : "", r.pending ? "§eChange waiting for their join" : "", banned ? "§cBanned" : "", "", "§eClick to manage"].filter((x) => x !== ""),
+      onClick: (p) => openHeartPlayer(p, r.name, r.id, () => re(p)),
+    });
+  });
+  if (!rows.length) f.set(22, { icon: icon("minecraft:paper"), name: search ? `§7Nobody with "${search}"` : "§7Nobody yet" });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => (goBack ? goBack(p) : openLifestealAdmin(p)) });
+  if (page > 0) f.set(46, { icon: icon("minecraft:arrow"), name: "§e« Page", onClick: (p) => re(p, page - 1) });
+  f.set(47, {
+    icon: icon("minecraft:hopper"),
+    name: `§b§lSort: §f${SORTS[sort]?.[0] ?? SORTS.high[0]}`,
+    lore: SORT_KEYS.map((k) => (k === sort ? `§a▶ ${SORTS[k][0]}` : `§7  ${SORTS[k][0]}`)).concat(["", "§eClick to change"]),
+    onClick: (p) => re(p, 0, SORT_KEYS[(SORT_KEYS.indexOf(sort) + 1) % SORT_KEYS.length]),
+  });
+  f.set(48, {
+    icon: icon("minecraft:spyglass"),
+    name: search ? `§e§lSearch: §f${search}` : "§e§lSearch a Name",
+    lore: [search ? "§7Empty = show all" : "§7Type a part of the name", "", "§eClick"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("Search").textField("Part of the name", "ste", { defaultValue: search }));
+      if (!res || res.canceled) return re(p);
+      re(p, 0, sort, String(res.formValues[0] ?? "").trim());
+    },
+  });
+  const tot = rows.reduce((s, r) => s + r.hearts, 0);
+  f.set(49, { icon: HEART_ICON, name: `§c§l${rows.length} players`, lore: [`§7Hearts in total: §c${tot}`, `§7Average: §c${rows.length ? (tot / rows.length).toFixed(1) : 0}`, `§7Limit now: §c${heartCap()}§7 · lowest: §c${c.lsMin}`] });
+  f.set(50, { icon: icon("minecraft:writable_book"), name: "§6§l📜 History", lore: ["§7Every heart change made", "§7by an admin", "", "§eClick to open"], onClick: (p) => openHeartLog(p, null, () => re(p)) });
+  if (page < pages - 1) f.set(51, { icon: icon("minecraft:arrow"), name: "§ePage »", onClick: (p) => re(p, page + 1) });
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.show(admin);
+}
+
+function changeHearts(admin, name, id, to) {
+  const c = cfg();
+  to = Math.max(1, Math.min(Math.min(40, c.lsMax), Math.round(to)));
+  const p = world.getAllPlayers().find((q) => q.name.toLowerCase() === name.toLowerCase());
+  const row = heartRows().find((r) => r.name.toLowerCase() === name.toLowerCase());
+  const from = p ? heartsOf(p) : row?.hearts ?? c.lsStart;
+  if (from === to) return;
+  if (p) {
+    setHearts(p, to);
+    p.sendMessage(`§c§l❤ §r§7An admin changed your hearts: §c${from} → ${to}`);
+  } else {
+    world.setDynamicProperty(`smp:heartset:${name.toLowerCase()}`, to);
+    try {
+      noteHearts({ id: id ?? name, name }, to);
+    } catch {}
+  }
+  addHeartLog(admin.name, name, from, to);
+  log("ADMIN", admin.name, `hearts of ${name}: ${from} → ${to}${p ? "" : " (offline: on next join)"}`);
+  ok(admin, `§e${name}§r: §c${from} → ${to} hearts${p ? "" : " §7(given when they join)"}`);
+}
+
+function openHeartPlayer(admin, name, id, back) {
+  if (!isStaff(admin)) return;
+  const c = cfg();
+  const row = heartRows().find((r) => r.name.toLowerCase() === name.toLowerCase()) ?? { name, id, hearts: c.lsStart, online: false };
+  const n = row.hearts;
+  const re = (p) => openHeartPlayer(p, name, id, back);
+  const max = Math.min(40, c.lsMax);
+  const f = new ChestForm(`§4§l❤ ${name}`);
+  const banned = banOf({ name });
+  f.set(4, {
+    icon: headIcon(name),
+    name: `§f§l${name} ${row.online ? "§a● online" : "§8● offline"}`,
+    lore: [`§c❤ ${n} hearts`, `§7Lowest: §f${c.lsMin} §7· limit now: §f${heartCap()} §7· most: §f${max}`, row.pending ? "§eChange waiting for their join" : "", banned ? "§cBanned" : "", row.online ? "" : "§7Offline: a change is given", row.online ? "" : "§7when they join next time"].filter((x) => x !== ""),
+  });
+  const step = (slot, d, ic) => f.set(slot, {
+    icon: ic,
+    name: `${d > 0 ? "§a§l+" : "§c§l"}${d} heart${Math.abs(d) > 1 ? "s" : ""}`,
+    lore: [`§7${n} → §f${Math.max(1, Math.min(max, n + d))}`, "", "§eClick"],
+    onClick: (p) => (changeHearts(p, name, id, n + d), re(p)),
+  });
+  step(19, -5, "textures/smp/pane_red");
+  step(20, -1, "textures/smp/pane_red");
+  f.set(22, {
+    icon: HEART_ICON,
+    amount: Math.max(1, Math.min(64, n)),
+    name: `§c§l❤ Set an exact number`,
+    lore: [`§7Now: §c${n}`, `§71 to ${max}`, "", "§eClick to choose"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title(`Hearts of ${name}`).slider("Hearts", 1, max, { valueStep: 1, defaultValue: Math.max(1, Math.min(max, n)) }));
+      if (res && !res.canceled) changeHearts(p, name, id, Number(res.formValues[0]));
+      re(p);
+    },
+  });
+  step(24, 1, "textures/smp/pane_lime");
+  step(25, 5, "textures/smp/pane_lime");
+  f.set(29, { icon: icon("minecraft:clock"), name: `§e§lReset to the start (${c.lsStart})`, lore: [`§7${n} → §f${c.lsStart}`, "", "§eClick"], onClick: (p) => (changeHearts(p, name, id, c.lsStart), re(p)) });
+  f.set(30, { icon: "textures/smp/pane_red", name: `§c§lTo the lowest (${c.lsMin})`, lore: [`§7${n} → §f${c.lsMin}`, "", "§eClick"], onClick: (p) => (changeHearts(p, name, id, c.lsMin), re(p)) });
+  f.set(32, { icon: "textures/smp/pane_lime", name: `§a§lTo the limit (${heartCap()})`, lore: [`§7${n} → §f${heartCap()}`, "", "§eClick"], onClick: (p) => (changeHearts(p, name, id, heartCap()), re(p)) });
+  f.set(33, {
+    icon: icon("minecraft:iron_sword"),
+    name: "§c§l⚖ Punish (ban / mute...)",
+    lore: [banned ? "§cBanned now" : "§7Not banned", "", "§eClick to open"],
+    onClick: (p) => openPunishFor(p, name, id),
+  });
+  const mine = heartLog().filter((e) => e[2].toLowerCase() === name.toLowerCase());
+  f.set(40, {
+    icon: icon("minecraft:writable_book"),
+    name: `§6§l📜 History §r§7(${mine.length})`,
+    lore: [...mine.slice(0, 6).map((e) => `§7${ago(e[0])}: §c${e[3]}→${e[4]} §8by ${e[1]}`), mine.length ? "" : "§8no changes yet", "§eClick to see all"].filter((x) => x !== ""),
+    onClick: (p) => openHeartLog(p, name, re),
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => back(p) });
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.show(admin);
+}
+
+function openHeartLog(admin, name, back) {
+  if (!isStaff(admin)) return;
+  let l = heartLog();
+  if (name) l = l.filter((e) => e[2].toLowerCase() === name.toLowerCase());
+  const f = new ChestForm(`§6§l📜 Hearts History${name ? ` » ${name}` : ""}`);
+  l.slice(0, 45).forEach((e, i) => f.set(i, {
+    icon: e[4] > e[3] ? "textures/smp/pane_lime" : "textures/smp/pane_red",
+    name: `§f${e[2]} §c${e[3]} → ${e[4]}`,
+    lore: [`§7By: §f${e[1]}`, `§7${ago(e[0])}`, `§8${new Date(e[0] + 3 * 3600000).toISOString().slice(0, 16).replace("T", " ")}`],
+  }));
+  if (!l.length) f.set(22, { icon: icon("minecraft:paper"), name: "§7No changes yet" });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => back(p) });
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.show(admin);
 }

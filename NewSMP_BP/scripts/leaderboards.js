@@ -41,6 +41,10 @@ export function clearBoards() {
 }
 
 // ---- hearts / xp of everybody (also offline)
+/** { playerId: [name, hearts] } of everybody seen (hearts manager) */
+export function heartsRegistry() {
+  return reg().h ?? {};
+}
 function reg() {
   try {
     return JSON.parse(world.getDynamicProperty("smp:lbreg") ?? "{}");
