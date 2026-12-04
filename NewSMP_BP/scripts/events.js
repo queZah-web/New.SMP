@@ -304,7 +304,7 @@ function begin() {
     S.spots.set(id, spot);
     p.teleport(spot, { dimension: dim });
     try {
-      p.addEffect("slowness", 20 * (c.dfCountdown + 1), { amplifier: 255, showParticles: false });
+      p.removeEffect("slowness"); // v3.25: no slowness (it made the screen small); moving just puts them back
     } catch {}
   }
   S.phase = "countdown";
@@ -519,6 +519,22 @@ world.afterEvents.entitySpawn.subscribe(({ entity }) => {
   } catch {}
 });
 
+// ---------------------------------------------------------------- countdown: nobody moves (checked every tick, only then)
+system.runInterval(() => {
+  if (S.phase !== "countdown") return;
+  for (const [id, spot] of S.spots) {
+    const p = online(id);
+    if (!p) continue;
+    const l = p.location;
+    if (Math.hypot(l.x - spot.x, l.z - spot.z) > 0.4 || Math.abs(l.y - spot.y) > 1.6) {
+      try {
+        p.teleport(spot, { dimension: p.dimension, keepVelocity: false });
+        p.clearVelocity();
+      } catch {}
+    }
+  }
+}, 1);
+
 // ---------------------------------------------------------------- tick: countdown, border, timer
 function clock(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -560,7 +576,13 @@ system.runInterval(() => {
       const p = online(id);
       if (!p) continue;
       const spot = S.spots.get(id);
-      if (spot && Math.hypot(p.location.x - spot.x, p.location.z - spot.z) > 1.2) p.teleport(spot, { dimension: p.dimension });
+      // countdown: they can look around, but moving puts them back on their spot
+      if (spot && (Math.hypot(p.location.x - spot.x, p.location.z - spot.z) > 0.4 || Math.abs(p.location.y - spot.y) > 1.6)) {
+        try {
+          p.teleport(spot, { dimension: p.dimension, keepVelocity: false });
+          p.clearVelocity();
+        } catch {}
+      }
       if (t % 4 === 0) {
         actionBar(p, left > 0 ? `§c§l⚔ Death Fight §r§7starts in §e§l${left}` : "§a§lFIGHT!");
         if (left > 0 && left <= 5) p.playSound("random.click");
