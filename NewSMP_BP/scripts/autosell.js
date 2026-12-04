@@ -2,7 +2,7 @@ import { moneyFx } from "./notify.js";
 import { actionBar } from "./regen.js";
 import { ItemStack, system, world } from "@minecraft/server";
 import { ChestForm, PAGE_SLOTS } from "./chestui.js";
-import { addMoney, balanceItem } from "./economy.js";
+import { addMoney, addSaleMoney, balanceItem } from "./economy.js";
 import { shopItem, shopCategories, openSell, sellPriceFor } from "./shop.js";
 import { getIcon } from "./icons.js";
 import { ICON, fail, fmt, fmtSell, getContainer, ok, isPlainItem } from "./utils.js";
@@ -97,7 +97,7 @@ system.runInterval(() => {
       recordSale(player, it.typeId, it.amount, it.amount * each, "auto sell");
     }
     if (earned > 0) {
-      addMoney(player, earned);
+      earned = addSaleMoney(player, earned); // cents are kept for the next sale
       moneyFx(player, earned);
       const d = load(player);
       d.earned = (d.earned ?? 0) + earned;

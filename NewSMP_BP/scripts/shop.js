@@ -20,7 +20,7 @@ import { generatorDefs } from "./generators.js";
 import { crownPerks } from "./crowns.js";
 import { rankPerks, bestRank, was, wasSell } from "./playerranks.js";
 import { openEnchantShop, openShopEnchant, isEnchantableId, enchList, ecfg, enchPrice } from "./enchants.js";
-import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
+import { addMoney, addSaleMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { ICON, countItem, fail, fmt, fmtSell, giveItem, isValidItem, ok, prettyName, removeItem, spaceFor, getContainer, isPlainItem, ownLore } from "./utils.js";
 
 // ======================= data (validated once) =======================
@@ -231,7 +231,8 @@ export function sellPriceFor(player, item) {
   // with perks no recipe / villager trade can make money
   const pay = buyPriceFor(player, item);
   const m = Math.max(1, Math.min(1 + b / 100, (item.margin ?? 10) * (pay / item.buy)));
-  const s = Math.floor(item.sell * m);
+  // v3.18: with cents (no rounding down: a $1 item +20% = $1.20, 64 of them = $76)
+  const s = Math.round(item.sell * m * 100) / 100;
   return Math.max(item.sell, Math.min(s, pay - 1));
 }
 function perkLore(player) {
@@ -640,12 +641,13 @@ function sell(player, item, n) {
   if (n <= 0 || item.sell <= 0) return fail(player, "You have nothing to sell.");
   if (countItem(player, item.id) < n) return fail(player, `You don't have ${n}x ${item.name}.`);
   const removed = removeItem(player, item.id, n);
-  const each = sellPriceFor(player, item);
-  addMoney(player, removed * each);
-  moneyFx(player, removed * each);
-  recordSale(player, item.id, removed, removed * each, "shop");
-  ok(player, `Sold §e${removed}x ${item.name}§r for ${fmt(removed * each)}`);
-  log("SELL", player.name, `sold ${removed}x ${item.name} for $${removed * each}`);
+  const total = removed * sellPriceFor(player, item);
+  const got = Math.floor(total);
+  addSaleMoney(player, total);
+  moneyFx(player, got);
+  recordSale(player, item.id, removed, got, "shop");
+  ok(player, `Sold §e${removed}x ${item.name}§r for ${fmt(got)}`);
+  log("SELL", player.name, `sold ${removed}x ${item.name} for $${got}`);
 }
 
 // ============================== /sell ==============================
@@ -757,9 +759,10 @@ export function sellSlot(player, slot, back) {
   const def = shopItem(it.typeId);
   if (!def || def.sell <= 0) return fail(player, `${prettyName(it.typeId)} cannot be sold.`);
   if (!isPlainStack(it)) return fail(player, "Renamed, enchanted or damaged items can't be sold.");
-  const earned = it.amount * sellPriceFor(player, def);
+  const exact = it.amount * sellPriceFor(player, def);
+  const earned = Math.floor(exact);
   c.setItem(slot, undefined);
-  addMoney(player, earned);
+  addSaleMoney(player, exact);
   moneyFx(player, earned);
   recordSale(player, def.id, it.amount, earned, "sell");
   ok(player, `Sold §e${it.amount}x ${def.name}§r for ${fmt(earned)}`);
@@ -774,9 +777,10 @@ export function sellAll(player) {
     const removed = removeItem(player, def.id, countItem(player, def.id));
     earned += removed * sellPriceFor(player, def);
     items += removed;
-    recordSale(player, def.id, removed, removed * sellPriceFor(player, def), "sell all");
+    recordSale(player, def.id, removed, Math.floor(removed * sellPriceFor(player, def)), "sell all");
   }
-  addMoney(player, earned);
+  addSaleMoney(player, earned);
+  earned = Math.floor(earned);
   moneyFx(player, earned);
   ok(player, `Sold §e${items}§r items for ${fmt(earned)}`);
   log("SELL", player.name, `sold everything: ${items} items for $${earned}`);
@@ -804,8 +808,9 @@ export function sellInventory(player) {
     sold.set(def.id, s);
   }
   if (!items) return fail(player, "Nothing to sell in your inventory §7(the hotbar is never sold by /sell all)§r.");
-  for (const [id, [n, m]] of sold) recordSale(player, id, n, m, "sell all");
-  addMoney(player, earned);
+  for (const [id, [n, m]] of sold) recordSale(player, id, n, Math.floor(m), "sell all");
+  addSaleMoney(player, earned);
+  earned = Math.floor(earned);
   moneyFx(player, earned);
   ok(player, `Sold §e${items}§r items for ${fmt(earned)} §7(hotbar kept)`);
   log("SELL", player.name, `/sell all: ${items} items for $${earned}`);

@@ -73,6 +73,9 @@ export function headIcon(name) {
 }
 
 export function fmt(n) {
+  n = Number(n) || 0;
+  // a price with cents (rank / crown sell bonus on a cheap item): $1.20
+  if (!Number.isInteger(n) && Math.abs(n) < 1000 && Math.abs(n - Math.round(n)) > 0.004) return "§a$" + n.toFixed(2);
   return "§a$" + String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 

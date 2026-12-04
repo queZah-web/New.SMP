@@ -5,7 +5,7 @@ import { discounted, priceFor, was } from "./playerranks.js";
 import { system, world, ItemStack, GameMode } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, showForced, GLASS_DARK, rowCols } from "./chestui.js";
-import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
+import { addMoney, addSaleMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { shopItem, sellPriceFor } from "./shop.js";
 import { getChests, getOwners } from "./chests.js";
 import { getIcon } from "./icons.js";
@@ -903,11 +903,11 @@ function sellChest(player, block) {
     if (!def || def.sell <= 0 || def.gen) continue;
     money += sellPriceFor(player, def) * it.amount;
     count += it.amount;
-    recordSale(player, it.typeId, it.amount, sellPriceFor(player, def) * it.amount, "chest sell");
+    recordSale(player, it.typeId, it.amount, Math.floor(sellPriceFor(player, def) * it.amount), "chest sell");
     c.setItem(i, undefined);
   }
   if (!count) return actionBar(player, "§7Chest Sell » nothing to sell in this chest");
-  addMoney(player, money);
+  money = addSaleMoney(player, money); // cents kept for the next sale
   moneyFx(player, money);
   player.playSound("random.orb");
   actionBar(player, `§aChest Sell §7» §e${count.toLocaleString()} items §7→ ${fmt(money)}`);

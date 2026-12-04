@@ -1,5 +1,5 @@
 import { system, world, GameMode } from "@minecraft/server";
-import { shopItem, gearValue } from "./shop.js";
+import { shopItem, gearValue, sellPriceFor } from "./shop.js";
 import { INFO_MARK, isInfoLine, isPlainItem, sameKind, fmt, getContainer, ownLore } from "./utils.js";
 import { isContainer } from "./chests.js";
 
@@ -33,9 +33,28 @@ function sellEach(id) {
   }
   return cache.get(id);
 }
+// v3.18: in a PLAYER's inventory the line shows THEIR price (rank / crown bonus).
+// Cached per player for 3 s, so the 0.1 s check stays light. Chests show the base price.
+const mine = new Map(); // playerId -> { at, m: Map(id -> price) }
+function sellEachFor(player, id) {
+  const base = sellEach(id);
+  if (!base || !player) return base;
+  let c = mine.get(player.id);
+  if (!c || Date.now() - c.at > 3000) mine.set(player.id, (c = { at: Date.now(), m: new Map() }));
+  if (!c.m.has(id)) {
+    let v = base;
+    try {
+      const def = shopItem(id);
+      if (def && !def.isHeart) v = Math.max(base, sellPriceFor(player, def));
+    } catch {}
+    c.m.set(id, v);
+  }
+  return c.m.get(id);
+}
+world.afterEvents.playerLeave?.subscribe?.(({ playerId }) => mine.delete(playerId));
 /** our lines for a stack ([] = nothing to show) */
-export function infoLines(id, amount) {
-  const each = sellEach(id);
+export function infoLines(id, amount, player) {
+  const each = sellEachFor(player, id);
   if (!each) return [];
   void amount;
   // ONE line, the same for every stack of this item → stacks join like normal
@@ -45,11 +64,11 @@ export function infoLines(id, amount) {
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** the line(s) a stack should have ([] = none) */
-function wantFor(it) {
+function wantFor(it, player) {
   const other = ownLore(it);
   const stars = other.length > 0 && other.every((l) => l.startsWith("§6Speed ")); // upgraded tools keep their stars line
   if (other.length && !stars) return null; // someone else's lore: leave the item alone
-  if (!stars && isPlainItem(it) && it.typeId !== "minecraft:enchanted_book") return infoLines(it.typeId, it.amount);
+  if (!stars && isPlainItem(it) && it.typeId !== "minecraft:enchanted_book") return infoLines(it.typeId, it.amount, player);
   if (it.maxAmount === 1) {
     // tools / armor / books with enchantments or stars: their price at full durability
     // (so the line never changes while you use the tool)
@@ -74,10 +93,10 @@ function mergeInto(c, size, slot, it) {
   return left;
 }
 /** one slot: right line, and a stack that just got its line joins the same stacks (like the owner's other add-on) */
-function tidySlot(c, size, i, skipSlot) {
+function tidySlot(c, size, i, skipSlot, player) {
   const it = c.getItem(i);
   if (!it) return;
-  const want = wantFor(it);
+  const want = wantFor(it, player);
   if (want === null) return;
   const lore = it.getLore();
   if (same(lore, want)) return;
@@ -89,10 +108,10 @@ function tidySlot(c, size, i, skipSlot) {
   c.setItem(i, it);
 }
 /** every slot on its own: one bad slot never stops the others */
-function tag(c, size = c.size, skipSlot = -1) {
+function tag(c, size = c.size, skipSlot = -1, player) {
   for (let i = 0; i < size; i++) {
     try {
-      tidySlot(c, size, i, skipSlot);
+      tidySlot(c, size, i, skipSlot, player);
     } catch {}
   }
 }
@@ -102,7 +121,7 @@ system.runInterval(() => {
   for (const p of world.getAllPlayers()) {
     try {
       const c = getContainer(p);
-      if (c) tag(c, c.size, p.selectedSlotIndex);
+      if (c) tag(c, c.size, p.selectedSlotIndex, p);
     } catch {}
   }
 }, 2);
