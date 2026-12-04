@@ -10,7 +10,7 @@ import { notify, moneyFx } from "./notify.js";
 import { log } from "./logs.js";
 import { inCombat, untag, combatLeft } from "./combat.js";
 import { afterCountdown, setTpGuard } from "./tpwait.js";
-import { heartsOf, setHearts, dropHeart, lsDefaults } from "./lifesteal.js";
+import { heartsOf, setHearts, dropHeart, lsDefaults, lossShield, markHeartLoss } from "./lifesteal.js";
 import { inEvent } from "./events.js";
 import { RF, OUTER_R, FIGHT_H, CONCOURSE_Y, buildArena, arenaBuilding } from "./arenabuild.js";
 
@@ -387,8 +387,11 @@ function arenaDeath(victim, killer, dead = false) {
     victim.sendMessage(`§c☠ You died in ${def.name}§r§c. ${killer ? `§6${fmt(s.paid)}§c went to §f${killer.name}§c.` : "§7Your entry money is lost."}`);
   } else if (s.a === "hearts") {
     const n = heartsOf(victim);
-    if (n > 1) {
+    if (lossShield(victim) > 0) {
+      victim.sendMessage("§a🛡 No heart lost: §7you lost one a short time ago.");
+    } else if (n > 1) {
       setHearts(victim, n - 1);
+      if (getSettings().lsLossCd) markHeartLoss(victim);
       system.run(() => {
         try {
           dropHeart(dim, loc, vName, kName);

@@ -32,8 +32,84 @@ import { isOwner } from "./ranks.js";
 //  Admin: /opr → Lifesteal.
 // ======================================================================
 export const HEART = "smp:heart";
-export const lsDefaults = { lsElim: true, reviveOn: true, revivePrice: 1000000, reviveHearts: 10, lsOn: true, lsStart: 10, lsMin: 3, lsMax: 40, lsSell: 100000, lsPrice: 500000, lsStep: 250000, lsCap: 4000000, lsDaily: 3, lsShop: true };
+export const lsDefaults = { lsElim: true, reviveOn: true, revivePrice: 1000000, reviveHearts: 10, lsOn: true, lsStart: 10, lsMin: 3, lsMax: 40, lsGrow: false, lsGrowStart: 10, lsGrowStep: 1, lsGrowEvery: 24, lsGrowAt: 0, lsEatCd: 0, lsLossCd: 0, lsSell: 100000, lsPrice: 500000, lsStep: 250000, lsCap: 4000000, lsDaily: 3, lsShop: true };
 const cfg = () => ({ ...lsDefaults, ...getSettings() });
+
+// ---------------------------------------------------------------- limits & timers (v3.20)
+//  • HEART LIMIT: the most hearts (up to 40). It can GROW: it starts at
+//    lsGrowStart and opens +lsGrowStep every lsGrowEvery hours, up to lsMax.
+//  • EAT WAIT: after eating a heart, wait lsEatCd minutes for the next one.
+//  • LOSS SHIELD: after losing a heart on death, the next deaths for
+//    lsLossCd minutes take NO heart (the death itself is normal).
+//  /opr → Lifesteal → Limits & Timers
+const HARD_MAX = 40;
+export const EVERY_H = [0.5, 1, 2, 3, 6, 12, 24, 48];
+export const CD_MIN = [0, 10, 30, 60, 120, 180, 360, 720, 1440];
+const cdName = (m) => (!m ? "Off" : m < 60 ? `${m} min` : `${m / 60} h`);
+const hName = (h) => (h < 1 ? `${h * 60} min` : `${h} h`);
+/** the most hearts anybody can have RIGHT NOW */
+export function heartCap() {
+  const c = cfg();
+  const max = Math.max(1, Math.min(HARD_MAX, c.lsMax));
+  if (!c.lsGrow) return max;
+  const steps = Math.floor(Math.max(0, Date.now() - (c.lsGrowAt || Date.now())) / (Math.max(0.5, c.lsGrowEvery) * 3600000));
+  return Math.max(1, Math.min(max, c.lsGrowStart + steps * Math.max(1, c.lsGrowStep)));
+}
+/** ms until the limit opens again (0 = not growing / already at the top) */
+function nextOpen() {
+  const c = cfg();
+  if (!c.lsGrow || heartCap() >= Math.min(HARD_MAX, c.lsMax)) return 0;
+  const every = Math.max(0.5, c.lsGrowEvery) * 3600000;
+  const t = Math.max(0, Date.now() - (c.lsGrowAt || Date.now()));
+  return every - (t % every);
+}
+const waitText = (ms) => {
+  const m = Math.max(1, Math.ceil(ms / 60000));
+  return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m}m`;
+};
+// tell everybody when the limit opens
+let lastCap = null;
+system.runInterval(() => {
+  try {
+    const cap = heartCap();
+    if (lastCap !== null && cap > lastCap) {
+      world.sendMessage(`§c§l❤ The heart limit is now §f${cap}§c! §r§7You can have more hearts.`);
+      for (const q of world.getAllPlayers()) q.playSound("random.levelup", { pitch: 1.4 });
+    }
+    lastCap = cap;
+  } catch {}
+}, 1200);
+/** ms this player still has to wait to eat a heart (0 = can eat) */
+function eatWait(p) {
+  const cd = cfg().lsEatCd;
+  if (!cd) return 0;
+  const t = p.getDynamicProperty("smp:heart_eat");
+  return typeof t === "number" ? Math.max(0, t + cd * 60000 - Date.now()) : 0;
+}
+/** ms this player is still shielded from losing a heart (0 = not) */
+export function lossShield(p) {
+  const cd = cfg().lsLossCd;
+  if (!cd) return 0;
+  const t = p.getDynamicProperty("smp:heart_loss");
+  return typeof t === "number" ? Math.max(0, t + cd * 60000 - Date.now()) : 0;
+}
+export const markHeartLoss = (p) => p.setDynamicProperty("smp:heart_loss", Date.now());
+world.beforeEvents.itemUse.subscribe((ev) => {
+  if (ev.itemStack?.typeId !== HEART) return;
+  const p = ev.source;
+  const w = eatWait(p);
+  if (w > 0) {
+    ev.cancel = true;
+    system.run(() => fail(p, `§cYou can eat the next heart in §e${waitText(w)}§c.`));
+    return;
+  }
+  if (heartsOf(p) >= heartCap()) {
+    ev.cancel = true;
+    const o = nextOpen();
+    system.run(() => fail(p, `§cYou have the most hearts now (§f${heartCap()}§c).${o ? ` §7The limit opens in §e${waitText(o)}§7.` : ""}`));
+  }
+});
+
 // v3.12: revived players come back with a full row (10 hearts) — changed once, the admin can still edit it
 system.runTimeout(() => {
   try {
@@ -59,7 +135,7 @@ export const extraHearts = (p) => Math.max(0, heartsOf(p) - 20);
 /** set the hearts and the max health — the current health stays (nobody is healed) */
 export function setHearts(p, n, { heal = 0 } = {}) {
   const c = cfg();
-  n = Math.max(1, Math.min(60, Math.min(c.lsMax, Math.round(n))));
+  n = Math.max(1, Math.min(HARD_MAX, Math.min(c.lsMax, Math.round(n))));
   p.setDynamicProperty("smp:hearts", n);
   noteHearts(p, n);
   apply(p, heal);
@@ -107,6 +183,11 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
   const p = deadEntity;
   if (p.getDynamicProperty("smp:arena")) return; // died in an arena: arenas.js decides
   const n = heartsOf(p);
+  const shield = lossShield(p);
+  if (shield > 0) {
+    p.sendMessage(`§a🛡 No heart lost: §7you lost one a short time ago. §7Protected for §e${waitText(shield)}§7.`);
+    return;
+  }
   const floor = c.lsElim ? 0 : c.lsMin;
   if (n <= floor || (c.lsElim && isOwner(p) && n <= 1)) {
     p.sendMessage(`§7You are at the lowest hearts (§c${n}§7): no heart was lost.`);
@@ -114,6 +195,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
   }
   p.setDynamicProperty("smp:hearts", n - 1);
   noteHearts(p, n - 1);
+  if (c.lsLossCd) markHeartLoss(p);
   const loc = { ...p.location }, dim = p.dimension;
   const killer = damageSource?.damagingEntity;
   const victimName = p.name, killerName = killer?.typeId === "minecraft:player" ? killer.name : undefined;
@@ -288,13 +370,15 @@ world.afterEvents.itemCompleteUse.subscribe(({ source, itemStack }) => {
   if (itemStack?.typeId !== HEART || source?.typeId !== "minecraft:player") return;
   const p = source, c = cfg();
   const n = heartsOf(p);
-  if (n >= Math.min(60, c.lsMax)) {
-    // full: give it back
+  const w = eatWait(p);
+  if (n >= heartCap() || w > 0) {
+    // full / must wait (should be stopped before): give it back
     const inv = p.getComponent("minecraft:inventory")?.container;
     const left = inv?.addItem(new ItemStack(HEART, 1));
     if (left) p.dimension.spawnItem(left, p.location);
-    return fail(p, `You already have the most hearts (§c${Math.min(60, c.lsMax)}§r).`);
+    return fail(p, w > 0 ? `§cYou can eat the next heart in §e${waitText(w)}§c.` : `You already have the most hearts (§c${heartCap()}§r).`);
   }
+  if (c.lsEatCd) p.setDynamicProperty("smp:heart_eat", Date.now());
   setHearts(p, n + 1, { heal: 2 });
   notify(p, `§c+1 heart (${n + 1})`);
   try {
@@ -329,7 +413,7 @@ export function openHeartShop(player, goBack) {
   f.set(4, {
     icon: HEART_ICON,
     name: `§c§lYour hearts: §f${n}`,
-    lore: [`§7Lowest: §f${c.lsMin} §7· Most: §f${Math.min(60, c.lsMax)}`, "", "§7Lifesteal: dying takes a heart,", "§7it drops where you died.", "§7Pick hearts up and use them", "§7(hold use) for +1 heart."],
+    lore: [`§7Lowest: §f${c.lsMin} §7· Most now: §f${heartCap()}`, c.lsEatCd ? `§7Eat 1 heart every §f${cdName(c.lsEatCd)}` : "", "", "§7Lifesteal: dying takes a heart,", "§7it drops where you died.", "§7Pick hearts up and use them", "§7(hold use) for +1 heart."],
   });
   // the price ladder: the next hearts you can buy
   for (let i = 0; i < 7; i++) {
@@ -432,6 +516,43 @@ export function openLifestealAdmin(admin, goBack) {
       reopen(p);
     },
   });
+  f.set(25, {
+    icon: icon("minecraft:clock"),
+    name: "§d§l⏰ Limits & Timers",
+    lore: [
+      `§7Heart limit now: §c${heartCap()}§7 / §f${Math.min(40, c.lsMax)}`,
+      c.lsGrow ? `§7Grows: §f+${c.lsGrowStep} every ${hName(c.lsGrowEvery)}§7 (from ${c.lsGrowStart})` : "§7Grows: §8off",
+      c.lsGrow && nextOpen() ? `§7Next opening in: §e${waitText(nextOpen())}` : "",
+      `§7Eat a heart every: §f${cdName(c.lsEatCd)}`,
+      `§7No 2nd heart loss for: §f${cdName(c.lsLossCd)}`,
+      "", "§eClick to change",
+    ].filter((x) => x !== ""),
+    onClick: async (p) => {
+      const cc = cfg();
+      const res = await showForced(p, new ModalFormData().title("Limits & Timers")
+        .slider("Most hearts (final limit, up to 40)", 10, 40, { valueStep: 1, defaultValue: Math.min(40, cc.lsMax) })
+        .toggle("The limit GROWS with time", { defaultValue: !!cc.lsGrow })
+        .slider("Growing: the limit at the start", 1, 40, { valueStep: 1, defaultValue: Math.min(40, cc.lsGrowStart) })
+        .slider("Growing: + hearts every time", 1, 10, { valueStep: 1, defaultValue: cc.lsGrowStep })
+        .dropdown("Growing: every", EVERY_H.map(hName), { defaultValueIndex: Math.max(0, EVERY_H.indexOf(cc.lsGrowEvery)) })
+        .toggle("Start the growing from NOW (back to the start limit)", { defaultValue: !cc.lsGrowAt })
+        .dropdown("A player can eat 1 heart every", CD_MIN.map(cdName), { defaultValueIndex: Math.max(0, CD_MIN.indexOf(cc.lsEatCd)) })
+        .dropdown("After losing a heart, no heart is lost again for", CD_MIN.map(cdName), { defaultValueIndex: Math.max(0, CD_MIN.indexOf(cc.lsLossCd)) }));
+      if (res && !res.canceled) {
+        const v = res.formValues;
+        const grow = !!v[1];
+        saveSettings({
+          ...getSettings(), lsMax: Number(v[0]), lsGrow: grow, lsGrowStart: Math.min(Number(v[0]), Number(v[2])), lsGrowStep: Number(v[3]),
+          lsGrowEvery: EVERY_H[Number(v[4])] ?? 24, lsGrowAt: grow && (v[5] || !cc.lsGrowAt) ? Date.now() : cc.lsGrowAt,
+          lsEatCd: CD_MIN[Number(v[6])] ?? 0, lsLossCd: CD_MIN[Number(v[7])] ?? 0,
+        });
+        lastCap = heartCap();
+        log("ADMIN", p.name, `heart limits: max ${v[0]}${grow ? `, grows +${v[3]} every ${hName(EVERY_H[Number(v[4])])}` : ""}, eat ${cdName(CD_MIN[Number(v[6])])}, loss ${cdName(CD_MIN[Number(v[7])])}`);
+        ok(p, `Heart limit now: §c${heartCap()}`);
+      }
+      reopen(p);
+    },
+  });
   f.set(24, {
     icon: icon("minecraft:comparator"),
     name: "§e§lNumbers",
@@ -440,7 +561,7 @@ export function openLifestealAdmin(admin, goBack) {
       const res = await showForced(p, new ModalFormData().title("Lifesteal")
         .slider("Hearts at the start", 1, 30, { valueStep: 1, defaultValue: c.lsStart })
         .slider("Lowest hearts (no more loss)", 1, 20, { valueStep: 1, defaultValue: c.lsMin })
-        .slider("Most hearts", 10, 60, { valueStep: 1, defaultValue: c.lsMax })
+        .slider("Most hearts (final limit)", 10, 40, { valueStep: 1, defaultValue: Math.min(40, c.lsMax) })
         .textField("First heart price ($)", String(c.lsPrice), { defaultValue: String(c.lsPrice) })
         .textField("Every next heart + ($)", String(c.lsStep), { defaultValue: String(c.lsStep) })
         .textField("Highest price ($)", String(c.lsCap), { defaultValue: String(c.lsCap) })
@@ -463,7 +584,7 @@ export function openLifestealAdmin(admin, goBack) {
       name: `§f§l${t.name}`,
       lore: [`§c❤ ${heartsOf(t)} hearts`, "", "§eClick to change"],
       onClick: async (p) => {
-        const res = await showForced(p, new ModalFormData().title(`Hearts of ${t.name}`).slider("Hearts", 1, 60, { valueStep: 1, defaultValue: heartsOf(t) }));
+        const res = await showForced(p, new ModalFormData().title(`Hearts of ${t.name}`).slider("Hearts", 1, 40, { valueStep: 1, defaultValue: Math.min(40, heartsOf(t)) }));
         if (res && !res.canceled && t.isValid) {
           const n = setHearts(t, Number(res.formValues[0]));
           ok(p, `§e${t.name}§r has §c${n}§r hearts now.`);
