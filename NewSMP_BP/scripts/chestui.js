@@ -2,6 +2,7 @@ import { system } from "@minecraft/server";
 import { ActionFormData, FormCancelationReason } from "@minecraft/server-ui";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { prettyName } from "./utils.js";
+import { T, isArabic } from "./i18n.js";
 
 // This flag in the form title tells the resource pack to draw a double chest instead of a normal form.
 const CHEST_FLAG = "§c§h§e§s§t";
@@ -122,9 +123,11 @@ export class ChestForm {
 
   async show(player) {
     if (!player.isValid) return;
-    const form = new ActionFormData().title(CHEST_FLAG + this.title);
+    // Arabic players: the texts are translated here (item names stay as they are)
+    const tr = isArabic(player) ? (t, max) => T(player, t, max) : undefined;
+    const form = new ActionFormData().title(CHEST_FLAG + (tr ? tr(this.title, 60) : this.title));
     // chest slots: the info box opens downwards; your inventory below: upwards
-    for (const s of this.slots) form.button(encode(s, false), s?.icon || undefined);
+    for (const s of this.slots) form.button(encode(s, false, tr), s?.icon || undefined);
     for (let i = 0; i < 9; i++) form.button(GAP);
 
     const container = player.getComponent("minecraft:inventory")?.container;
@@ -143,7 +146,7 @@ export class ChestForm {
       } catch {}
       const extra = (info.lore ?? []).filter((l) => l !== undefined);
       const lore = [...base, ...(base.length && extra.length ? [""] : []), ...extra];
-      form.button(encode({ name: itemName(item), lore, amount: item.amount }, true), icon);
+      form.button(encode({ name: itemName(item), lore, amount: item.amount, keepName: true }, true, tr), icon);
     }
 
     const res = await showForced(player, form);
@@ -162,7 +165,7 @@ export class ChestForm {
       }
     } catch (e) {
       console.error(`[New SMP] menu error: ${e}\n${e?.stack ?? ""}`);
-      player.sendMessage("§cSomething went wrong. Please try again.");
+      player.sendMessage(T(player, "§cSomething went wrong. Please try again.", 46));
       return;
     }
     // Clicked glass / info / empty slot → keep the chest open, like Java
@@ -176,12 +179,12 @@ export class ChestForm {
 //   + count (3 chars: a number or I / II / III / IV / V)
 //   + "~" and the info text, or "#" when there is no info box.
 // The text must NOT start with a digit: Minecraft's UI would read it as a number.
-function encode(s, lower = false) {
+function encode(s, lower = false, tr) {
   if (!s) return (lower ? "d" : "c") + "   #";
   const zone = s.green ? (lower ? "h" : "g") : lower ? "d" : "c";
   const count = s.roman ? String(s.roman).slice(0, 3).padStart(3, " ") : s.amount && s.amount > 1 ? String(Math.min(s.amount, 99)).padStart(3, " ") : "   ";
   if (!s.name && !(s.lore && s.lore.length)) return zone + count + "#";
-  let text = (s.name ?? "").replace(/~/g, "-");
-  if (s.lore && s.lore.length) text += "\n" + s.lore.map((l) => "§r§7" + String(l).replace(/~/g, "-")).join("\n");
+  let text = (tr && !s.keepName ? tr(s.name ?? "", 30) : s.name ?? "").replace(/~/g, "-");
+  if (s.lore && s.lore.length) text += "\n" + s.lore.map((l) => "§r§7" + (tr ? tr(String(l), 30) : String(l)).replace(/~/g, "-")).join("\n");
   return zone + count + "~" + text;
 }

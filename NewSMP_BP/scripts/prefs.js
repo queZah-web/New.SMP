@@ -1,4 +1,6 @@
 import { selPref, openSelection, toggleSel } from "./selection.js";
+import { isArabic, setLang } from "./i18n.js";
+import { arText } from "./arabic.js";
 import { hbPref, openHealthBar, toggleHb } from "./hpbar.js";
 import { world } from "@minecraft/server";
 import { ChestForm, rowCols } from "./chestui.js";
@@ -155,6 +157,17 @@ export function openSettings(player) {
   put(1, top);
   put(3, bottom);
   f.set(4, { icon: getIcon("minecraft:comparator") ?? UNKNOWN_ICON, name: "§f§l⚙ Your Settings", lore: ["§7Switch things on / off", "§7just for you"] });
+  const ar = isArabic(player);
+  f.set(8, {
+    icon: "textures/items/book_writable",
+    green: ar,
+    name: "§b§l🌐 Language / " + arText("اللغة"),
+    lore: [ar ? "§a✔ " + arText("العربية") : "§a✔ English", ar ? "§7English" : "§7" + arText("العربية"), "", "§eClick to switch"],
+    onClick: (p) => {
+      setLang(p, isArabic(p) ? "en" : "ar");
+      openSettings(p);
+    },
+  });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
 }

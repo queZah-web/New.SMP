@@ -1,7 +1,7 @@
 import { openEventsMenu, sumoState } from "./sumo.js";
 import { openArenas } from "./arenas.js";
 import { world, system } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "./i18n.js";
 import { ChestForm, INNER_SLOTS, showForced, rowCols } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { eventState, joinEvent } from "./events.js";

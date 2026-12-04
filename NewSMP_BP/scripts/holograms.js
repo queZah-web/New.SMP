@@ -41,10 +41,10 @@ function updateHolograms() {
         Math.abs(p.location.x - (at.x + 0.5)) <= HOLO_RANGE && Math.abs(p.location.y - at.y) <= HOLO_RANGE + 1 &&
         Math.abs(p.location.z - (at.z + 0.5)) <= HOLO_RANGE);
       if (!close) continue;
+      const text = hologramText(key);
+      if (!text) continue; // turned off: removed below
       near.add(key);
       let e = shown.get(key);
-      const text = hologramText(key);
-      if (!text) continue;
       try {
         if (!e || !e.isValid) {
           e = world.getDimension(at.dim).spawnEntity(HOLO, { x: at.x + 0.5, y: at.y + 1.15, z: at.z + 0.5 });

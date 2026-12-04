@@ -1,5 +1,5 @@
 import { system, world } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "./i18n.js";
 import { ChestForm, PAGE_SLOTS, showForced } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { headIcon, ICON, fmt, ok, prettyName } from "./utils.js";

@@ -3,7 +3,7 @@ import { actionBar } from "./regen.js";
 import { discounted, priceFor } from "./playerranks.js";
 import { afterCountdown } from "./tpwait.js";
 import { system, world } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "./i18n.js";
 import { ChestForm, showForced, GLASS_DARK } from "./chestui.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { freeRtps, useFreeRtp } from "./newbie.js";

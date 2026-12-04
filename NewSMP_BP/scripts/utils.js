@@ -1,4 +1,5 @@
 import { ItemStack, ItemTypes } from "@minecraft/server";
+import { T } from "./i18n.js";
 
 export const ICON = {
   back: "textures/items/arrow",
@@ -220,11 +221,11 @@ export function giveItem(player, id, amount) {
 }
 
 export function ok(player, msg) {
-  player.sendMessage("§a✔ §r" + msg);
+  player.sendMessage("§a✔ §r" + T(player, msg, 46));
   player.playSound("random.orb");
 }
 
 export function fail(player, msg) {
-  player.sendMessage("§c✘ §r" + msg);
+  player.sendMessage("§c✘ §r" + T(player, msg, 46));
   player.playSound("note.bass");
 }

@@ -12,7 +12,7 @@ import { openRouletteAdmin } from "./roulette.js";
 import { openLagGuard, serverTps } from "./lagguard.js";
 import { openPunish } from "./punish.js";
 import { ItemStack, world, system, EquipmentSlot } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "./i18n.js";
 import { ChestForm, PAGE_SLOTS, showForced, itemName, GLASS } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { headIcon, ICON, fail, fmt, ok, getContainer, prettyName } from "./utils.js";

@@ -19,7 +19,8 @@ import { sellXp } from "./auction.js";
 //  * Upgrades (level 1..max): more rolls per cycle and more storage.
 //  * Farms with fuel (sugar cane farm): bone meal / bones / bone blocks
 //    double the output while fuel lasts.
-//  * Silk Touch diamond/netherite pickaxe keeps it; anything else destroys it.
+//  * Breaking it with anything (no Silk Touch needed) gives it back.
+//  * Each one has a hologram switch in its menu (on/off).
 //  * Admins can change every value in /opr → Edit → Spawners & Farms.
 // ======================================================================
 const BASE_DEFS = [
@@ -201,7 +202,7 @@ world.beforeEvents.playerBreakBlock.subscribe((e) => {
   const { block, player } = e;
   if (!isGenerator(block.typeId)) return;
   const key = keyOf(block.dimension.id, block.location);
-  const silk = hasSilkPickaxe(e.itemStack);
+  const silk = true; // no Silk Touch needed any more: it always comes back
   const { x, y, z } = block.location;
   const dim = block.dimension;
   const placedType = block.typeId;
@@ -215,7 +216,7 @@ world.beforeEvents.playerBreakBlock.subscribe((e) => {
     const def = defOf(type ?? "") ?? { name: "Generator" };
     if (silk) {
       ok(player, `You picked up the §e${def.name}${inside > 1 ? ` ×${inside}` : ""}`);
-      log("SPAWNER", player.name, `picked up ${def.name} (silk touch) at ${x} ${y} ${z}`);
+      log("SPAWNER", player.name, `picked up ${def.name} at ${x} ${y} ${z}`);
     } else {
       fail(player, `The §e${def.name}${inside > 1 ? ` (×${inside})` : ""}§r broke! Use a §bSilk Touch§r diamond or netherite pickaxe to keep it.`);
       log("SPAWNER", player.name, `destroyed ${def.name} at ${x} ${y} ${z}`);
@@ -382,7 +383,7 @@ export function openGenerator(player, key) {
     } catch {}
     for (let left = n; left > 0; left -= max) stacks.push([id, Math.min(max, left)]);
   }
-  stacks.slice(0, 45).forEach(([id, n], i) => {
+  stacks.slice(0, def.fuel && def.xp > 0 ? 44 : 45).forEach(([id, n], i) => {
     const price = sellPriceOf(id);
     f.set(PAGE_SLOTS[i], {
       icon: getIcon(id) ?? UNKNOWN_ICON,
@@ -528,6 +529,22 @@ export function openGenerator(player, key) {
       "", "§7Add more: hold the same kind", "§7and click this one (sneak =", "§7the whole stack in your hand)", "", "§eClick to see / upgrade them"].filter((l) => l !== ""),
     onClick: (p) => openStack(p, key),
   });
+  const holoOn = entry.h !== 0;
+  f.set(!def.fuel ? 48 : !(def.xp > 0) ? 47 : 44, {
+    icon: getIcon(holoOn ? "minecraft:name_tag" : "minecraft:paper") ?? "textures/items/name_tag",
+    green: holoOn,
+    name: holoOn ? "§a§lHologram: ON" : "§c§lHologram: OFF",
+    lore: ["§7The floating text above", "§7this block", "", holoOn ? "§eClick to turn it off" : "§eClick to turn it on"],
+    onClick: (p) => {
+      const rr = registry();
+      if (rr[key]) {
+        if (rr[key].h === 0) delete rr[key].h;
+        else rr[key].h = 0;
+        saveRegistry(rr);
+      }
+      reopen(p);
+    },
+  });
   f.set(53, { icon: ICON.close, name: "§cClose", close: true });
   // click bone meal in your inventory to add it as fuel
   if (def.fuel) {
@@ -671,7 +688,7 @@ function takeItems(player, key, id, n, quiet = false) {
 export function hologramText(key) {
   const e = registry()[key];
   const def = e && defOf(e.t);
-  if (!def) return undefined;
+  if (!def || e.h === 0) return undefined; // hologram turned off for this one
   const c = cfg();
   const level = e.l ?? 1;
   const st = storage(key);

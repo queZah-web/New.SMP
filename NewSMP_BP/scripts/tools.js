@@ -3,7 +3,7 @@ import { moneyFx } from "./notify.js";
 import { actionBar } from "./regen.js";
 import { discounted, priceFor, was } from "./playerranks.js";
 import { system, world, ItemStack, GameMode } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "./i18n.js";
 import { ChestForm, showForced, GLASS_DARK, rowCols } from "./chestui.js";
 import { addMoney, addSaleMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { shopItem, sellPriceFor } from "./shop.js";

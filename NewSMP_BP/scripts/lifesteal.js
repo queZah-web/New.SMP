@@ -1,6 +1,6 @@
 import { noteHearts } from "./leaderboards.js";
 import { system, world, ItemStack } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "./i18n.js";
 import { ChestForm, showForced } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { ICON, fail, ok, fmt, headIcon } from "./utils.js";

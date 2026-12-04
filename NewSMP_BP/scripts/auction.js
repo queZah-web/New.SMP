@@ -1,7 +1,7 @@
 import { defaultPrizes } from "./roulette.js";
 import { nethLocked, isNethArmor, lockText } from "./special.js";
 import { EnchantmentTypes, ItemStack, system, world } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "./i18n.js";
 import { ChestForm, PAGE_SLOTS, showForced, itemName } from "./chestui.js";
 import { addMoney, getMoney, takeMoney, balanceItem } from "./economy.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";

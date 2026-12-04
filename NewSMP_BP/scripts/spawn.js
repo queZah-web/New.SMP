@@ -1,7 +1,7 @@
 import { notify } from "./notify.js";
 import { system, world } from "@minecraft/server";
 import { ChestForm, showForced } from "./chestui.js";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "./i18n.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { ICON, fail, ok } from "./utils.js";
 import { getSettings, saveSettings } from "./settings.js";

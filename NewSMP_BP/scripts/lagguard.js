@@ -1,7 +1,7 @@
 import { isDeathLoot } from "./worldrules.js";
 import { keepOnGround } from "./clearitems.js";
 import { system, world, Player } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "./i18n.js";
 import { ChestForm, showForced } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { ICON, fail, ok } from "./utils.js";

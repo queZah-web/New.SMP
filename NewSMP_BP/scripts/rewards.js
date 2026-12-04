@@ -1,6 +1,6 @@
 import { isStaff } from "./ranks.js";
 import { system, world, ItemStack, EnchantmentTypes } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "./i18n.js";
 import { ChestForm, showForced, GLASS_DARK } from "./chestui.js";
 import { addMoney, balanceItem } from "./economy.js";
 import { getIcon } from "./icons.js";

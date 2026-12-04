@@ -3,7 +3,7 @@ import { isMuted } from "./punish.js";
 import { afterCountdown } from "./tpwait.js";
 import { discounted, priceFor } from "./playerranks.js";
 import { system, world, Player } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "./i18n.js";
 import { ChestForm, showForced, GLASS_DARK } from "./chestui.js";
 import { addMoney, balanceItem, getMoney, takeMoney } from "./economy.js";
 import { getIcon } from "./icons.js";

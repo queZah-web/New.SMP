@@ -4,7 +4,7 @@ import { openHeartShop, nextPrice } from "./lifesteal.js";
 import { oneMaceOn, openMaceTrade, nethLocked, isNethArmor, lockText } from "./special.js";
 import { moneyFx } from "./notify.js";
 import { ItemStack } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "./i18n.js";
 import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced, setPriceInfo, rowCols } from "./chestui.js";
 import { CATALOG } from "./catalog.js";
 import { ITEM_ORDER } from "./shoporder.js";
