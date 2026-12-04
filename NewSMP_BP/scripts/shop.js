@@ -89,7 +89,7 @@ function data() {
       const item = {
         id, icon: getIcon(id) ?? UNKNOWN_ICON, buy, sell, max, name: prettyName(id), pos: order(id, index),
         defBuy: buyRaw, defSell: sellRaw, edited: !!edits.prices[id], disabled: disabled.has(id),
-        limit: edits.limits[id], margin: edits.prices[id] ? 1 : margin ?? 10,
+        limit: edits.limits[id], margin: margin ?? 10, // v3.19: edited prices keep the rank / crown sell bonus (it was 1 = no bonus)
       };
       all.push(item);
       if (!byId.has(id)) byId.set(id, item);
@@ -189,7 +189,7 @@ export function buyPriceFor(player, item) {
   const d = perksOf(player).buy;
   if (!(d > 0)) return item.buy;
   const disc = Math.max(1, Math.ceil(item.buy * (1 - d / 100)));
-  return Math.min(item.buy, Math.max(disc, sellCeiling(item) + 1));
+  return Math.min(item.buy, Math.max(disc, Math.floor(sellCeiling(item)) + 1));
 }
 /** the biggest discount anybody can have (best rank + best crown) — in % */
 export function maxDiscount() {
@@ -220,7 +220,7 @@ const maxBonus = () => {
   return maxBonusCache.v;
 };
 /** the most ANY player can sell one of this item for (best rank + best crown) */
-export const sellCeiling = (item) => (item?.sell > 0 ? Math.floor(item.sell * (1 + maxBonus() / 100)) : 0);
+export const sellCeiling = (item) => (item?.sell > 0 ? Math.round(item.sell * (1 + maxBonus() / 100) * 100) / 100 : 0);
 /** sell price per item for this player: the shown price + the rank / crown bonus */
 export function sellPriceFor(player, item) {
   if (!(item?.sell > 0)) return 0;
@@ -233,7 +233,7 @@ export function sellPriceFor(player, item) {
   const m = Math.max(1, Math.min(1 + b / 100, (item.margin ?? 10) * (pay / item.buy)));
   // v3.18: with cents (no rounding down: a $1 item +20% = $1.20, 64 of them = $76)
   const s = Math.round(item.sell * m * 100) / 100;
-  return Math.max(item.sell, Math.min(s, pay - 1));
+  return Math.max(item.sell, Math.min(s, pay - 0.01));
 }
 function perkLore(player) {
   const out = [];

@@ -127,7 +127,7 @@ function itemPool() {
         } catch {
           continue; // not in this game version
         }
-        const val = Math.max(def.sell, sellCeiling(def));
+        const val = Math.floor(Math.max(def.sell, sellCeiling(def)));
         if (val >= 1) out.push({ id: def.id, val, max });
       }
     }
