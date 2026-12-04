@@ -45,7 +45,7 @@ import { ccfg } from "./combat.js";
 import { RANKS, playerRank, setRank, takeRank, ownedRanks, setChatColorOk } from "./playerranks.js";
 import { openSpawnAdmin, spawnText } from "./spawn.js";
 import { isOp, isOwner, ownerInfo, transferOwner, rankDefaults, refreshTags } from "./ranks.js";
-import { dcfg, dfDefaults, eventState, openLobby, closeLobby, adminAdd, adminRemove, startEvent, endEvent, saveKitFromView } from "./events.js";
+import { dcfg, dfDefaults, eventState, openLobby, closeLobby, adminAdd, adminAddAll, adminRemove, startEvent, endEvent, saveKitFromView } from "./events.js";
 import { EFFECTS, TITLE_TEXT, crownCfg, crownKeys, saveCrown, holders, crownLore, giveAdminCrown, resetHolder, setHolder, adminTag } from "./crowns.js";
 
 // ======================================================================
@@ -389,13 +389,27 @@ function openDeathFight(admin) {
   f.set(29, {
     icon: "textures/items/name_tag",
     name: "§b§lAdd Players",
-    lore: ["Add online players yourself", "(their inventory must be empty)"],
+    lore: ["Add online players yourself", "(they keep their items: they come", "back after the fight)"],
     onClick: (p) => pickOnline(p, "§8§lAdd to Death Fight", (q, t) => {
       const e = adminAdd(t);
       if (e) fail(q, e);
       else ok(q, `Added §e${t.name}`);
       openDeathFight(q);
     }, reopen),
+  });
+  f.set(31, {
+    icon: icon("minecraft:totem_of_undying") ?? "textures/items/name_tag",
+    name: "§d§lAdd Everyone",
+    lore: ["Every online player joins", `(up to ${c.dfMaxPlayers}, the most players)`, "", running ? "§cA fight is running" : "§eClick to add"],
+    onClick: (p) => {
+      if (running) return reopen(p);
+      const n = adminAddAll();
+      if (n) ok(p, `Added §e${n}§r players to Death Fight`);
+      else fail(p, "Nobody new could be added.");
+      if (n) world.sendMessage(`§c⚔ §7${n} players were added to §c§lDeath Fight§r§7 by an admin.`);
+      log("ADMIN", p.name, `added ${n} players to Death Fight`);
+      reopen(p);
+    },
   });
   f.set(30, {
     icon: icon("minecraft:player_head") ?? "textures/items/name_tag",

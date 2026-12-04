@@ -5,13 +5,16 @@ import { addMoney } from "./economy.js";
 import { fail, fmt, ok, getContainer } from "./utils.js";
 import { log } from "./logs.js";
 import { getSettings, saveSettings } from "./settings.js";
+import { vaultItems, restoreItems, whenLoaded } from "./arenas.js";
 
 // ======================================================================
 //  EVENTS — DEATH FIGHT (last one standing)
 //  * Admin sets an arena (50x50, 100x100 or custom) around where they stand,
 //    a kit (a shulker box they look at — copied exactly with a structure),
 //    countdown, time limit and prizes in /opr → Events.
-//  * Players join with an EMPTY inventory (their own items are never touched).
+//  * v3.24: players join with their items. At the start the items are kept
+//    safe (a structure under the arena, like the Chaos arena) and come back
+//    exactly the same after death (at the spawn), leaving, or the end.
 //  * At start everyone is spread out (at least 7 blocks apart) with a kit
 //    shulker under their feet; it disappears when it is empty.
 //  * Arena border (visible particles) keeps players in; nobody can go more
@@ -64,14 +67,39 @@ function bounds() {
 }
 const insideArena = (b, dimId, x, z, pad = 0) => b && dimId === b.dim && x >= b.minX - pad && x <= b.maxX + pad && z >= b.minZ - pad && z <= b.maxZ + pad;
 
-// ---------------------------------------------------------------- empty inventory check / clear
-function isEmpty(p) {
-  const c = getContainer(p);
-  for (let i = 0; c && i < c.size; i++) if (c.getItem(i)) return false;
-  const eq = p.getComponent("minecraft:equippable");
-  for (const s of ["Head", "Chest", "Legs", "Feet", "Offhand"]) if (eq?.getEquipment(s)) return false;
-  return true;
+// ---------------------------------------------------------------- the players' own items
+// kept in a vault under the middle of the arena (below where players can go), in a
+// chunk kept loaded by a ticking area, so the items can come back from anywhere.
+const VKEY = "smp:df_vault";
+function vaultSpot() {
+  const a = arenaOf(), c = dcfg();
+  return { dim: a.dim, x: Math.floor(a.x) - 1, y: Math.max(-62, Math.floor(a.y) - c.dfDepth - 6), z: Math.floor(a.z) };
 }
+function keepLoaded(v) {
+  try {
+    world.getDimension(v.dim).runCommand(`tickingarea add circle ${v.x} ${v.y} ${v.z} 1 smp_df_vault true`);
+  } catch {}
+}
+/** the player's own items back (exactly the same, same slots) */
+function giveBack(player, tries = 0) {
+  let v = null;
+  try {
+    v = JSON.parse(player.getDynamicProperty(VKEY) ?? "null");
+  } catch {}
+  if (!v) return;
+  keepLoaded(v);
+  whenLoaded(v.dim, v, () => {
+    if (!player.isValid) return;
+    if (restoreItems(player, v)) player.setDynamicProperty(VKEY, undefined);
+    else player.sendMessage("§cYour items could not come back right now — they are safe. Rejoin the server.");
+  }, () => {
+    if (!player.isValid) return;
+    if (tries < 3) return void system.runTimeout(() => giveBack(player, tries + 1), 100);
+    player.sendMessage("§cYour items could not come back right now — they are safe. Rejoin the server.");
+  });
+}
+
+// ---------------------------------------------------------------- empty inventory check / clear
 function clearAll(p) {
   try {
     getContainer(p)?.clearAll();
@@ -89,12 +117,11 @@ function clearAll(p) {
 // ---------------------------------------------------------------- join / leave
 export function joinEvent(player) {
   const c = dcfg();
-  if (S.phase !== "lobby") return fail(player, S.phase === "idle" ? "No event is open right now." : "The event already started.");
+  if (S.phase !== "lobby" || S.starting) return fail(player, S.phase === "idle" ? "No event is open right now." : "The event already started.");
   if (S.players.has(player.id)) return fail(player, "You already joined. §7(/event leave to leave)");
   if (S.players.size >= c.dfMaxPlayers) return fail(player, "The event is full.");
-  if (!isEmpty(player)) return fail(player, "Empty your inventory, armor and off-hand first (store your items in a chest).");
   S.players.set(player.id, { name: player.name, alive: true, kills: 0, left: false });
-  ok(player, `You joined §c§lDeath Fight§r! §7(${S.players.size} players) — keep your inventory empty.`);
+  ok(player, `You joined §c§lDeath Fight§r! §7(${S.players.size} players) — your items are kept safe and come back after the fight.`);
   world.sendMessage(`§c⚔ §e${player.name}§7 joined Death Fight §8(${S.players.size}/${c.dfMaxPlayers}) §7— §e/event join`);
 }
 export function leaveEvent(player) {
@@ -106,19 +133,26 @@ export function leaveEvent(player) {
   eliminate(player.id, "gave up");
   clearAll(player);
   sendHome(player);
+  giveBack(player);
 }
 export function adminAdd(target) {
   const before = S.phase;
   if (S.phase === "idle") S.phase = "lobby";
-  if (S.phase !== "lobby") return "The event already started.";
+  if (S.phase !== "lobby" || S.starting) return "The event already started.";
   if (S.players.has(target.id)) return "Already joined.";
-  if (!isEmpty(target)) {
+  if (S.players.size >= dcfg().dfMaxPlayers) {
     if (before === "idle") S.phase = before;
-    return `${target.name} must empty their inventory first.`;
+    return "The event is full.";
   }
   S.players.set(target.id, { name: target.name, alive: true, kills: 0, left: false });
-  target.sendMessage("§c⚔ §rAn admin added you to §c§lDeath Fight§r! Keep your inventory empty.");
+  target.sendMessage("§c⚔ §rAn admin added you to §c§lDeath Fight§r! Your items are kept safe and come back after the fight.");
   return null;
+}
+/** every online player who is not in it yet; returns how many were added */
+export function adminAddAll() {
+  let n = 0;
+  for (const p of world.getAllPlayers()) if (!S.players.has(p.id) && !adminAdd(p)) n++;
+  return n;
 }
 export function adminRemove(id) {
   const r = S.players.get(id);
@@ -129,12 +163,13 @@ export function adminRemove(id) {
   if (p) {
     clearAll(p);
     sendHome(p);
+    giveBack(p);
   }
 }
 export function openLobby(admin) {
   if (S.phase !== "idle" && S.phase !== "lobby") return "An event is running.";
   S.phase = "lobby";
-  world.sendMessage("§c§l⚔ DEATH FIGHT §r§7is open! Empty your inventory and type §e/event join");
+  world.sendMessage("§c§l⚔ DEATH FIGHT §r§7is open! Type §e/event join§7 (your items are kept safe and come back)");
   return null;
 }
 export function closeLobby() {
@@ -196,15 +231,47 @@ export function startEvent() {
   if (S.phase !== "lobby") return "Open joining first (or add players).";
   if (!b) return "Set the arena first.";
   if (!c.dfKit) return "Save a kit first (look at a filled shulker box).";
-  // drop anyone offline / not empty
-  for (const [id, r] of [...S.players]) {
-    const p = online(id);
-    if (!p) S.players.delete(id);
-    else if (!isEmpty(p)) {
-      S.players.delete(id);
-      p.sendMessage("§c✘ §rYou were removed from Death Fight: your inventory was not empty.");
+  for (const [id] of [...S.players]) if (!online(id)) S.players.delete(id);
+  if (S.players.size < 2) return "At least 2 players are needed.";
+  if (!makeSpots(S.players.size)) return `The arena is too small for ${S.players.size} players ${c.dfSpacing} blocks apart. Use a bigger arena.`;
+  if (S.starting) return "The event already started.";
+  // the players' own items go into the vault under the arena first (kept exactly the same)
+  const v = vaultSpot();
+  keepLoaded(v);
+  S.starting = true;
+  whenLoaded(v.dim, v, () => {
+    S.starting = false;
+    if (S.phase !== "lobby") return;
+    for (const [id] of [...S.players]) {
+      const p = online(id);
+      if (!p) {
+        S.players.delete(id);
+        continue;
+      }
+      if (vaultItems(p, v)) p.setDynamicProperty(VKEY, JSON.stringify(v));
+      else {
+        S.players.delete(id);
+        p.sendMessage("§c✘ §rYour items could not be kept safe — you are not in Death Fight this time.");
+      }
     }
-  }
+    const err = begin();
+    if (err) {
+      // could not start after all: everybody gets their items back
+      for (const [id] of S.players) {
+        const p = online(id);
+        if (p) giveBack(p);
+      }
+      tell(`§c✘ §r${err}`);
+    }
+  }, () => {
+    S.starting = false;
+    tell("§c✘ §rThe arena did not load in time. Try again.");
+  });
+  return null;
+}
+
+function begin() {
+  const c = dcfg(), b = bounds();
   if (S.players.size < 2) return "At least 2 players are needed.";
   const spots = makeSpots(S.players.size);
   if (!spots) return `The arena is too small for ${S.players.size} players ${c.dfSpacing} blocks apart. Use a bigger arena.`;
@@ -286,8 +353,11 @@ export function endEvent(reason, giveRewards = true) {
     const prize = !giveRewards ? 0 : id === winnerId ? c.dfWinPrize : c.dfJoinPrize;
     const p = online(id);
     if (p) {
-      clearAll(p); // event items are gone when the event ends
-      sendHome(p);
+      if (!r.died) {
+        clearAll(p); // event items are gone when the event ends
+        sendHome(p);
+        giveBack(p); // their own items come back
+      }
       if (prize > 0) {
         addMoney(p, prize);
         ok(p, id === winnerId ? `§6§lYou won Death Fight! §r§a+${fmt(prize).replace("§a", "")}` : `Thanks for playing! §a+${fmt(prize).replace("§a", "")}`);
@@ -327,6 +397,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
   const killer = damageSource?.damagingEntity;
   const kr = killer instanceof Player ? S.players.get(killer.id) : null;
   if (kr && kr.alive && killer.id !== deadEntity.id) kr.kills++;
+  r.died = true; // items come back when they respawn (at the spawn)
   // keepInventory on: drop the items ourselves so loot still falls
   try {
     if (world.gameRules.keepInventory) {
@@ -359,7 +430,10 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   system.runTimeout(() => {
     const pend = pending();
     const e = pend[player.id];
-    if (!e) return;
+    if (!e) {
+      if (player.getDynamicProperty(VKEY) && !S.players.get(player.id)?.alive) giveBack(player);
+      return;
+    }
     if (e.clear) {
       clearAll(player); // event items vanish when they come back
       sendHome(player);
@@ -371,7 +445,20 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     }
     delete pend[player.id];
     savePending(pend);
+    if (player.getDynamicProperty(VKEY)) giveBack(player);
   }, 30);
+});
+
+// died in the fight: back at the spawn with their own items
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (initialSpawn || !player.getDynamicProperty(VKEY)) return;
+  const r = S.players.get(player.id);
+  if (r?.alive && (S.phase === "running" || S.phase === "countdown")) return;
+  system.runTimeout(() => {
+    if (!player.isValid) return;
+    sendHome(player);
+    giveBack(player);
+  }, 5);
 });
 
 // an event that was running when the world closed is cancelled

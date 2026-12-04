@@ -3674,5 +3674,15 @@ export const AR = {
 "Name & Description":"الاسم والوصف",
 "Icon = Item in Hand":"الأيقونة = الغرض في اليد",
 "◀ Move Left":"◀ انقل لليسار",
-"Move Right ▶":"انقل لليمين ▶"
+"Move Right ▶":"انقل لليمين ▶",
+"({} players) — your items are kept safe and come back after the fight.":"({} لاعب) — أغراضك محفوظة بأمان وتعود بعد القتال.",
+"! Your items are kept safe and come back after the fight.":"! أغراضك محفوظة بأمان وتعود بعد القتال.",
+"Your items could not be kept safe — you are not in Death Fight this time.":"تعذّر حفظ أغراضك بأمان — لن تشارك في قتال الموت هذه المرة.",
+"players to Death Fight":"لاعبين إلى قتال الموت",
+"Nobody new could be added.":"لا يوجد أحد جديد لإضافته.",
+"Add Everyone":"أضف الجميع",
+"Every online player joins":"ينضم كل لاعب متصل",
+"(up to {}, the most players)":"(حتى {}، الحد الأقصى للاعبين)",
+"(they keep their items: they come":"(يحتفظون بأغراضهم: تعود",
+"back after the fight)":"إليهم بعد القتال)"
 };
