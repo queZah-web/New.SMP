@@ -11,7 +11,7 @@ import { oneMaceOn, openMaceAdmin, openNethAdmin, nethLocked, lockText } from ".
 import { openRouletteAdmin } from "./roulette.js";
 import { openLagGuard, serverTps } from "./lagguard.js";
 import { openPunish } from "./punish.js";
-import { ItemStack, world, EquipmentSlot } from "@minecraft/server";
+import { ItemStack, world, system, EquipmentSlot } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { ChestForm, PAGE_SLOTS, showForced, itemName, GLASS } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
@@ -707,7 +707,43 @@ const ARMOR = [
   ["Feet", "Boots"],
 ];
 
-//  Row 0: helmet chestplate leggings boots | offhand | info refresh
+// v3.22: ONE CLICK = the item is yours (or ASK mode: take / delete / look inside),
+// and "Take Everything". Logged as ADMIN.
+const invMode = new Map(); // adminId -> "take" | "ask"
+const modeOf = (p) => invMode.get(p.id) ?? "take";
+/** move one item from the player to the admin (true = done) */
+function grab(admin, label, it, set) {
+  const c = getContainer(admin);
+  if (!it) return false;
+  if (!c || c.emptySlotsCount < 1) return fail(admin, "Your inventory is full."), false;
+  const left = c.addItem(it);
+  set(left ?? undefined); // what did not fit stays with the player
+  const n = it.amount - (left?.amount ?? 0);
+  if (n > 0) log("ADMIN", admin.name, `took ${n}x ${it.typeId.replace("minecraft:", "")} from ${label}`);
+  if (left) return fail(admin, "Your inventory is full."), false;
+  return true;
+}
+function slotClick(label, getItem, setItem, reopen) {
+  return (p) => {
+    if (modeOf(p) === "ask") return itemActions(p, label, getItem, setItem, reopen);
+    const it = getItem();
+    if (grab(p, label, it, setItem)) ok(p, `Took §e${it.amount}x ${itemName(it)}`);
+    reopen(p);
+  };
+}
+function modeButton(f, slot, reopen) {
+  return (admin) => {
+    const take = modeOf(admin) === "take";
+    f.set(slot, {
+      icon: take ? icon("minecraft:hopper") : icon("minecraft:spyglass"),
+      name: take ? "§a§lClick = TAKE" : "§e§lClick = ASK",
+      lore: take ? ["§7One click moves the item", "§7to your inventory.", "", "§eClick: ASK mode", "§8(take / delete / look inside)"] : ["§7A click asks: take, delete", "§7or look inside a shulker.", "", "§eClick: TAKE mode"],
+      onClick: (p) => (invMode.set(p.id, take ? "ask" : "take"), reopen(p)),
+    });
+  };
+}
+
+//  Row 0: helmet chestplate leggings boots | offhand | take all, mode, info, refresh
 //  Rows 1-3: inventory   Row 4: hotbar   Row 5: buttons
 function viewInventory(admin, target) {
   if (!guard(admin)) return;
@@ -715,16 +751,42 @@ function viewInventory(admin, target) {
   const f = new ChestForm(`§8§l${target.name}'s Inventory`);
   const eq = target.getComponent("minecraft:equippable");
   const reopen = (p) => viewInventory(p, target);
-  ARMOR.forEach(([slot, label], i) => {
+  const label = `${target.name}'s inventory`;
+  ARMOR.forEach(([slot, lab], i) => {
     const it = eq?.getEquipment(EquipmentSlot[slot]);
     f.set(i, it
-      ? { ...describe(it, ["", "§eClick to take / delete"]), onClick: (p) => itemActions(p, `${target.name}'s ${label}`, () => eq.getEquipment(EquipmentSlot[slot]), (v) => eq.setEquipment(EquipmentSlot[slot], v), reopen) }
-      : { icon: GLASS, name: `§7${label}: §8empty` });
+      ? { ...describe(it, ["", "§eClick to take"]), onClick: slotClick(`${target.name}'s ${lab}`, () => eq.getEquipment(EquipmentSlot[slot]), (v) => eq.setEquipment(EquipmentSlot[slot], v), reopen) }
+      : { icon: GLASS, name: `§7${lab}: §8empty` });
   });
   const off = eq?.getEquipment(EquipmentSlot.Offhand);
-  f.set(5, off
-    ? { ...describe(off, ["", "§eClick to take / delete"]), onClick: (p) => itemActions(p, `${target.name}'s offhand`, () => eq.getEquipment(EquipmentSlot.Offhand), (v) => eq.setEquipment(EquipmentSlot.Offhand, v), reopen) }
+  f.set(4, off
+    ? { ...describe(off, ["", "§eClick to take"]), onClick: slotClick(`${target.name}'s offhand`, () => eq.getEquipment(EquipmentSlot.Offhand), (v) => eq.setEquipment(EquipmentSlot.Offhand, v), reopen) }
     : { icon: GLASS, name: "§7Offhand: §8empty" });
+  const c = getContainer(target);
+  f.set(5, {
+    icon: icon("minecraft:chest"),
+    name: "§6§lTake Everything",
+    lore: ["§7Armor, offhand, inventory and", "§7hotbar — until your inventory", "§7is full", "", "§eClick"],
+    onClick: (p) => {
+      let n = 0;
+      const all = [];
+      for (const [slot] of ARMOR) all.push([() => eq?.getEquipment(EquipmentSlot[slot]), (v) => eq.setEquipment(EquipmentSlot[slot], v)]);
+      all.push([() => eq?.getEquipment(EquipmentSlot.Offhand), (v) => eq.setEquipment(EquipmentSlot.Offhand, v)]);
+      for (let k = 0; k < (c?.size ?? 0); k++) all.push([() => c.getItem(k), (v) => c.setItem(k, v)]);
+      for (const [g, st] of all) {
+        let it;
+        try {
+          it = g();
+        } catch {}
+        if (!it) continue;
+        if (!grab(p, label, it, st)) break;
+        n += it.amount;
+      }
+      if (n) ok(p, `Took §e${n}§r items from §e${target.name}`);
+      reopen(p);
+    },
+  });
+  modeButton(f, 6, reopen)(admin);
   f.set(7, {
     icon: "textures/items/name_tag",
     name: `§e${target.name}`,
@@ -734,17 +796,14 @@ function viewInventory(admin, target) {
       `${DIM[target.dimension.id] ?? target.dimension.id}: §f${Math.floor(target.location.x)} ${Math.floor(target.location.y)} ${Math.floor(target.location.z)}`,
     ],
   });
-  f.set(4, { icon: GLASS, name: "" });
-  f.set(6, { icon: GLASS, name: "" });
   f.set(8, { icon: icon("minecraft:clock"), name: "§eRefresh", onClick: reopen });
 
-  const c = getContainer(target);
   const place = (chestSlot, invSlot, extra = []) => {
     const it = c?.getItem(invSlot);
     if (!it) return;
     f.set(chestSlot, {
-      ...describe(it, extra.concat(["", "§eClick to take / delete"])),
-      onClick: (p) => itemActions(p, `${target.name}'s inventory`, () => c.getItem(invSlot), (v) => c.setItem(invSlot, v), reopen),
+      ...describe(it, extra.concat(["", modeOf(admin) === "take" ? "§eClick to take" : "§eClick: take / delete"])),
+      onClick: slotClick(label, () => c.getItem(invSlot), (v) => c.setItem(invSlot, v), reopen),
     });
   };
   for (let i = 9; i < 36; i++) place(i, i);
@@ -765,38 +824,154 @@ function viewInventory(admin, target) {
   f.bottomBar().show(admin);
 }
 
-//  Row 0: info   Rows 1-3: the 27 ender chest slots
-function viewEnder(admin, target) {
+// ---------------------------------------------------------------- ender chest (v3.22)
+// The game gives add-ons NO direct access to a player's ender chest. So it is
+// READ with commands: "has this player item X in the ender chest?" for every
+// item type (spread over a few ticks: no lag), then the slot and the amount of
+// each found item. Taking = the admin gets the same item and amount, the slot
+// is cleared. (Enchantments / names / shulker contents can't be read this way:
+// those come as a plain item — the page says so.)
+const enderCache = new Map(); // targetId -> { at, slots: [{ slot, id, n }] }
+const scanning = new Set();
+let allTypes = null;
+function itemTypeIds() {
+  if (allTypes) return allTypes;
+  try {
+    allTypes = ItemTypes.getAll().map((t) => t.id).filter((id) => id && id !== "minecraft:air" && !/^minecraft:(element_|chemistry|compound|light_block|info_update|unknown|reserved|client_request|moving_block|portal|end_portal|end_gateway|frosted_ice|bubble_column|water$|lava$|flowing)/.test(id));
+  } catch {
+    allTypes = [];
+  }
+  return allTypes;
+}
+function hasEnder(t, id, extra = "") {
+  try {
+    return (t.runCommand(`testfor @s[hasitem={item=${id},location=slot.enderchest${extra}}]`)?.successCount ?? 0) > 0;
+  } catch {
+    return false;
+  }
+}
+/** amount in one slot: binary search with quantity=N.. (1..64) */
+function amountIn(t, id, slot) {
+  let lo = 1, hi = 64;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (hasEnder(t, id, `,slot=${slot},quantity=${mid}..`)) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+function scanEnder(target, done) {
+  if (scanning.has(target.id)) return;
+  scanning.add(target.id);
+  const ids = itemTypeIds();
+  const found = [];
+  let k = 0;
+  const step = () => {
+    try {
+      if (!target.isValid) return scanning.delete(target.id);
+      const end = Math.min(ids.length, k + 120); // 120 checks a tick
+      for (; k < end; k++) if (hasEnder(target, ids[k])) found.push(ids[k]);
+      if (k < ids.length) return system.runTimeout(step, 1);
+      const slots = [];
+      for (const id of found) for (let s = 0; s < 27; s++) if (hasEnder(target, id, `,slot=${s}`)) slots.push({ slot: s, id, n: amountIn(target, id, s) });
+      slots.sort((a, b) => a.slot - b.slot);
+      enderCache.set(target.id, { at: Date.now(), slots });
+    } catch {}
+    scanning.delete(target.id);
+    done();
+  };
+  step();
+}
+function viewEnder(admin, target, rescan = false) {
   if (!guard(admin)) return;
   if (!target.isValid) return fail(admin, "That player is offline.");
+  const cached = enderCache.get(target.id);
+  if (rescan || !cached || Date.now() - cached.at > 15000) {
+    admin.sendMessage(`§7Reading §e${target.name}§7's ender chest...`);
+    return scanEnder(target, () => admin.isValid && viewEnder(admin, target));
+  }
   const f = new ChestForm(`§8§l${target.name}'s Ender Chest`);
   const reopen = (p) => viewEnder(p, target);
-  let c;
-  try {
-    c = target.getComponent("minecraft:ender_inventory")?.container;
-  } catch {}
   for (let i = 0; i < 9; i++) f.set(i, { icon: GLASS, name: "" });
-  f.set(4, { icon: icon("minecraft:ender_chest"), name: `§5§l${target.name}'s Ender Chest` });
-  if (!c) {
-    f.set(22, {
-      icon: UNKNOWN_ICON,
-      name: "§cNot available",
-      lore: ["Could not read this", "player's ender chest."],
-    });
-  } else {
-    for (let i = 0; i < Math.min(27, c.size); i++) {
-      const it = c.getItem(i);
-      if (!it) continue;
-      f.set(9 + i, {
-        ...describe(it, ["", "§eClick to take / delete"]),
-        onClick: (p) => itemActions(p, `${target.name}'s ender chest`, () => c.getItem(i), (v) => c.setItem(i, v), reopen),
-      });
+  f.set(4, {
+    icon: icon("minecraft:ender_chest"),
+    name: `§5§l${target.name}'s Ender Chest`,
+    lore: [`§7${cached.slots.length}§7 slot(s) with items`, "", "§eClick an item to TAKE it", "§8Enchantments, names and shulker", "§8contents can't be read here:", "§8they come as a normal item."],
+  });
+  const take = (p, e) => {
+    const c = getContainer(p);
+    if (!c || c.emptySlotsCount < 1) return fail(p, "Your inventory is full.");
+    // still there?
+    if (!hasEnder(target, e.id, `,slot=${e.slot},quantity=${e.n}..`)) return fail(p, "That item changed — refreshed.");
+    let it;
+    try {
+      it = new ItemStack(e.id, e.n);
+    } catch {
+      return fail(p, "This item can't be made — it stays.");
     }
+    const left = c.addItem(it);
+    const rest = left?.amount ?? 0;
+    try {
+      target.runCommand(rest ? `replaceitem entity @s slot.enderchest ${e.slot} ${e.id} ${rest}` : `replaceitem entity @s slot.enderchest ${e.slot} air`);
+    } catch {}
+    log("ADMIN", p.name, `took ${e.n - rest}x ${e.id.replace("minecraft:", "")} from ${target.name}'s ender chest`);
+    // the page is updated without reading the whole chest again
+    const cc = enderCache.get(target.id);
+    if (cc) {
+      if (rest) e.n = rest;
+      else cc.slots = cc.slots.filter((x) => x !== e);
+      cc.at = Date.now();
+    }
+    if (rest) return fail(p, "Your inventory is full."), false;
+    return true;
+  };
+  for (const e of cached.slots) {
+    f.set(9 + e.slot, {
+      icon: getIcon(e.id) ?? UNKNOWN_ICON,
+      amount: e.n,
+      name: `§f${prettyName(e.id.replace(/^\w+:/, ""))}`,
+      lore: [`§7Amount: §f${e.n}`, `§8${e.id}`, "", "§eClick to take"],
+      onClick: (p) => {
+        if (take(p, e) === true) ok(p, `Took §e${e.n}x ${prettyName(e.id.replace(/^\w+:/, ""))}§r from the ender chest`);
+        reopen(p);
+      },
+    });
   }
+  if (!cached.slots.length) f.set(22, { icon: GLASS, name: "§7The ender chest is empty" });
   for (let i = 36; i < 45; i++) f.set(i, { icon: GLASS, name: "" });
   f.set(45, back((p) => playerChoice(p, target)));
   f.set(47, { icon: icon("minecraft:chest"), name: "§aInventory", onClick: (p) => viewInventory(p, target) });
-  f.set(49, { icon: icon("minecraft:clock"), name: "§eRefresh", onClick: reopen });
+  f.set(48, {
+    icon: icon("minecraft:hopper"),
+    name: "§6§lTake Everything",
+    lore: ["§7Until your inventory is full", "", "§eClick"],
+    onClick: (p) => {
+      let n = 0;
+      for (const e of cached.slots) {
+        if (take(p, e) !== true) break;
+        n += e.n;
+      }
+      if (n) ok(p, `Took §e${n}§r items from §e${target.name}§r's ender chest`);
+      reopen(p);
+    },
+  });
+  f.set(49, { icon: icon("minecraft:clock"), name: "§eRefresh", lore: ["§7Read the chest again"], onClick: (p) => viewEnder(p, target, true) });
+  f.set(50, {
+    icon: icon("minecraft:lava_bucket"),
+    name: "§c§lEmpty the Ender Chest",
+    lore: ["§7Deletes everything in it", "", "§cClick (no undo)"],
+    onClick: (p) => {
+      for (let s = 0; s < 27; s++) {
+        try {
+          target.runCommand(`replaceitem entity @s slot.enderchest ${s} air`);
+        } catch {}
+      }
+      log("ADMIN", p.name, `emptied ${target.name}'s ender chest`);
+      enderCache.set(target.id, { at: Date.now(), slots: [] });
+      ok(p, `Emptied §e${target.name}§r's ender chest`);
+      reopen(p);
+    },
+  });
   f.set(53, close());
   f.bottomBar().show(admin);
 }
@@ -2071,3 +2246,4 @@ async function editSettings(admin) {
   log("ADMIN", admin.name, `settings: start $${next.startMoney}, homes ${next.maxHomes}, tpa ${next.tpaSeconds}s, autosell ${next.autoSell ? "on" : "off"}, bundle ban ${next.banBundles ? "on" : "off"}`);
   openEdit(admin);
 }
+export { viewInventory as adminViewInventory, viewEnder as adminViewEnder };
