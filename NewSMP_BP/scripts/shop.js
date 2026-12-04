@@ -57,6 +57,12 @@ const ORE_DROPS = {
   "minecraft:glowstone": ["minecraft:glowstone_dust", 4, 2],
 };
 
+/** "minecraft:cut_copper" -> "minecraft:waxed_cut_copper" (copper_block -> waxed_copper) */
+function waxedId(id) {
+  const n = id.replace("minecraft:", "");
+  if (!/copper/.test(n) || /waxed|raw_|ingot|nugget|_ore|torch|sword|pickaxe|_axe|shovel|hoe|spear|helmet|chestplate|leggings|boots|armor|egg/.test(n)) return undefined;
+  return "minecraft:waxed_" + (n === "copper_block" ? "copper" : n);
+}
 export function invalidateShop() {
   cache = undefined;
 }
@@ -88,6 +94,16 @@ function data() {
       all.push(item);
       if (!byId.has(id)) byId.set(id, item);
     });
+    // v3.17: waxed copper (same prices as the normal copper: wax gives no profit)
+    for (const it of [...all]) {
+      const w = waxedId(it.id);
+      if (!w || byId.has(w) || all.some((x) => x.id === w) || !isValidItem(w)) continue;
+      const wi = { ...it, id: w, icon: getIcon(w) ?? it.icon, name: prettyName(w), pos: it.pos + 0.5, edited: !!edits.prices[w], disabled: disabled.has(w), limit: edits.limits[w] };
+      const o = edits.prices[w];
+      if (o) (wi.buy = Math.max(1, Math.floor(o[0]))), (wi.sell = Math.min(Math.max(0, Math.floor(o[1])), wi.buy - 1));
+      all.push(wi);
+      byId.set(w, wi);
+    }
     return { ...c, icon: getIcon(c.icon) ?? UNKNOWN_ICON, all };
   });
   // ore blocks (silk touch): with Fortune III one block gives up to `max` of its drop, so
@@ -166,12 +182,15 @@ export function perksOf(player) {
   const buy = Math.min(90, 100 - (100 - c.buy) * (100 - r.buy) / 100);
   return { buy, sell: c.sell + r.sell, crown: c, rank: r };
 }
-/** price per item for this player, after the rank / crown discount */
+/** price per item for this player, after the rank / crown discount.
+ *  v3.17: never below what the best seller can get for it (+1), so a friend with a
+ *  big discount can't buy for a sell-for-profit — the SELL prices stay as shown */
 export function buyPriceFor(player, item) {
   const d = perksOf(player).buy;
-  return d > 0 ? Math.max(1, Math.ceil(item.buy * (1 - d / 100))) : item.buy;
+  if (!(d > 0)) return item.buy;
+  const disc = Math.max(1, Math.ceil(item.buy * (1 - d / 100)));
+  return Math.min(item.buy, Math.max(disc, sellCeiling(item) + 1));
 }
-/** sell price per item for this player, after crown bonus — always below what they would pay */
 /** the biggest discount anybody can have (best rank + best crown) — in % */
 export function maxDiscount() {
   let crown = 0;
@@ -184,24 +203,36 @@ export function maxDiscount() {
   const rank = Math.max(0, ...RANKS.map((r) => r.pct));
   return Math.min(90, 100 - ((100 - crown) * (100 - rank)) / 100);
 }
-let maxDiscCache = { at: 0, v: 0 };
-const maxDisc = () => {
-  if (Date.now() - maxDiscCache.at > 10000) maxDiscCache = { at: Date.now(), v: maxDiscount() };
-  return maxDiscCache.v;
+/** the biggest sell bonus anybody can have (best rank + best crown) — in % */
+function maxSellBonus() {
+  let crown = 0;
+  try {
+    for (const k of crownKeys()) {
+      const c = crownCfg(k);
+      if (c?.on) crown = Math.max(crown, Math.max(0, Math.min(50, c.sell ?? 0)));
+    }
+  } catch {}
+  return Math.max(0, ...RANKS.map((r) => r.pct)) + crown;
+}
+let maxBonusCache = { at: 0, v: 0 };
+const maxBonus = () => {
+  if (Date.now() - maxBonusCache.at > 10000) maxBonusCache = { at: Date.now(), v: maxSellBonus() };
+  return maxBonusCache.v;
 };
-/** the cheapest any player can buy this item for, minus 1: nobody ever sells for more
- *  (else a friend with a big discount buys, another one with a big sell bonus sells) */
-export const sellCeiling = (item) => Math.max(0, Math.ceil(item.buy * (1 - maxDisc() / 100)) - 1);
+/** the most ANY player can sell one of this item for (best rank + best crown) */
+export const sellCeiling = (item) => (item?.sell > 0 ? Math.floor(item.sell * (1 + maxBonus() / 100)) : 0);
+/** sell price per item for this player: the shown price + the rank / crown bonus */
 export function sellPriceFor(player, item) {
   if (!(item?.sell > 0)) return 0;
   if (item.isHeart) return item.sell; // hearts: always the same price
-  const { sell: b, buy: d } = perksOf(player);
-  if (!b && !d) return Math.min(item.sell, sellCeiling(item));
-  // never past the item's recipe margin (with the discount applied to the ingredients too),
-  // so even with crown perks no recipe / villager trade can make money
-  const m = Math.min(1 + b / 100, (item.margin ?? 10) * (1 - d / 100));
+  const { sell: b } = perksOf(player);
+  if (!b) return item.sell;
+  // never past the item's recipe margin (with this player's real buy price), so even
+  // with perks no recipe / villager trade can make money
+  const pay = buyPriceFor(player, item);
+  const m = Math.max(1, Math.min(1 + b / 100, (item.margin ?? 10) * (pay / item.buy)));
   const s = Math.floor(item.sell * m);
-  return Math.max(0, Math.min(s, buyPriceFor(player, item) - 1, sellCeiling(item)));
+  return Math.max(item.sell, Math.min(s, pay - 1));
 }
 function perkLore(player) {
   const out = [];
@@ -281,7 +312,7 @@ export function gearValue(player, it) {
   const def = shopItem(it.typeId);
   const book = it.typeId === "minecraft:enchanted_book";
   if (!book && (!def || !(def.sell > 0) || def.isHeart || def.gen)) return 0;
-  let v = def && def.sell > 0 ? (player ? sellPriceFor(player, def) : Math.min(def.sell, sellCeiling(def))) : 0;
+  let v = def && def.sell > 0 ? (player ? sellPriceFor(player, def) : def.sell) : 0;
   let stars = 0;
   try {
     for (const e of it.getComponent("minecraft:enchantable")?.getEnchantments() ?? []) {
