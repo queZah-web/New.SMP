@@ -4101,5 +4101,14 @@ export const AR = {
 "Click to pick the teams":"اضغط لاختيار الفرق",
 "⏳ Starts in":"⏳ تبدأ بعد",
 "Starts in":"تبدأ بعد",
-"push them into the lava!":"ادفعهم إلى اللافا!"
+"push them into the lava!":"ادفعهم إلى اللافا!",
+"Stick: Knockback {}":"العصا: نوك باك {}",
+"Stick: Knockback I":"العصا: نوك باك I",
+"Stick: Knockback II":"العصا: نوك باك II",
+"Stick: Knockback III":"العصا: نوك باك III",
+"A small push":"دفعة خفيفة",
+"A normal push (Minecraft's best)":"دفعة عادية (أعلى شي بماين كرافت)",
+"A very strong push":"دفعة قوية جدًا",
+"(next fight)":"(من القتال الجاي)",
+"Stick:":"العصا:"
 };

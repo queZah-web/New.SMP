@@ -32,7 +32,11 @@ import { buildFrom, arenaBuilding } from "./arenabuild.js";
 //     ring wins (equal: the one closer to the middle)
 //   • the winners get the winner prize (each), everybody else the join prize
 // ======================================================================
-export const sumoDefaults = { sumoWin: 25000, sumoJoin: 1000, sumoTime: 90, sumoMax: 32, sumoTeamHit: false, sumoCount: 5 };
+export const sumoDefaults = { sumoWin: 25000, sumoJoin: 1000, sumoTime: 90, sumoMax: 32, sumoTeamHit: false, sumoCount: 5, sumoKb: 2 };
+// v3.34: sumoKb = the stick's Knockback (1, 2 or 3). The game's highest is II, so III = the
+// Knockback II stick + a stronger push on every hit (done here)
+const ROMAN = ["", "I", "II", "III"];
+const kbLevel = () => Math.max(1, Math.min(3, Math.floor(Number(cfg().sumoKb) || 2)));
 // v3.33: sumoCount = seconds of the countdown before every fight (3..60, the admin sets it)
 // v3.32: "Red vs Blue": the admin picks who is red and who is blue; rounds again and again
 //  • out ONLY when you touch the lava (falling off the ring is not enough: in all modes)
@@ -296,7 +300,14 @@ function giveKit(p, side) {
   clearBag(p);
   const inv = p.getComponent("minecraft:inventory")?.container;
   const eq = p.getComponent("minecraft:equippable");
-  inv?.setItem(0, kitItem("minecraft:stick", 1, { knockback: 2 }, "§f§lSumo Stick"));
+  const kb = kbLevel();
+  const stick = kitItem("minecraft:stick", 1, { knockback: Math.min(2, kb) }, `§f§lSumo Stick §7(Knockback ${ROMAN[kb]})`);
+  if (kb > 2) {
+    try {
+      stick.setLore([KIT_MARK, "§7Knockback III"]);
+    } catch {}
+  }
+  inv?.setItem(0, stick);
   inv?.setItem(1, kitItem("minecraft:cooked_beef", 8));
   const [, , rgb] = COLORS[side];
   [["Head", "helmet"], ["Chest", "chestplate"], ["Legs", "leggings"], ["Feet", "boots"]].forEach(([slot, part]) => {
@@ -736,11 +747,26 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
   }
   ev.cancel = true;
 });
-world.afterEvents.entityHurt.subscribe(({ hurtEntity }) => {
+world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource }) => {
   if (hurtEntity?.typeId !== "minecraft:player" || !S.match) return;
   if (!S.match.spot.has(hurtEntity.id)) return;
   try {
     hurtEntity.getComponent("minecraft:health")?.resetToMaxValue();
+  } catch {}
+  // Knockback III: a stronger push than the game's Knockback II (only a hit with the stick)
+  const att = damageSource?.damagingEntity;
+  if (kbLevel() < 3 || att?.typeId !== "minecraft:player" || S.match.phase !== "fight") return;
+  try {
+    const held = att.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Mainhand);
+    if (held?.typeId !== "minecraft:stick" || !hasKit(held)) return;
+    const dx = hurtEntity.location.x - att.location.x, dz = hurtEntity.location.z - att.location.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const t = hurtEntity;
+    system.run(() => {
+      try {
+        if (t.isValid) t.applyKnockback({ x: (dx / d) * 1.7, z: (dz / d) * 1.7 }, 0.42);
+      } catch {}
+    });
   } catch {}
 });
 world.beforeEvents.playerBreakBlock.subscribe((ev) => {
@@ -792,7 +818,7 @@ export function openSumo(player, goBack) {
   f.set(4, {
     icon: icon("minecraft:stick"),
     name: `§b§l🥋 Sumo ${modeName()}`,
-    lore: [S.phase === "idle" ? "§7No Sumo right now" : S.phase === "lobby" ? `§aOpen! §7${S.players.size} joined` : `§cRunning §7· round ${S.round}`, "", "§7Push the others into the lava!", "§7Everybody gets the same kit:", "§f• Stick (Knockback II)", "§f• Steaks §7· §fLeather armor §7· §fShield", "", "§7Your own items are kept safe", "§7and come back at the end.", "", `§7Winner: §6${fmt(c.sumoWin)}${S.mode > 1 || S.teamMode ? " §7each" : ""}`, `§7Everybody else: §6${fmt(c.sumoJoin)}`],
+    lore: [S.phase === "idle" ? "§7No Sumo right now" : S.phase === "lobby" ? `§aOpen! §7${S.players.size} joined` : `§cRunning §7· round ${S.round}`, "", "§7Push the others into the lava!", "§7Everybody gets the same kit:", `§f• Stick (Knockback ${ROMAN[kbLevel()]})`, "§f• Steaks §7· §fLeather armor §7· §fShield", "", "§7Your own items are kept safe", "§7and come back at the end.", "", `§7Winner: §6${fmt(c.sumoWin)}${S.mode > 1 || S.teamMode ? " §7each" : ""}`, `§7Everybody else: §6${fmt(c.sumoJoin)}`],
   });
   if (S.phase === "lobby" && !joined) f.set(22, { icon: "textures/smp/pane_lime", name: "§a§lJoin the Sumo", lore: ["§eClick to join"], onClick: (p) => joinSumo(p) });
   if (joined) f.set(22, { icon: "textures/smp/pane_red", name: "§c§lLeave the Sumo", lore: ["§7Your items come back", "", "§eClick to leave"], onClick: (p) => leaveSumo(p) });
@@ -816,7 +842,7 @@ export function openSumoAdmin(admin, goBack) {
   f.set(4, {
     icon: icon("minecraft:stick"),
     name: "§b§l🥋 Sumo",
-    lore: [a ? `§7Arena at §f${a.x} ${a.y} ${a.z}` : "§cNot built yet", `§7Mode: §f${modeName()}`, `§7Players: §f${S.players.size}/${c.sumoMax}`, `§7Winner: §6${fmt(c.sumoWin)} §7· others: §6${fmt(c.sumoJoin)}`, `§7Time per match: §f${c.sumoTime}s`],
+    lore: [a ? `§7Arena at §f${a.x} ${a.y} ${a.z}` : "§cNot built yet", `§7Mode: §f${modeName()}`, `§7Players: §f${S.players.size}/${c.sumoMax}`, `§7Winner: §6${fmt(c.sumoWin)} §7· others: §6${fmt(c.sumoJoin)}`, `§7Time per match: §f${c.sumoTime}s`, `§7Stick: §fKnockback ${ROMAN[kbLevel()]}`],
   });
   f.set(10, {
     icon: icon("minecraft:bricks"),
@@ -858,6 +884,22 @@ export function openSumoAdmin(admin, goBack) {
       if (S.phase === "idle") S.teamMode = true;
       re(p);
     },
+  });
+  // v3.34: the stick's knockback
+  [19, 20, 21].forEach((slot, i) => {
+    const lv = i + 1, on = kbLevel() === lv;
+    f.set(slot, {
+      icon: on ? icon("minecraft:stick") : "textures/smp/pane_gray",
+      green: on,
+      amount: lv,
+      name: `§f§lStick: Knockback ${ROMAN[lv]}`,
+      lore: [lv === 1 ? "§7A small push" : lv === 2 ? "§7A normal push (Minecraft's best)" : "§7A very strong push", "", on ? "§aChosen" : "§eClick to choose", "§8(next fight)"],
+      onClick: (p) => {
+        saveSettings({ ...getSettings(), sumoKb: lv });
+        log("ADMIN", p.name, `Sumo stick: Knockback ${lv}`);
+        re(p);
+      },
+    });
   });
   f.set(22, {
     icon: c.sumoTeamHit ? "textures/smp/pane_lime" : "textures/smp/pane_red",
