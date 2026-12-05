@@ -4098,5 +4098,8 @@ export const AR = {
 "Pick Teams & Start":"اختر الفرق وابدأ",
 "Rounds played:":"الجولات الملعوبة:",
 "Open the lobby first":"افتح اللوبي أولًا",
-"Click to pick the teams":"اضغط لاختيار الفرق"
+"Click to pick the teams":"اضغط لاختيار الفرق",
+"⏳ Starts in":"⏳ تبدأ بعد",
+"Starts in":"تبدأ بعد",
+"push them into the lava!":"ادفعهم إلى اللافا!"
 };

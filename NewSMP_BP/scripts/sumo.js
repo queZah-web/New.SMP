@@ -32,7 +32,8 @@ import { buildFrom, arenaBuilding } from "./arenabuild.js";
 //     ring wins (equal: the one closer to the middle)
 //   • the winners get the winner prize (each), everybody else the join prize
 // ======================================================================
-export const sumoDefaults = { sumoWin: 25000, sumoJoin: 1000, sumoTime: 90, sumoMax: 32, sumoTeamHit: false };
+export const sumoDefaults = { sumoWin: 25000, sumoJoin: 1000, sumoTime: 90, sumoMax: 32, sumoTeamHit: false, sumoCount: 5 };
+// v3.33: sumoCount = seconds of the countdown before every fight (3..60, the admin sets it)
 // v3.32: "Red vs Blue": the admin picks who is red and who is blue; rounds again and again
 //  • out ONLY when you touch the lava (falling off the ring is not enough: in all modes)
 //  • team mates can't hit / push each other (unless the admin allows it: sumoTeamHit)
@@ -644,14 +645,25 @@ system.runInterval(() => {
       } catch {}
     }
     if (m.t % 20 === 1) {
-      const n = 3 - Math.floor(m.t / 20);
+      const total = Math.max(3, Math.min(60, Math.floor(Number(cfg().sumoCount) || 5)));
+      const n = total - Math.floor(m.t / 20);
       if (n > 0) {
-        titleAll(`§e§l${n}`, `§c${teamName(m.sides[0])} §7vs §9${teamName(m.sides[1])}`);
-        soundAll("note.pling", 1);
+        const vs = `§c${teamName(m.sides[0])} §7vs §9${teamName(m.sides[1])}`;
+        // big numbers for the last 5 seconds and every 10; the bar the rest of the time
+        if (n <= 5 || n % 10 === 0 || n === total) {
+          titleAll(`${n <= 3 ? "§c" : n <= 5 ? "§6" : "§e"}§l${n}`, n === total ? `§7Starts in §f${n}s §8· ${vs}` : vs);
+          soundAll("note.pling", n <= 3 ? 1.2 : 1);
+        } else {
+          // (not in the same tick as a big number: it would cover it)
+          for (const id of S.players.keys()) {
+            const p = online(id);
+            if (p) actionBar(p, `§e⏳ Starts in §f§l${n}s §8· ${vs}`);
+          }
+        }
       } else {
         m.phase = "fight";
         m.t = 0;
-        titleAll("§a§lGO!", "§7push them off the ring!");
+        titleAll("§a§lGO!", "§7push them into the lava!");
         soundAll("note.pling", 2);
       }
     }
@@ -861,20 +873,21 @@ export function openSumoAdmin(admin, goBack) {
   f.set(16, {
     icon: icon("minecraft:gold_ingot"),
     name: "§6§lPrizes & Time",
-    lore: [`§7Winner: §6${fmt(c.sumoWin)}`, `§7Others: §6${fmt(c.sumoJoin)}`, `§7Time per match: §f${c.sumoTime}s`, `§7Most players: §f${c.sumoMax}`, "", "§eClick to change"],
+    lore: [`§7Winner: §6${fmt(c.sumoWin)}`, `§7Others: §6${fmt(c.sumoJoin)}`, `§7Time per match: §f${c.sumoTime}s`, `§7Countdown: §f${c.sumoCount}s`, `§7Most players: §f${c.sumoMax}`, "", "§eClick to change"],
     onClick: async (p) => {
       const res = await showForced(p, new ModalFormData().title("Sumo")
         .textField("Winner prize ($, each)", "25000", { defaultValue: String(c.sumoWin) })
         .textField("Prize for everybody else ($)", "1000", { defaultValue: String(c.sumoJoin) })
         .slider("Time per match (seconds)", 30, 300, { valueStep: 15, defaultValue: c.sumoTime })
-        .slider("Most players", 2, 48, { valueStep: 2, defaultValue: c.sumoMax }));
+        .slider("Most players", 2, 48, { valueStep: 2, defaultValue: c.sumoMax })
+        .slider("Countdown before the fight (seconds)", 3, 60, { valueStep: 1, defaultValue: Math.max(3, Math.min(60, c.sumoCount)) }));
       if (res && !res.canceled) {
-        const [w, j, t, mx] = res.formValues;
+        const [w, j, t, mx, cd] = res.formValues;
         const num = (v, d) => {
           const n = Math.floor(Number(String(v).replace(/[^0-9]/g, "")));
           return Number.isFinite(n) && n >= 0 && n <= 1e9 ? n : d;
         };
-        saveSettings({ ...getSettings(), sumoWin: num(w, c.sumoWin), sumoJoin: num(j, c.sumoJoin), sumoTime: Number(t), sumoMax: Number(mx) });
+        saveSettings({ ...getSettings(), sumoWin: num(w, c.sumoWin), sumoJoin: num(j, c.sumoJoin), sumoTime: Number(t), sumoMax: Number(mx), sumoCount: Number(cd) || 5 });
         log("ADMIN", p.name, "changed the Sumo settings");
       }
       re(p);
