@@ -8,9 +8,10 @@ import { ModalFormData } from "./i18n.js";
 import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced, setPriceInfo, rowCols } from "./chestui.js";
 import { CATALOG } from "./catalog.js";
 import { CATALOG_EXTRA } from "./catalog_extra.js";
+import { openPotions, setPotionDiscount, EFFECTS as POTION_EFFECTS } from "./potions.js";
 import { ITEM_ORDER } from "./shoporder.js";
 import { recordSale } from "./valuables.js";
-import { LAYOUT, PVP_ITEMS, GROUPS, SHOP_SLOTS, SHOP_HEARTS, SHOP_FREE, bucket, rankIn } from "./shoplayout.js";
+import { LAYOUT, PVP_ITEMS, GROUPS, SHOP_SLOTS, SHOP_HEARTS, SHOP_POTIONS, SHOP_FREE, bucket, rankIn } from "./shoplayout.js";
 import { OVERRIDES, DISABLED } from "./prices.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { openAutoSell } from "./autosell.js";
@@ -178,6 +179,7 @@ function data() {
 // ======================= crown + rank perks =======================
 /** buy discount / sell bonus in %: the server rank and the worn crown together
  *  (discounts multiply: -70% and -10% = -73%, never free; sell bonuses add up) */
+setPotionDiscount((p) => perksOf(p).buy);
 export function perksOf(player) {
   const c = crownPerks(player), r = rankPerks(player);
   const buy = Math.min(90, 100 - (100 - c.buy) * (100 - r.buy) / 100);
@@ -391,6 +393,13 @@ export function openShop(player) {
     name: "§c§l❤ Hearts",
     lore: ["§7Lifesteal hearts: more max", "§7health for good", "", `§7Next heart: ${fmt(nextPrice(player))}`, "", "§eClick to open"],
     onClick: (p) => openHeartShop(p, openShop),
+  });
+  // v3.31: potions (potions.js) in the middle of the nature row
+  f.set(SHOP_POTIONS, {
+    icon: "textures/smp/potions/pot_d_strength",
+    name: "§d§l🧪 Potions",
+    lore: [`${POTION_EFFECTS.length} potions: Drinkable,`, "Splash and Lingering", "Levels I, II...", "", "§eClick to browse"],
+    onClick: (p) => openPotions(p, openShop),
   });
   // every category has its own place (shoplayout.js): PVP in the middle, the rest around it
   const btn = (cat) => ({

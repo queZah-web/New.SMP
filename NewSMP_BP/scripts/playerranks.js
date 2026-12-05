@@ -26,7 +26,7 @@ export const RANKS = [
   { id: "netherite", name: "NETHERITE", text: "§c§lNETHERITE", color: "§c", homes: 12, pct: 25, price: "10$" },
   { id: "master", name: "MASTER", text: "§6§lMASTER", color: "§6", homes: 14, pct: 30, price: "12$" },
   { id: "master2", name: "MASTER II", text: "§d§lMASTER II", color: "§d", homes: 16, pct: 40, price: "14$" },
-  { id: "master3", name: "MASTER III", text: "§3§lMASTER III", color: "§b", homes: 18, pct: 50, price: "15$" },
+  { id: "master3", name: "MASTER III", text: "§3§lMASTER III", color: "§3", homes: 18, pct: 50, price: "15$" },
   { id: "legend", name: "LEGEND", text: "§6§lL§eE§6G§eE§6N§eD", color: "§6", homes: 20, pct: 70, price: "20$" },
 ].map((r, i) => ({ ...r, glyph: G(i), icon: `textures/smp/ranks/${r.id}`, tier: i + 1 }));
 const BY_ID = new Map(RANKS.map((r) => [r.id, r]));

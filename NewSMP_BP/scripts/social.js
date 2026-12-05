@@ -65,17 +65,25 @@ function saveHomes(player, homes) {
   player.setDynamicProperty("smp:homes", JSON.stringify(homes));
 }
 
-export function setHome(player, name = "home") {
-  name = String(name).toLowerCase().slice(0, 16);
+/** v3.31: /sethome with no name ADDS a home: "home", then "home2", "home3"... */
+export function nextHomeName(player) {
+  const homes = getHomes(player);
+  if (!homes.home) return "home";
+  for (let i = 2; i < 100; i++) if (!homes["home" + i]) return "home" + i;
+  return "home";
+}
+export function setHome(player, name) {
+  name = String(name ?? nextHomeName(player)).trim().toLowerCase().replace(/\s+/g, "_").slice(0, 16) || nextHomeName(player);
   const homes = getHomes(player);
   if (!homes[name] && Object.keys(homes).length >= maxHomes(player)) return fail(player, `You can only have ${maxHomes(player)} homes. Delete one in §e/homes§r or get a higher §e/ranks§r.`);
   homes[name] = here(player);
   saveHomes(player, homes);
-  ok(player, `Home §e${name}§r set!`);
+  ok(player, `Home §e${name}§r set! §7(${Object.keys(homes).length}/${maxHomes(player)})`);
 }
 
 export function delHome(player, name) {
   const homes = getHomes(player);
+  if (name === undefined || name === "") return Object.keys(homes).length ? openHomes(player, true) : fail(player, "You have no homes.");
   name = String(name).toLowerCase();
   if (!homes[name]) return fail(player, `Home §e${name}§r does not exist.`);
   delete homes[name];
@@ -85,11 +93,7 @@ export function delHome(player, name) {
 
 export function goHome(player, name) {
   const homes = getHomes(player);
-  if (name === undefined) {
-    const names = Object.keys(homes);
-    if (names.length === 1) name = names[0];
-    else return openHomes(player);
-  }
+  if (name === undefined || name === "") return openHomes(player); // v3.31: /home = your homes
   const key = String(name).toLowerCase();
   if (!homes[key]) return fail(player, `Home §e${name}§r does not exist.`);
   if (blockedByCombat(player)) return;
@@ -115,7 +119,7 @@ export function openHomes(player, del = false) {
   f.set(4, {
     icon: "textures/items/bed_red",
     name: "§b§lYour Homes",
-    lore: [`§7Homes: §f${names.length}§7 / §f${max}`, r ? `§7Your rank ${r.glyph} ${r.text}§r§7 gives §a${r.homes}` : "§7More homes with a §e/ranks", `§7Teleport wait: §f${tpWaitSecs()}s`, "",
+    lore: [`§7Homes: §f${names.length}§7 / §f${max}`, r ? `§7Your rank ${r.glyph} ${r.text}§r§7 gives §a${maxHomes(player)}` : "§7More homes with a §e/ranks", `§7Teleport wait: §f${tpWaitSecs()}s`, "",
       del ? "§cClick a home to delete it." : "§7Click a bed to go there."],
   });
   for (let i = 0; i < max; i++) {
@@ -134,9 +138,9 @@ export function openHomes(player, del = false) {
     f.set(48, {
       icon: "textures/items/bed_lime",
       name: "§a§lSet Home Here",
-      lore: names.length >= max && !homes.home ? ["§cAll home slots are used.", "§7Delete one first."] : ["§7Saves this spot as §e\"home\"", "§7(or §e/sethome <name>§7)", "", "§eClick to set"],
+      lore: names.length >= max ? ["§cAll home slots are used.", "§7Delete one first."] : [`§7Adds a new home: §e"${nextHomeName(player)}"`, "§7(or §e/sethome <name>§7)", "", "§eClick to set"],
       onClick: (p) => {
-        setHome(p, "home");
+        setHome(p);
         openHomes(p);
       },
     });
@@ -500,7 +504,7 @@ export function showCommands(p) {
     "§6§l✦ Commands ✦",
     "§b§lMenus: §r§e/menu §7· §e/settings §7· §e/dashboard §7· §e/commands",
     "§a§lMoney: §r§e/shop §7· §e/sell §7(§e/sell all§7) · §e/ah §7· §e/autosell §7(§e/as§7) · §e/pay §7· §e/money §7(§e/bal§7) · §e/baltop",
-    "§d§lTeleport: §r§e/spawn §7· §e/home §7/ §e/sethome §7/ §e/homes §7· §e/warp §7· §e/rtp §7· §e/back",
+    "§d§lTeleport: §r§e/spawn §7· §e/home §7/ §e/sethome §7/ §e/dhome §7· §e/warp §7· §e/rtp §7· §e/back",
     "§5§lTPA: §r§e/tpa §7(menu) · §e/tpa <player> §7· §e/tphere <player> §7· §e/tpaccept §7· §e/tpdeny",
     "§6§lRewards: §r§e/daily §7· §e/kit §7· §e/crates §7· §e/bounty §7· §e/crowns §7· §e/ranks",
     "§3§lTools: §r§e/mining §7· §e/upgrade §7· §e/nv §7· §e/healthbar §7· §e/outline",

@@ -242,10 +242,12 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
     }, true),
     { optional: [S("player"), I("amount")] }
   );
-  cmd("sethome", "Set a home", forPlayer((p, name) => setHome(p, name ?? "home")), { optional: [S("name")] });
-  cmd("home", "Teleport home / open homes menu", forPlayer((p, name) => goHome(p, name), true), { optional: [S("name")] });
-  cmd("homes", "Open homes menu", forPlayer(openHomes, true));
-  cmd("delhome", "Delete a home", forPlayer((p, name) => delHome(p, name)), { mandatory: [S("name")] });
+  // v3.31: /home = your homes, /home <name> = go there, /sethome = add one, /dhome <name> = delete
+  cmd("sethome", "Add a home here: /sethome [name]", forPlayer((p, name) => setHome(p, name)), { optional: [S("name")] });
+  cmd("home", "Your homes (/home <name> = teleport)", forPlayer((p, name) => goHome(p, name), true), { optional: [S("name")] });
+  cmd("homes", "Open homes menu", forPlayer((p) => openHomes(p), true));
+  cmd("dhome", "Delete a home: /dhome <name>", forPlayer((p, name) => delHome(p, name), true), { optional: [S("name")] });
+  cmd("delhome", "Delete a home (= /dhome)", forPlayer((p, name) => delHome(p, name), true), { optional: [S("name")] });
   cmd("spawn", "Teleport to spawn", forPlayer(goSpawn));
   cmd("warp", "Warps: /warp (menu) or /warp <name>", forPlayer((p, name) => (name ? goWarp(p, name) : openWarps(p)), true), { optional: [S("name")] });
   cmd("warps", "All the warps", forPlayer(openWarps, true));

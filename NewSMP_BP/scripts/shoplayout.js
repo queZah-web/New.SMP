@@ -122,7 +122,7 @@ export function rankIn(cat, typeId) {
 // and bottom, one group per row, PVP and Hearts in the middle column)
 //   row 0  ░ ░ ░ ░ Money ░ ░ ░ ░
 //   row 1  Stone  Dirt   Wood   Glass  Wool   Concrete Dyes  Nether  Lighting     (blocks)
-//   row 2  Ores   Farm   Saplng Plants  ░     Ocean   Food   Mobs    Eggs         (nature)
+//   row 2  Ores   Farm   Saplng Plants Potions Ocean   Food   Mobs    Eggs         (nature)
 //   row 3  Weapon Tools  Armor  Enchant PVP   Brewing Redst  Transp  Workst       (gear)
 //   row 4   ░     Deco   Shulk  Rare   Hearts Collect Spawn  Farms    ░          (more)
 //   row 5  AutoSell Sell SellAll ░ Search ░ Auction ░ Close
@@ -133,4 +133,5 @@ export const SHOP_SLOTS = {
   deco: 37, shulkers: 38, special: 39, collect: 41, spawners: 42, farms: 43,
 };
 export const SHOP_HEARTS = 40;
-export const SHOP_FREE = [22, 36, 44, 0, 1, 2, 3, 5, 6, 7, 8]; // a new category without a place goes here
+export const SHOP_POTIONS = 22; // v3.31: the potions (potions.js)
+export const SHOP_FREE = [36, 44, 0, 1, 2, 3, 5, 6, 7, 8]; // a new category without a place goes here
