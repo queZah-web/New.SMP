@@ -4110,5 +4110,13 @@ export const AR = {
 "A normal push (Minecraft's best)":"دفعة عادية (أعلى شي بماين كرافت)",
 "A very strong push":"دفعة قوية جدًا",
 "(next fight)":"(من القتال الجاي)",
-"Stick:":"العصا:"
+"Stick:":"العصا:",
+"Stick Damage: {}":"ضرر العصا: {}",
+"OFF (no health lost)":"طافي (ما ينزل الدم)",
+"OFF: a hit is still a hit and":"طافي: الضربة تبقى ضربة",
+"pushes the same, but the":"وتدفع نفس الشي، بس",
+"hearts don't go down.":"القلوب ما تنزل.",
+"Hits take no health":"الضربات ما تنزل الدم",
+"Hits take health":"الضربات تنزل الدم",
+"(it comes back)":"(ويرجع)"
 };

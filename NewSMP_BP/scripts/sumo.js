@@ -32,7 +32,16 @@ import { buildFrom, arenaBuilding } from "./arenabuild.js";
 //     ring wins (equal: the one closer to the middle)
 //   • the winners get the winner prize (each), everybody else the join prize
 // ======================================================================
-export const sumoDefaults = { sumoWin: 25000, sumoJoin: 1000, sumoTime: 90, sumoMax: 32, sumoTeamHit: false, sumoCount: 5, sumoKb: 2 };
+export const sumoDefaults = { sumoWin: 25000, sumoJoin: 1000, sumoTime: 90, sumoMax: 32, sumoTeamHit: false, sumoCount: 5, sumoKb: 2, sumoNoDmg: false };
+// v3.35: sumoNoDmg = the hits don't take health (Resistance 255 while fighting): the hit and
+// the push stay exactly the same, only the hearts don't go down
+const noDmg = () => !!cfg().sumoNoDmg;
+function shield(p, on) {
+  try {
+    if (on) p.addEffect("resistance", 20 * 60 * 10, { amplifier: 255, showParticles: false });
+    else if (p.getEffect?.("resistance")?.amplifier === 255) p.removeEffect("resistance");
+  } catch {}
+}
 // v3.34: sumoKb = the stick's Knockback (1, 2 or 3). The game's highest is II, so III = the
 // Knockback II stick + a stronger push on every hit (done here)
 const ROMAN = ["", "I", "II", "III"];
@@ -235,6 +244,7 @@ function release(player) {
   } catch {}
   S.players.delete(player.id);
   clearBag(player);
+  shield(player, false);
   try {
     player.getComponent("minecraft:health")?.resetToMaxValue();
     player.extinguishFire();
@@ -298,6 +308,7 @@ function kitItem(id, n = 1, ench = {}, name) {
 }
 function giveKit(p, side) {
   clearBag(p);
+      shield(p, false);
   const inv = p.getComponent("minecraft:inventory")?.container;
   const eq = p.getComponent("minecraft:equippable");
   const kb = kbLevel();
@@ -419,6 +430,7 @@ function nextMatch() {
     S.match.spot.set(id, { ...at, side });
     if (!p) return;
     giveKit(p, side);
+    shield(p, noDmg());
     try {
       p.getComponent("minecraft:health")?.resetToMaxValue();
       p.teleport(at, { dimension: world.getDimension(a.dim), facingLocation: { x: a.x + (side ? -10 : 10), y: a.y + 1, z: a.z + at.z - a.z } });
@@ -435,6 +447,7 @@ function outOfMatch(id, why) {
     const p = online(id), a = arena();
     if (p) {
       clearBag(p);
+      shield(p, false);
       try {
         p.extinguishFire();
         p.getComponent("minecraft:health")?.resetToMaxValue();
@@ -457,6 +470,7 @@ function endMatch(winSide) {
       const p = online(id), a = arena();
       if (!p) continue;
       clearBag(p);
+      shield(p, false);
       try {
         p.getComponent("minecraft:health")?.resetToMaxValue();
         if (a) p.teleport(standSpot(a), { dimension: world.getDimension(a.dim), facingLocation: center(a) });
@@ -747,21 +761,26 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
   }
   ev.cancel = true;
 });
-world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource }) => {
+world.afterEvents.entityHurt.subscribe(({ hurtEntity }) => {
   if (hurtEntity?.typeId !== "minecraft:player" || !S.match) return;
   if (!S.match.spot.has(hurtEntity.id)) return;
   try {
     hurtEntity.getComponent("minecraft:health")?.resetToMaxValue();
   } catch {}
-  // Knockback III: a stronger push than the game's Knockback II (only a hit with the stick)
-  const att = damageSource?.damagingEntity;
-  if (kbLevel() < 3 || att?.typeId !== "minecraft:player" || S.match.phase !== "fight") return;
+});
+// Knockback III: a stronger push than the game's Knockback II (only a hit with the stick).
+// (on the hit itself, so it also works when the stick takes no health: Resistance)
+world.afterEvents.entityHitEntity.subscribe(({ damagingEntity: att, hitEntity: t }) => {
+  const m = S.match;
+  if (!m || m.phase !== "fight" || kbLevel() < 3 || att?.typeId !== "minecraft:player" || t?.typeId !== "minecraft:player") return;
+  const st = m.spot.get(t.id)?.side, sa = m.spot.get(att.id)?.side;
+  if (st === undefined || sa === undefined || !m.alive[st].has(t.id) || !m.alive[sa].has(att.id)) return;
+  if (st === sa && !cfg().sumoTeamHit) return;
   try {
     const held = att.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Mainhand);
     if (held?.typeId !== "minecraft:stick" || !hasKit(held)) return;
-    const dx = hurtEntity.location.x - att.location.x, dz = hurtEntity.location.z - att.location.z;
+    const dx = t.location.x - att.location.x, dz = t.location.z - att.location.z;
     const d = Math.hypot(dx, dz) || 1;
-    const t = hurtEntity;
     system.run(() => {
       try {
         if (t.isValid) t.applyKnockback({ x: (dx / d) * 1.7, z: (dz / d) * 1.7 }, 0.42);
@@ -900,6 +919,17 @@ export function openSumoAdmin(admin, goBack) {
         re(p);
       },
     });
+  });
+  f.set(23, {
+    icon: c.sumoNoDmg ? "textures/smp/pane_lime" : "textures/smp/pane_red",
+    green: !!c.sumoNoDmg,
+    name: `§e§lStick Damage: ${c.sumoNoDmg ? "§aOFF (no health lost)" : "§cON"}`,
+    lore: ["§7OFF: a hit is still a hit and", "§7pushes the same, but the", "§7hearts don't go down.", "", c.sumoNoDmg ? "§aHits take no health" : "§cHits take health §8(it comes back)", "", "§eClick to switch §8(next fight)"],
+    onClick: (p) => {
+      saveSettings({ ...getSettings(), sumoNoDmg: !cfg().sumoNoDmg });
+      log("ADMIN", p.name, `Sumo stick damage: ${cfg().sumoNoDmg ? "off" : "on"}`);
+      re(p);
+    },
   });
   f.set(22, {
     icon: c.sumoTeamHit ? "textures/smp/pane_lime" : "textures/smp/pane_red",
