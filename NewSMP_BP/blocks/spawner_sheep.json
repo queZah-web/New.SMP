@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Sheep Spawner",
+   "minecraft:display_name": "Sheep Spawner",
    "minecraft:geometry": "geometry.smp_spawner_sheep",
    "minecraft:material_instances": {
     "*": {

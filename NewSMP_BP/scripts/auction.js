@@ -89,7 +89,7 @@ function canList(item) {
   }
   if (!item) return "Hold an item first.";
   if (BLOCKED.test(item.typeId)) return "This item can't be sold on the auction house.";
-  if (/^smp:(spawner|farm)_/.test(item.typeId)) return "Old spawners / farms no longer work: they can't be sold.";
+  if (/^smp:(spawner|farm|sp|fm)_/.test(item.typeId)) return "Spawners and farms can't be sold.";
   if (contentsOf(item)) return "Empty the shulker box first.";
   return null;
 }

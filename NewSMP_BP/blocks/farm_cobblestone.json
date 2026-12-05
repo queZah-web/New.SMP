@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Cobblestone Generator",
+   "minecraft:display_name": "Cobblestone Generator",
    "minecraft:geometry": "geometry.smp_farm_cobblestone",
    "minecraft:material_instances": {
     "*": {

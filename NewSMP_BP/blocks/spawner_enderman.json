@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Enderman Spawner",
+   "minecraft:display_name": "Enderman Spawner",
    "minecraft:geometry": "geometry.smp_spawner_enderman",
    "minecraft:material_instances": {
     "*": {

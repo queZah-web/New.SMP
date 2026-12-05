@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Pig Spawner",
+   "minecraft:display_name": "Pig Spawner",
    "minecraft:geometry": "geometry.smp_spawner_pig",
    "minecraft:material_instances": {
     "*": {

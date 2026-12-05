@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Sugar Cane Farm",
+   "minecraft:display_name": "Sugar Cane Farm",
    "minecraft:geometry": "geometry.smp_farm_sugarcane",
    "minecraft:material_instances": {
     "*": {

@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Cow Spawner",
+   "minecraft:display_name": "Cow Spawner",
    "minecraft:geometry": "geometry.smp_spawner_cow",
    "minecraft:material_instances": {
     "*": {

@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Creeper Spawner",
+   "minecraft:display_name": "Creeper Spawner",
    "minecraft:geometry": "geometry.smp_spawner_creeper",
    "minecraft:material_instances": {
     "*": {

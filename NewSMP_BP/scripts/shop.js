@@ -140,14 +140,14 @@ function data() {
   });
   cats.length = 0;
 
-  // Spawners + Farms (custom blocks, see generators.js). They sell back for 25%.
+  // Spawners + Farms (custom blocks, see generators.js). v3.28: they can't be sold, only bought.
   const gen = { spawner: [], farm: [] };
   generatorDefs().forEach((d, index) => {
     if (!isValidItem(d.id)) return;
     const o = edits.prices[d.id];
     const item = {
-      id: d.id, icon: d.icon, buy: o ? o[0] : d.price, sell: o ? o[1] : Math.floor(d.price * 0.25), max: 64, name: d.name, pos: order(d.id, index),
-      defBuy: d.price, defSell: Math.floor(d.price * 0.25), edited: !!o, disabled: disabled.has(d.id) || !d.enabled, gen: d, limit: edits.limits[d.id],
+      id: d.id, icon: d.icon, buy: o ? o[0] : d.price, sell: 0, max: 64, name: d.name, pos: order(d.id, index),
+      defBuy: d.price, defSell: 0, edited: !!o, disabled: disabled.has(d.id) || !d.enabled, gen: d, limit: edits.limits[d.id],
     };
     gen[d.kind].push(item);
     byId.set(d.id, item);

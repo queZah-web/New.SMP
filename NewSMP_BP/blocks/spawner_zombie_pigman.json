@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Zombified Piglin Spawner",
+   "minecraft:display_name": "Zombified Piglin Spawner",
    "minecraft:geometry": "geometry.smp_spawner_zombie_pigman",
    "minecraft:material_instances": {
     "*": {

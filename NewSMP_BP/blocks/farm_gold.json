@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Gold Farm",
+   "minecraft:display_name": "Gold Farm",
    "minecraft:geometry": "geometry.smp_farm_gold",
    "minecraft:material_instances": {
     "*": {

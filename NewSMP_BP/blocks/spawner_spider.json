@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Spider Spawner",
+   "minecraft:display_name": "Spider Spawner",
    "minecraft:geometry": "geometry.smp_spawner_spider",
    "minecraft:material_instances": {
     "*": {

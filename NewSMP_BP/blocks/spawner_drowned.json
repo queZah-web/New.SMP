@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Drowned Spawner",
+   "minecraft:display_name": "Drowned Spawner",
    "minecraft:geometry": "geometry.smp_spawner_drowned",
    "minecraft:material_instances": {
     "*": {

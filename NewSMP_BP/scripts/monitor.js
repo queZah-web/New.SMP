@@ -9,6 +9,7 @@ import { setLogHook, timeAgo, log } from "./logs.js";
 import { isStaff, isOwner } from "./ranks.js";
 import { knownPlayers } from "./knownplayers.js";
 import { watch } from "./staffcmds.js";
+import { placedByOwner, openGenerator, generatorDefs, parseKey } from "./generators.js";
 
 // ======================================================================
 //  👁 MONITORING (v3.27) — /opr → Monitoring
@@ -38,6 +39,8 @@ export const CATS = {
   staff: { name: "§c§lStaff Actions", icon: "minecraft:command_block", cap: 200 },
   death: { name: "§4§l☠ Deaths", icon: "minecraft:skeleton_skull", cap: 150 },
   join: { name: "§a§lJoin / Leave", icon: "minecraft:oak_door", cap: 200 },
+  sign: { name: "§e§l🪧 Signs", icon: "minecraft:oak_sign", cap: 150 },
+  hopper: { name: "§7§lHoppers", icon: "minecraft:hopper", cap: 200 },
 };
 const MAXLEN = 28000;
 export const monDefaults = {
@@ -312,6 +315,66 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   }, 40);
 });
 
+// ---------------------------------------------------------------- signs: who wrote what (v3.28)
+// A sign a player places / opens is watched for 60 s (one check every 2 s,
+// only while something is watched): every change is saved with their name.
+const SIDES = ["Front", "Back"];
+const signWatch = new Map(); // place key -> { dim, at, name, id, until, txt: [front, back] }
+const isSign = (id) => typeof id === "string" && id.includes("sign");
+const signText = (b, side) => {
+  try {
+    return String(b.getComponent("minecraft:sign")?.getText(side) ?? "").replace(/§./g, "").replace(/\s+/g, " ").trim().slice(0, 90);
+  } catch {
+    return "";
+  }
+};
+function watchSign(p, b) {
+  const k = `${b.dimension.id}|${b.location.x}|${b.location.y}|${b.location.z}`;
+  const old = signWatch.get(k);
+  signWatch.set(k, { dim: b.dimension.id, at: { ...b.location }, name: p.name, id: p.id, until: Date.now() + 60000, txt: old?.txt ?? SIDES.map((s) => signText(b, s)) });
+}
+const whereAt = (dim, l) => [dim.replace("minecraft:", ""), Math.floor(l.x), Math.floor(l.y), Math.floor(l.z)];
+system.runInterval(() => {
+  if (!signWatch.size) return;
+  const now = Date.now();
+  for (const [k, w] of signWatch) {
+    let b;
+    try {
+      b = world.getDimension(w.dim).getBlock(w.at);
+    } catch {}
+    if (!b || !isSign(b.typeId)) {
+      signWatch.delete(k);
+      continue;
+    }
+    SIDES.forEach((side, i) => {
+      const t = signText(b, side);
+      if (t === w.txt[i]) return;
+      w.txt[i] = t;
+      if (t) push("sign", { t: now, n: w.name, i: w.id, a: 0, d: `wrote (${side.toLowerCase()}): "${t}"`, w: whereAt(w.dim, w.at) });
+    });
+    if (now > w.until) signWatch.delete(k);
+  }
+}, 40);
+world.afterEvents.playerPlaceBlock.subscribe(({ block, player }) => {
+  try {
+    const t = block.typeId;
+    if (isSign(t)) watchSign(player, block);
+    else if (t === "minecraft:hopper") push("hopper", { t: Date.now(), n: player.name, i: player.id, a: 0, d: "placed a hopper", w: whereAt(block.dimension.id, block.location) });
+  } catch {}
+});
+world.afterEvents.playerInteractWithBlock.subscribe(({ block, player }) => {
+  try {
+    if (isSign(block?.typeId)) watchSign(player, block);
+  } catch {}
+});
+world.afterEvents.playerBreakBlock.subscribe(({ block, player, brokenBlockPermutation }) => {
+  try {
+    const t = brokenBlockPermutation?.type?.id;
+    if (t === "minecraft:hopper") push("hopper", { t: Date.now(), n: player.name, i: player.id, a: 0, d: "broke a hopper", w: whereAt(block.dimension.id, block.location) });
+    else if (isSign(t)) push("sign", { t: Date.now(), n: player.name, i: player.id, a: 0, d: "broke a sign", w: whereAt(block.dimension.id, block.location) });
+  } catch {}
+});
+
 // ======================================================================
 //  MENUS
 // ======================================================================
@@ -407,6 +470,24 @@ export function openMonitor(admin, links = {}) {
       pickOnlineP(p, "§8§l👁 Watch who?", (a, t) => watch(a, t), re);
     },
   });
+  for (const [cat, slot] of [["sign", 39], ["hopper", 41]]) {
+    const c = CATS[cat], n = unseen(admin, cat);
+    f.set(slot, {
+      icon: icon(c.icon),
+      amount: Math.max(1, Math.min(64, n)),
+      green: n > 0,
+      name: c.name,
+      lore: cat === "sign" ? ["§7Who wrote what on a sign", "§7(front and back) and where", n ? `§a${n} new` : "§7nothing new", "", "§eClick to open"] : ["§7Who placed / broke a hopper", "§7and where", n ? `§a${n} new` : "§7nothing new", "", "§eClick to open"],
+      onClick: (p) => catPage(p, cat, 0, null, re),
+    });
+  }
+  const placed = placedByOwner();
+  f.set(43, {
+    icon: "textures/smp/spawners/zombie",
+    name: "§5§l🧱 Who Placed Spawners",
+    lore: [`§7Players: §f${placed.length}`, `§7Placed blocks: §f${placed.reduce((a, [, l]) => a + l.length, 0)}`, "§7Every spawner / farm, who", "§7placed it, how many inside,", "§7where (teleport, open)", "", "§eClick to open"],
+    onClick: (p) => spawnerOwners(p, 0, re),
+  });
   const lv = liveOn(admin);
   f.set(40, {
     icon: icon(lv ? "minecraft:bell" : "minecraft:barrier"),
@@ -429,7 +510,7 @@ export function openMonitor(admin, links = {}) {
     onClick: (p) => editRules(p, re),
   });
   if (isOwner(admin)) {
-    f.set(43, {
+    f.set(53, {
       icon: icon("minecraft:lava_bucket"),
       name: "§c§lClear All Monitoring",
       lore: ["§7Owner only", "", "§eClick to clear"],
@@ -527,6 +608,63 @@ function pickPlayer(admin, goBack, page = 0) {
     },
   });
   if (page < pages - 1) f.set(51, { icon: ICON.next, name: "§eNext Page", onClick: (p) => pickPlayer(p, goBack, page + 1) });
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.bottomBar().show(admin);
+}
+
+// ---------------------------------------------------------------- who placed the spawners
+const defName = (t) => generatorDefs().find((d) => d.id === t)?.name ?? t.replace(/^smp:/, "");
+const defIcon = (t) => generatorDefs().find((d) => d.id === t || d.old === t)?.icon ?? UNKNOWN_ICON;
+function spawnerOwners(admin, page, goBack) {
+  if (!staffOnly(admin)) return;
+  const rows = placedByOwner();
+  const pages = Math.max(1, Math.ceil(rows.length / 45));
+  page = Math.min(Math.max(0, page), pages - 1);
+  const f = new ChestForm(`§8§l🧱 Who Placed Spawners §r§8(${page + 1}/${pages})`);
+  const re = (p) => spawnerOwners(p, page, goBack);
+  rows.slice(page * 45, page * 45 + 45).forEach(([owner, list], i) => {
+    const inside = list.reduce((a, [, e]) => a + (e.n ?? 1), 0);
+    const kinds = new Map();
+    for (const [, e] of list) kinds.set(e.t, (kinds.get(e.t) ?? 0) + (e.n ?? 1));
+    f.set(PAGE_SLOTS[i], {
+      icon: headIcon(owner),
+      amount: Math.max(1, Math.min(64, list.length)),
+      name: `§e${owner}`,
+      lore: [`§7Blocks: §f${list.length} §7· spawners inside: §f${inside}`, ...[...kinds].slice(0, 6).map(([t, n]) => `§8• §f${defName(t)} §7×${n}`), kinds.size > 6 ? `§8+${kinds.size - 6} more kinds` : "", "", "§eClick to see them"].filter((l) => l !== ""),
+      onClick: (p) => ownerSpawners(p, owner, 0, re),
+    });
+  });
+  if (!rows.length) f.set(22, { icon: icon("minecraft:paper"), name: "§7No spawners placed" });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
+  if (page > 0) f.set(47, { icon: ICON.prev, name: "§ePrevious Page", onClick: (p) => spawnerOwners(p, page - 1, goBack) });
+  if (page < pages - 1) f.set(51, { icon: ICON.next, name: "§eNext Page", onClick: (p) => spawnerOwners(p, page + 1, goBack) });
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.bottomBar().show(admin);
+}
+function ownerSpawners(admin, owner, page, goBack) {
+  if (!staffOnly(admin)) return;
+  const list = placedByOwner().find(([o]) => o === owner)?.[1] ?? [];
+  const pages = Math.max(1, Math.ceil(list.length / 45));
+  page = Math.min(Math.max(0, page), pages - 1);
+  const f = new ChestForm(`§8§l${owner} §r§8(${page + 1}/${pages})`);
+  list.slice(page * 45, page * 45 + 45).forEach(([key, e], i) => {
+    const at = parseKey(key);
+    const w = [at.dim.replace("minecraft:", ""), at.x, at.y, at.z];
+    f.set(PAGE_SLOTS[i], {
+      icon: defIcon(e.t),
+      amount: Math.max(1, Math.min(64, e.n ?? 1)),
+      name: `§f${defName(e.t)}${e.old ? " §8(old, replaced when a player is near)" : ""}`,
+      lore: [`§7Placed by: §e${owner}`, `§7Inside: §f${e.n ?? 1}`, `§7${placeText(w)}`, "", "§eClick: teleport there", e.old ? "" : "§eSneak + click: open it"].filter((l) => l !== ""),
+      onClick: (p) => {
+        if (p.isSneaking && !e.old) return openGenerator(p, key);
+        tpTo(p, w);
+      },
+    });
+  });
+  if (!list.length) f.set(22, { icon: icon("minecraft:paper"), name: "§7None" });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
+  if (page > 0) f.set(47, { icon: ICON.prev, name: "§ePrevious Page", onClick: (p) => ownerSpawners(p, owner, page - 1, goBack) });
+  if (page < pages - 1) f.set(51, { icon: ICON.next, name: "§eNext Page", onClick: (p) => ownerSpawners(p, owner, page + 1, goBack) });
   f.set(53, { icon: ICON.close, name: "§cClose", close: true });
   f.bottomBar().show(admin);
 }

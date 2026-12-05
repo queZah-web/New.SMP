@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Guardian Spawner",
+   "minecraft:display_name": "Guardian Spawner",
    "minecraft:geometry": "geometry.smp_spawner_guardian",
    "minecraft:material_instances": {
     "*": {

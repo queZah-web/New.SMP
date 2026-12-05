@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Cave Spider Spawner",
+   "minecraft:display_name": "Cave Spider Spawner",
    "minecraft:geometry": "geometry.smp_spawner_cave_spider",
    "minecraft:material_instances": {
     "*": {

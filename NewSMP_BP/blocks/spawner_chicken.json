@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Chicken Spawner",
+   "minecraft:display_name": "Chicken Spawner",
    "minecraft:geometry": "geometry.smp_spawner_chicken",
    "minecraft:material_instances": {
     "*": {

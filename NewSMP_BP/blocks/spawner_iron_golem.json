@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Iron Golem Spawner",
+   "minecraft:display_name": "Iron Golem Spawner",
    "minecraft:geometry": "geometry.smp_spawner_iron_golem",
    "minecraft:material_instances": {
     "*": {

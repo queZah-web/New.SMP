@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Witch Spawner",
+   "minecraft:display_name": "Witch Spawner",
    "minecraft:geometry": "geometry.smp_spawner_witch",
    "minecraft:material_instances": {
     "*": {

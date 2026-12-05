@@ -22,8 +22,11 @@ import { isStaff } from "./ranks.js";
 //  * Breaking: the event is cancelled and done by the script in ONE place:
 //    the data is deleted first, then everything goes into the inventory.
 //    Nothing ever drops on the ground, so nothing can be duplicated.
-//  * The OLD spawners / farms (smp:spawner_*, smp:farm_*) are retired:
-//    not sold, not bought, can't be placed or used, and drop nothing.
+//  * v3.28: the OLD spawners / farms (smp:spawner_*, smp:farm_*) are
+//    REPLACED by the new ones (same mob, same owner, same number inside,
+//    their stored loot kept): placed ones when a player comes near
+//    (a few per 5 s, no lag), items in inventories when they are seen.
+//  * No spawner can be sold (shop, auction house): only bought.
 // ======================================================================
 const ANIMALS = new Set(["cow", "pig", "chicken", "sheep", "squid", "glow_squid", "mooshroom", "rabbit"]);
 const newId = (d) => (d.kind === "farm" ? d.id.replace("smp:farm_", "smp:fm_") : d.id.replace("smp:spawner_", "smp:sp_"));
@@ -38,6 +41,12 @@ for (const d of BASE_DEFS) CUSTOM_NAMES[d.id] = d.name;
 
 // ---------------------------------------------------------------- old (retired) blocks
 export const isOldGenerator = (id) => /^smp:(spawner|farm)_/.test(id ?? "");
+/** the new id for an old one (undefined = not an old one) */
+export const newIdOf = (old) => {
+  if (!isOldGenerator(old)) return undefined;
+  const n = old.replace("smp:spawner_", "smp:sp_").replace("smp:farm_", "smp:fm_");
+  return BASE_DEFS.some((d) => d.id === n) ? n : undefined;
+};
 
 // ---------------------------------------------------------------- admin edits
 export function getGenEdits() {
@@ -246,14 +255,23 @@ function giveUpTo(player, id, n) {
 world.afterEvents.playerPlaceBlock.subscribe(({ block, player }) => {
   const t = block.typeId;
   if (isOldGenerator(t)) {
-    // a retired one: it can't be placed any more (the item is used up)
+    // an old item: the block becomes the new one at once
+    const dim = world.getDimension(block.dimension.id), at = { ...block.location };
     system.run(() => {
+      const nt = newIdOf(t);
       try {
-        block.setType("minecraft:air");
+        const b = dim.getBlock(at);
+        if (!nt || b?.typeId !== t) return;
+        b.setType(nt);
+        const key = keyOf(dim.id, at);
+        const r = registry();
+        r[key] = { t: nt, o: player.name, oid: player.id, n: 1 };
+        saveRegistry(r);
+        saveStorage(key, { items: {}, xp: 0, t: Date.now(), f: 0, k: 0 });
+        ok(player, `§e${defOf(nt).name}§r placed. §7Click it to open, hold another one and click to stack.`);
+        log("SPAWNER", player.name, `placed ${defOf(nt).name} at ${at.x} ${at.y} ${at.z}`);
       } catch {}
     });
-    fail(player, "This old spawner / farm no longer works. The new ones are in §e/shop§r.");
-    log("SPAWNER", player.name, `tried to place a retired ${t} (removed)`);
     return;
   }
   if (!isGenerator(t)) return;
@@ -341,19 +359,13 @@ function breakGenerator(player, key, type) {
 world.beforeEvents.playerBreakBlock.subscribe((ev) => {
   const t = ev.block.typeId;
   if (isOldGenerator(t)) {
-    // retired: breaks normally and drops nothing (its loot table is empty); the old data is cleaned
+    // an old one: replaced by the new one first, then picked up like any new one
+    ev.cancel = true;
     const key = keyOf(ev.block.dimension.id, ev.block.location);
     const player = ev.player;
     system.run(() => {
-      try {
-        const old = JSON.parse(world.getDynamicProperty("smp:spawners") ?? "{}");
-        if (old[key]) {
-          delete old[key];
-          world.setDynamicProperty("smp:spawners", JSON.stringify(old));
-        }
-        world.setDynamicProperty(`smp:sp:${key}`, undefined);
-      } catch {}
-      log("SPAWNER", player.name, `broke a retired ${t} (nothing dropped)`);
+      const nt = convertOld(key, player);
+      if (nt) breakGenerator(player, key, nt);
     });
     return;
   }
@@ -370,7 +382,10 @@ world.beforeEvents.playerInteractWithBlock.subscribe((e) => {
     e.cancel = true;
     if (!e.isFirstEvent) return;
     const p = e.player;
-    system.run(() => fail(p, "This old spawner / farm no longer works (break it to remove it). The new ones are in §e/shop§r."));
+    const key = keyOf(e.block.dimension.id, e.block.location);
+    system.run(() => {
+      if (convertOld(key, p)) openGenerator(p, key);
+    });
     return;
   }
   if (!isGenerator(t)) return;
@@ -696,4 +711,151 @@ export function generatorInfo(key) {
   if (!def) return null;
   const s = fresh(key);
   return { def, n: e.n ?? 1, items: total(s), xp: s.xp, pct: pct(s, def, e.n ?? 1) };
+}
+
+// ======================================================================
+//  v3.28: OLD → NEW (the old spawners are replaced, not switched off)
+// ======================================================================
+const OLD_REG = "smp:spawners";
+let oldCache;
+const oldReg = () => {
+  if (oldCache) return oldCache;
+  try {
+    oldCache = JSON.parse(world.getDynamicProperty(OLD_REG) ?? "{}");
+  } catch {
+    oldCache = {};
+  }
+  return oldCache;
+};
+const saveOldReg = () => world.setDynamicProperty(OLD_REG, Object.keys(oldCache).length ? JSON.stringify(oldCache) : undefined);
+/**
+ * Replaces the old block at `key` by the new one: same owner, same number
+ * inside (the old upgrades count as one each), its stored items and XP.
+ * Returns the new type (undefined = nothing there to replace).
+ */
+export function convertOld(key, player) {
+  const at = parseKey(key);
+  let b;
+  try {
+    b = world.getDimension(at.dim).getBlock(at);
+  } catch {}
+  if (!b) return undefined; // not loaded
+  const old = oldReg()[key];
+  if (!isOldGenerator(b.typeId)) {
+    if (old) {
+      delete oldCache[key]; // the block is gone: forget it
+      saveOldReg();
+      world.setDynamicProperty(`smp:sp:${key}`, undefined);
+    }
+    return isGenerator(b.typeId) ? b.typeId : undefined;
+  }
+  const nt = newIdOf(b.typeId);
+  if (!nt) return undefined;
+  const def = defOf(nt);
+  let items = {}, xp = 0;
+  try {
+    const st = JSON.parse(world.getDynamicProperty(`smp:sp:${key}`) ?? "{}");
+    items = st.items ?? {};
+    xp = Math.floor(st.xp ?? 0);
+  } catch {}
+  const n = Math.max(1, Math.min(cfg().stackMax, 1 + (old?.x?.length ?? 0)));
+  const s = { items, xp, t: Date.now(), f: 0, k: 0 };
+  s.k = Math.min(capKills(def, n), Math.round(weight(s, def)));
+  const r = registry();
+  r[key] = old?.o ? { t: nt, o: old.o, n } : { t: nt, o: player?.name ?? "?", oid: player?.id, n };
+  if (old?.h === 0) r[key].h = 0;
+  try {
+    b.setType(nt);
+  } catch {
+    return undefined;
+  }
+  saveRegistry(r);
+  saveStorage(key, s);
+  if (old) {
+    delete oldCache[key];
+    saveOldReg();
+  }
+  world.setDynamicProperty(`smp:sp:${key}`, undefined);
+  log("SPAWNER", r[key].o, `old ${def.name} x${n} at ${at.x} ${at.y} ${at.z} replaced by the new one`);
+  return nt;
+}
+/** the owner id is filled in the first time the owner is seen (old ones only had the name) */
+function fillOwnerIds(p) {
+  const r = registry();
+  let changed = false;
+  for (const e of Object.values(r)) if (!e.oid && e.o === p.name) (e.oid = p.id), (changed = true);
+  if (changed) saveRegistry(r);
+}
+
+// placed old ones: a few per 5 s, only where a player is near (the chunk is loaded) — no lag
+system.runInterval(() => {
+  const keys = Object.keys(oldReg());
+  if (!keys.length) return;
+  const players = world.getAllPlayers().map((p) => ({ dim: p.dimension.id, x: p.location.x, z: p.location.z }));
+  if (!players.length) return;
+  let done = 0;
+  for (const key of keys) {
+    if (done >= 8) break;
+    const at = parseKey(key);
+    if (!players.some((p) => p.dim === at.dim && Math.abs(p.x - at.x) < 64 && Math.abs(p.z - at.z) < 64)) continue;
+    done++;
+    try {
+      convertOld(key);
+    } catch {}
+  }
+}, 100);
+
+// old items in inventories: one player every 2 s (36 slots), and when they join
+function convertInventory(p) {
+  const c = getContainer(p);
+  if (!c) return;
+  let n = 0;
+  for (let i = 0; i < c.size; i++) {
+    const it = c.getItem(i);
+    const nt = it && newIdOf(it.typeId);
+    if (!nt) continue;
+    try {
+      c.setItem(i, new ItemStack(nt, it.amount));
+      n += it.amount;
+    } catch {}
+  }
+  if (n) {
+    p.sendMessage(`§a✔ §7Your §e${n}§7 old spawner${n > 1 ? "s were" : " was"} replaced by the new ones (same kind).`);
+    log("SPAWNER", p.name, `${n} old spawner items replaced by the new ones`);
+  }
+}
+let turn = 0;
+system.runInterval(() => {
+  const all = world.getAllPlayers();
+  if (!all.length) return;
+  const p = all[turn++ % all.length];
+  try {
+    convertInventory(p);
+  } catch {}
+}, 40);
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (!initialSpawn) return;
+  system.runTimeout(() => {
+    if (!player.isValid) return;
+    try {
+      convertInventory(player);
+      fillOwnerIds(player);
+    } catch {}
+  }, 60);
+});
+
+/** every placed one, grouped by who placed it (admin / monitoring) */
+export function placedByOwner() {
+  const m = new Map();
+  for (const [key, e] of Object.entries(registry())) {
+    const o = e.o ?? "?";
+    if (!m.has(o)) m.set(o, []);
+    m.get(o).push([key, e]);
+  }
+  for (const [key, e] of Object.entries(oldReg())) {
+    const o = e.o ?? "?";
+    if (!m.has(o)) m.set(o, []);
+    m.get(o).push([key, { t: e.t, o, n: 1 + (e.x?.length ?? 0), old: true }]);
+  }
+  return [...m.entries()].sort((a, b) => b[1].length - a[1].length);
 }

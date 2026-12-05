@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Wither Skeleton Spawner",
+   "minecraft:display_name": "Wither Skeleton Spawner",
    "minecraft:geometry": "geometry.smp_spawner_wither_skeleton",
    "minecraft:material_instances": {
     "*": {

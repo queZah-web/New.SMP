@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Blaze Spawner",
+   "minecraft:display_name": "Blaze Spawner",
    "minecraft:geometry": "geometry.smp_spawner_blaze",
    "minecraft:material_instances": {
     "*": {

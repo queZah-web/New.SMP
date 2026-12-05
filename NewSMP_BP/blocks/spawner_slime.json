@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Slime Spawner",
+   "minecraft:display_name": "Slime Spawner",
    "minecraft:geometry": "geometry.smp_spawner_slime",
    "minecraft:material_instances": {
     "*": {

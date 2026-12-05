@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Husk Spawner",
+   "minecraft:display_name": "Husk Spawner",
    "minecraft:geometry": "geometry.smp_spawner_husk",
    "minecraft:material_instances": {
     "*": {

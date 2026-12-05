@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "\u00a7c(Old) Ghast Spawner",
+   "minecraft:display_name": "Ghast Spawner",
    "minecraft:geometry": "geometry.smp_spawner_ghast",
    "minecraft:material_instances": {
     "*": {
