@@ -9,6 +9,7 @@ export const UNKNOWN_ICON = "textures/blocks/barrier";
 const EXTRA = {
   tropical_fish_bucket: "textures/items/bucket_tropical", golden_horse_armor: "textures/items/gold_horse_armor",
   golden_nautilus_armor: "textures/items/gold_horse_armor", banner: "textures/blocks/wool_colored_white",
+  firework_star: "textures/items/fireworks_charge",
 };
 
 // the Random / Mystery Boxes (mystery.js) look like shulkers

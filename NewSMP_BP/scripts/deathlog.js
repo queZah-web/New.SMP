@@ -160,21 +160,26 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
   const killer = damageSource?.damagingEntity instanceof Player ? damageSource.damagingEntity.name : undefined;
   system.runTimeout(() => {
     try {
-      const stacks = [];
+      const stacks = [], ents = [];
       for (const [t, e] of recent) {
         if (t < tick - 1 || !e.isValid || e.dimension.id !== dimId) continue;
         const l = e.location;
         if (Math.abs(l.x - at.x) > 4 || Math.abs(l.y - at.y) > 4 || Math.abs(l.z - at.z) > 4) continue;
         const st = e.getComponent("minecraft:item")?.itemStack;
-        if (st && st.typeId !== "smp:heart") stacks.push(st); // a lifesteal heart is never given back
+        if (st && st.typeId !== "smp:heart") stacks.push(st), ents.push(e); // a lifesteal heart is never given back
       }
       const a = records();
+      const t0 = Date.now();
+      if (ents.length) {
+        onGround.set(t0, { ents, tick: system.currentTick });
+        if (onGround.size > MAX) onGround.delete(onGround.keys().next().value);
+      }
       const n = (world.getDynamicProperty("smp:deaths_n") ?? 0) + 1;
       world.setDynamicProperty("smp:deaths_n", n);
       const dim = world.getDimension(dimId);
       const saved = stacks.length ? saveStacks(SID(n), dim, Math.floor(at.x), Math.floor(at.z), stacks) : false;
       a.unshift({
-        s: saved ? n : 0, t: Date.now(), n: name, i: id, c: why, k: killer,
+        s: saved ? n : 0, t: t0, n: name, i: id, c: why, k: killer,
         w: [dimId.replace("minecraft:", ""), Math.floor(at.x), Math.floor(at.y), Math.floor(at.z)],
         l: stacks.slice(0, 54).map(short), m: stacks.length,
       });
@@ -184,6 +189,27 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
     }
   }, 2);
 }, { entityTypes: ["minecraft:player"] });
+
+// ---------------------------------------------------------------- picked up again?
+// v3.30: the dropped item entities of each death are remembered (in memory only) so the
+// give-back can't duplicate items: what still lies on the ground is removed first, and if
+// some of it was picked up before it could despawn (5 min), staff must confirm.
+const onGround = new Map(); // record time -> { ents, tick }
+const DESPAWN = 6000;
+function groundState(r) {
+  const g = onGround.get(r.t);
+  if (!g) return { known: false, picked: 0, lying: [] };
+  const lying = g.ents.filter((e) => {
+    try {
+      return e.isValid;
+    } catch {
+      return false;
+    }
+  });
+  const despawned = system.currentTick - g.tick >= DESPAWN;
+  return { known: true, picked: despawned ? 0 : g.ents.length - lying.length, lying, despawned };
+}
+const confirmGive = new Map(); // admin id -> [record time, until]
 
 // ---------------------------------------------------------------- menus
 const staffOnly = (p) => (isStaff(p) ? true : (fail(p, "Only staff."), false));
@@ -244,6 +270,10 @@ function deathPage(admin, idx, t, goBack) {
     },
   });
   const online = world.getAllPlayers().find((x) => x.id === r.i || x.name === r.n);
+  const gs = groundState(r);
+  const groundLore = !gs.known ? ["§8(can't check if they picked", "§8their items up: server restarted)"]
+    : gs.picked ? [`§c⚠ ${gs.picked} dropped stack(s) were picked up`, "§cfrom the ground (by them or someone)", "§cGiving back may duplicate items!"]
+    : gs.lying.length ? [`§7${gs.lying.length} stack(s) still on the ground:`, "§7they are removed when you give back"] : [];
   f.set(49, {
     icon: getIcon(r.g ? "minecraft:barrier" : "minecraft:totem_of_undying") ?? UNKNOWN_ICON,
     green: !!r.s && !r.g && !!online,
@@ -251,7 +281,7 @@ function deathPage(admin, idx, t, goBack) {
     lore: r.g ? [`§7By ${r.g}, ${timeAgo(r.gt)}`, "§7(only once per death)"]
       : !r.s ? ["§cThe items of this death", "§cwere not saved"]
       : !online ? ["§c" + r.n + " is offline", "§7Do it when they are online"]
-      : ["§7The exact items (enchants,", "§7names, shulker contents)", "§7go to their inventory", "§7(what doesn't fit drops", "§7at their feet)", "", "§c⚠ Only once per death", "", "§eClick to give back"],
+      : ["§7The exact items (enchants,", "§7names, shulker contents)", "§7go to their inventory", "§7(what doesn't fit drops", "§7at their feet)", "", ...groundLore, ...(groundLore.length ? [""] : []), "§c⚠ Only once per death", "", gs.picked ? "§eClick twice to give back anyway" : "§eClick to give back"],
     onClick: (p) => {
       if (!staffOnly(p)) return;
       const a = records();
@@ -261,6 +291,16 @@ function deathPage(admin, idx, t, goBack) {
       const target = world.getAllPlayers().find((x) => x.id === rr.i || x.name === rr.n);
       if (!rr.s) return fail(p, "The items of this death were not saved."), re(p);
       if (!target) return fail(p, `${rr.n} is offline.`), re(p);
+      // picked up from the ground already? ask again (a second click within 15 s)
+      const g = groundState(rr);
+      if (g.picked) {
+        const c0 = confirmGive.get(p.id);
+        if (!c0 || c0[0] !== rr.t || c0[1] < Date.now()) {
+          confirmGive.set(p.id, [rr.t, Date.now() + 15000]);
+          return fail(p, `§e${g.picked}§r of the dropped stacks were already picked up. Click again within 15 s to give everything back anyway.`), re(p);
+        }
+      }
+      confirmGive.delete(p.id);
       // marked FIRST: a second click can never give it twice
       rr.g = p.name;
       rr.gt = Date.now();
@@ -272,6 +312,13 @@ function deathPage(admin, idx, t, goBack) {
         saveRecords(a);
         return fail(p, "Could not read the saved items here. Try again in a moment."), re(p);
       }
+      // what still lies on the ground goes away first (no double items)
+      for (const e of g.lying) {
+        try {
+          e.remove();
+        } catch {}
+      }
+      onGround.delete(rr.t);
       const c = getContainer(target);
       let n = 0;
       for (const st of stacks) {

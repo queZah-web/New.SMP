@@ -7,6 +7,7 @@ import { ItemStack } from "@minecraft/server";
 import { ModalFormData } from "./i18n.js";
 import { ChestForm, GLASS_DARK, INNER_SLOTS, PAGE_SLOTS, showForced, setPriceInfo, rowCols } from "./chestui.js";
 import { CATALOG } from "./catalog.js";
+import { CATALOG_EXTRA } from "./catalog_extra.js";
 import { ITEM_ORDER } from "./shoporder.js";
 import { recordSale } from "./valuables.js";
 import { LAYOUT, PVP_ITEMS, GROUPS, SHOP_SLOTS, SHOP_HEARTS, SHOP_FREE, bucket, rankIn } from "./shoplayout.js";
@@ -74,7 +75,7 @@ function data() {
   const order = (id, i) => (edits.order[id] !== undefined ? edits.order[id] - 0.5 : i);
   const cats = CATALOG.map((c) => {
     const all = [];
-    sortedItems(c.items).forEach(([id, buyRaw, sellRaw, margin], index) => {
+    sortedItems([...c.items, ...(CATALOG_EXTRA[c.id] ?? [])]).forEach(([id, buyRaw, sellRaw, margin], index) => {
       if (!isValidItem(id) || isBundle(id)) return; // missing in this game version / bundles are banned
       const o = edits.prices[id] ?? OVERRIDES[id];
       const buy = Math.max(1, Math.floor(o ? o[0] : buyRaw));
@@ -597,6 +598,15 @@ function openTrade(player, item, goBack) {
     });
   }
 
+  // v3.30: Bad Omen straight from the shop (level I-V, like drinking an Ominous Bottle of that level)
+  if (item.id === "minecraft:ominous_bottle") {
+    f.set(40, {
+      icon: item.icon,
+      name: "§c§lGet Bad Omen Now",
+      lore: ["Get the §cBad Omen§r effect right now", "(level I to V, 100 minutes)", "Walk into a village to start a raid,", "or into a trial chamber for ominous trials", "", "§eClick to choose the level"],
+      onClick: (p) => openBadOmen(p, item, reopen),
+    });
+  }
   if (!item.gen && ecfg().enchOn && isEnchantableId(item.id)) {
     f.set(40, {
       icon: getIcon("minecraft:enchanted_book"),
@@ -616,6 +626,57 @@ function openTrade(player, item, goBack) {
   f.set(49, balanceItem(player));
   f.set(53, closeBtn());
   shopInventory(f).border().show(player);
+}
+
+// v3.30: Bad Omen levels; each level costs one Ominous Bottle more (I = 1 bottle ... V = 5)
+const OMEN_TICKS = 120000; // 100 minutes, like the bottle
+const ROMAN = ["I", "II", "III", "IV", "V"];
+function openBadOmen(player, item, goBack) {
+  const f = new ChestForm("§8§lBad Omen");
+  const each = buyPriceFor(player, item);
+  let cur;
+  try {
+    cur = player.getEffect("bad_omen");
+  } catch {}
+  f.set(4, balanceItem(player));
+  f.set(13, {
+    icon: item.icon,
+    name: "§c§lBad Omen",
+    lore: ["A raid starts when you walk into a village.", "In a trial chamber, it turns into Trial Omen.", "", cur ? `§7You have: §cBad Omen ${ROMAN[cur.amplifier] ?? cur.amplifier + 1}` : "§7You don't have it now"],
+  });
+  for (let lv = 1; lv <= 5; lv++) {
+    const cost = each * lv;
+    f.set(19 + lv, {
+      icon: item.icon,
+      amount: lv,
+      name: `§cBad Omen ${ROMAN[lv - 1]}`,
+      lore: [`Cost: ${fmt(cost)}`, "Lasts 100 minutes", getMoney(player) >= cost ? "§eClick to get it" : "§cNot enough money"],
+      onClick: (p) => {
+        giveOmen(p, item, lv);
+        goBack(p);
+      },
+    });
+  }
+  f.set(45, backTo(goBack));
+  f.set(53, closeBtn());
+  shopInventory(f).border().show(player);
+}
+function giveOmen(player, item, lv) {
+  if (item.disabled) return fail(player, "This item is disabled.");
+  const lim = limitState(player, item);
+  if (lim && lv > lim.left) return fail(player, `You reached the limit for §e${item.name}§r (${lim.n} per ${PERIOD_NAME[lim.p] ?? lim.p}).`);
+  const cost = buyPriceFor(player, item) * lv;
+  if (getMoney(player) < cost || !takeMoney(player, cost)) return fail(player, `You need ${fmt(cost)}§r for that.`);
+  try {
+    player.addEffect("bad_omen", OMEN_TICKS, { amplifier: lv - 1, showParticles: true });
+  } catch {
+    addMoney(player, cost); // could not add it: money back
+    return fail(player, "Bad Omen could not be given here.");
+  }
+  moneyFx(player, cost, true);
+  addLimitUse(player, item, lv);
+  ok(player, `You now have §cBad Omen ${ROMAN[lv - 1]}§r for 100 minutes (${fmt(cost)}).`);
+  log("BUY", player.name, `bought Bad Omen ${lv} for $${cost}`);
 }
 
 function buy(player, item, n) {
