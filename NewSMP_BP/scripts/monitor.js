@@ -9,6 +9,7 @@ import { setLogHook, timeAgo, log } from "./logs.js";
 import { isStaff, isOwner } from "./ranks.js";
 import { knownPlayers } from "./knownplayers.js";
 import { watch } from "./staffcmds.js";
+import { openDeathLog } from "./deathlog.js";
 import { placedByOwner, openGenerator, generatorDefs, parseKey } from "./generators.js";
 
 // ======================================================================
@@ -37,7 +38,7 @@ export const CATS = {
   spawner: { name: "§5§lSpawners", icon: "minecraft:trial_spawner", cap: 150 },
   money: { name: "§d§lOther Money", icon: "minecraft:sunflower", cap: 150 },
   staff: { name: "§c§lStaff Actions", icon: "minecraft:command_block", cap: 200 },
-  death: { name: "§4§l☠ Deaths", icon: "minecraft:skeleton_skull", cap: 150 },
+  death: { name: "§4§l☠ Deaths & Lost Items", icon: "minecraft:skeleton_skull", cap: 150 },
   join: { name: "§a§lJoin / Leave", icon: "minecraft:oak_door", cap: 200 },
   sign: { name: "§e§l🪧 Signs", icon: "minecraft:oak_sign", cap: 150 },
   hopper: { name: "§7§lHoppers", icon: "minecraft:hopper", cap: 200 },
@@ -428,7 +429,7 @@ export function openMonitor(admin, links = {}) {
       green: n > 0,
       name: c.name,
       lore: [n ? `§a${n} new` : "§7nothing new", `§7Kept: §f${all}`, "", "§eClick to open"],
-      onClick: (p) => catPage(p, cat, 0, null, re),
+      onClick: (p) => (cat === "death" ? (markSeen(p, "death"), openDeathLog(p, re)) : catPage(p, cat, 0, null, re)),
     });
   }
   f.set(23, {
