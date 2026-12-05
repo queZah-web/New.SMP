@@ -16,6 +16,8 @@ const BOX_COLORS = { random_s: "yellow", random_m: "orange", random_l: "magenta"
 export function getIcon(typeId) {
   if (typeId?.startsWith("smp:spawner_")) return `textures/smp/spawners/${typeId.slice(12)}`;
   if (typeId?.startsWith("smp:farm_")) return `textures/smp/farms/${typeId.slice(9)}`;
+  if (typeId?.startsWith("smp:sp_")) return `textures/smp/spawners/${typeId.slice(7)}`;
+  if (typeId?.startsWith("smp:fm_")) return `textures/smp/farms/${typeId.slice(7)}`;
   if (typeId?.startsWith("smp:crown_")) return `textures/smp/crowns/${typeId.slice(10)}_icon`;
   if (typeId?.startsWith("smp:box_")) return `textures/smp/blocks/${BOX_COLORS[typeId.slice(8)] ?? "purple"}_shulker_box`;
   if (!typeId || !typeId.startsWith("minecraft:")) return undefined;

@@ -60,9 +60,13 @@ function load() {
   return all;
 }
 
+// v3.27: the monitoring (monitor.js) sees EVERY line first, also the small ones
+let hook = null;
+export const setLogHook = (fn) => (hook = fn);
 export function log(type, playerName, text) {
   try {
     const t = String(text);
+    if (hook) hook(type, String(playerName), t);
     if (!worthLogging(type, t)) return;
     const a = load();
     a.push([Date.now(), type, String(playerName).slice(0, 24), t.slice(0, MAX_TEXT)]);

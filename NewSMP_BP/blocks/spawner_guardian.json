@@ -4,7 +4,7 @@
   "description": {
    "identifier": "smp:spawner_guardian",
    "menu_category": {
-    "category": "items"
+    "category": "none"
    },
    "traits": {
     "minecraft:placement_direction": {
@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "Guardian Spawner",
+   "minecraft:display_name": "\u00a7c(Old) Guardian Spawner",
    "minecraft:geometry": "geometry.smp_spawner_guardian",
    "minecraft:material_instances": {
     "*": {

@@ -4,7 +4,7 @@
   "description": {
    "identifier": "smp:spawner_husk",
    "menu_category": {
-    "category": "items"
+    "category": "none"
    },
    "traits": {
     "minecraft:placement_direction": {
@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "Husk Spawner",
+   "minecraft:display_name": "\u00a7c(Old) Husk Spawner",
    "minecraft:geometry": "geometry.smp_spawner_husk",
    "minecraft:material_instances": {
     "*": {

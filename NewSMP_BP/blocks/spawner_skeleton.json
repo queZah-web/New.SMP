@@ -4,7 +4,7 @@
   "description": {
    "identifier": "smp:spawner_skeleton",
    "menu_category": {
-    "category": "items"
+    "category": "none"
    },
    "traits": {
     "minecraft:placement_direction": {
@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "Skeleton Spawner",
+   "minecraft:display_name": "\u00a7c(Old) Skeleton Spawner",
    "minecraft:geometry": "geometry.smp_spawner_skeleton",
    "minecraft:material_instances": {
     "*": {

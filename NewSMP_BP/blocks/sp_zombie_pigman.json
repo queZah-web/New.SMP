@@ -1,0 +1,91 @@
+{
+ "format_version": "1.21.60",
+ "minecraft:block": {
+  "description": {
+   "identifier": "smp:sp_zombie_pigman",
+   "menu_category": {
+    "category": "items"
+   },
+   "traits": {
+    "minecraft:placement_direction": {
+     "enabled_states": [
+      "minecraft:cardinal_direction"
+     ]
+    }
+   }
+  },
+  "components": {
+   "minecraft:display_name": "Zombified Piglin Spawner",
+   "minecraft:geometry": "geometry.smp_spawner_zombie_pigman",
+   "minecraft:material_instances": {
+    "*": {
+     "texture": "smp_spawner_cage",
+     "render_method": "alpha_test"
+    },
+    "mob": {
+     "texture": "smp_mob_zombie_pigman",
+     "render_method": "alpha_test"
+    }
+   },
+   "minecraft:destructible_by_mining": {
+    "seconds_to_destroy": 4
+   },
+   "minecraft:destructible_by_explosion": {
+    "explosion_resistance": 1200
+   },
+   "minecraft:loot": "loot_tables/empty.json",
+   "minecraft:light_dampening": 0,
+   "minecraft:map_color": "#1d2b3a"
+  },
+  "permutations": [
+   {
+    "condition": "q.block_state('minecraft:cardinal_direction') == 'north'",
+    "components": {
+     "minecraft:transformation": {
+      "rotation": [
+       0,
+       180,
+       0
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:cardinal_direction') == 'south'",
+    "components": {
+     "minecraft:transformation": {
+      "rotation": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:cardinal_direction') == 'east'",
+    "components": {
+     "minecraft:transformation": {
+      "rotation": [
+       0,
+       90,
+       0
+      ]
+     }
+    }
+   },
+   {
+    "condition": "q.block_state('minecraft:cardinal_direction') == 'west'",
+    "components": {
+     "minecraft:transformation": {
+      "rotation": [
+       0,
+       270,
+       0
+      ]
+     }
+    }
+   }
+  ]
+ }
+}

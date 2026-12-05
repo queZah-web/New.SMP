@@ -4,7 +4,7 @@
   "description": {
    "identifier": "smp:spawner_cave_spider",
    "menu_category": {
-    "category": "items"
+    "category": "none"
    },
    "traits": {
     "minecraft:placement_direction": {
@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "Cave Spider Spawner",
+   "minecraft:display_name": "\u00a7c(Old) Cave Spider Spawner",
    "minecraft:geometry": "geometry.smp_spawner_cave_spider",
    "minecraft:material_instances": {
     "*": {

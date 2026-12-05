@@ -4,7 +4,7 @@
   "description": {
    "identifier": "smp:spawner_zombie_pigman",
    "menu_category": {
-    "category": "items"
+    "category": "none"
    },
    "traits": {
     "minecraft:placement_direction": {
@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "Zombified Piglin Spawner",
+   "minecraft:display_name": "\u00a7c(Old) Zombified Piglin Spawner",
    "minecraft:geometry": "geometry.smp_spawner_zombie_pigman",
    "minecraft:material_instances": {
     "*": {

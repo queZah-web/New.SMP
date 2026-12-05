@@ -137,5 +137,86 @@
    "side": "dirt_podzol_top",
    "up": "dirt_podzol_top"
   }
+ },
+ "smp:fm_cobblestone": {
+  "sound": "stone"
+ },
+ "smp:fm_gold": {
+  "sound": "stone"
+ },
+ "smp:fm_sugarcane": {
+  "sound": "stone"
+ },
+ "smp:sp_blaze": {
+  "sound": "metal"
+ },
+ "smp:sp_cave_spider": {
+  "sound": "metal"
+ },
+ "smp:sp_chicken": {
+  "sound": "metal"
+ },
+ "smp:sp_cow": {
+  "sound": "metal"
+ },
+ "smp:sp_creeper": {
+  "sound": "metal"
+ },
+ "smp:sp_drowned": {
+  "sound": "metal"
+ },
+ "smp:sp_enderman": {
+  "sound": "metal"
+ },
+ "smp:sp_ghast": {
+  "sound": "metal"
+ },
+ "smp:sp_glow_squid": {
+  "sound": "metal"
+ },
+ "smp:sp_guardian": {
+  "sound": "metal"
+ },
+ "smp:sp_husk": {
+  "sound": "metal"
+ },
+ "smp:sp_iron_golem": {
+  "sound": "metal"
+ },
+ "smp:sp_magma_cube": {
+  "sound": "metal"
+ },
+ "smp:sp_pig": {
+  "sound": "metal"
+ },
+ "smp:sp_sheep": {
+  "sound": "metal"
+ },
+ "smp:sp_skeleton": {
+  "sound": "metal"
+ },
+ "smp:sp_slime": {
+  "sound": "metal"
+ },
+ "smp:sp_spider": {
+  "sound": "metal"
+ },
+ "smp:sp_squid": {
+  "sound": "metal"
+ },
+ "smp:sp_stray": {
+  "sound": "metal"
+ },
+ "smp:sp_witch": {
+  "sound": "metal"
+ },
+ "smp:sp_wither_skeleton": {
+  "sound": "metal"
+ },
+ "smp:sp_zombie": {
+  "sound": "metal"
+ },
+ "smp:sp_zombie_pigman": {
+  "sound": "metal"
  }
 }

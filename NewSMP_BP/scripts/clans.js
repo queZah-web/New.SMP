@@ -22,8 +22,10 @@ import { pref } from "./prefs.js";
 //   * roles: Leader ♛, Officer ✦, Member
 //       officers can invite, kick members, set the clan home
 //       the leader can promote / demote, give the clan away, change the
-//       settings, take money from the bank and delete the clan
-//   * clan home, clan bank (everyone can put money in), clan chat,
+//       settings and delete the clan
+//   * v3.27: NO clan bank any more (money can't be put in a clan);
+//     what was in a bank goes back to the leader (paid when online)
+//   * clan home, clan chat,
 //     friendly fire off (members can't hurt each other), top clans
 //   * ALLIANCES (v3.11): a leader sends ONE request at a time to another
 //     clan (auto-refused after 5 min); the other leader accepts → allies.
@@ -93,8 +95,50 @@ const online = (c) => world.getAllPlayers().filter((p) => c.members[p.id]);
 const tell = (c, msg) => online(c).forEach((p) => p.sendMessage(`${c.color}[${c.tag}]§r ${msg}`));
 const membersSorted = (c) => Object.entries(c.members).sort((a, b) => RANK[b[1].r] - RANK[a[1].r] || a[1].j - b[1].j);
 function worth(c) {
-  return c.bank + online(c).reduce((s, p) => s + getMoney(p), 0);
+  return online(c).reduce((s, p) => s + getMoney(p), 0);
 }
+
+// ---------------------------------------------------------------- v3.27: the clan bank is gone
+// Money that was in a bank goes to the clan leader (kept for them until they are online).
+const REFUND = "smp:clanrefund";
+const refunds = () => {
+  try {
+    return JSON.parse(world.getDynamicProperty(REFUND) ?? "{}");
+  } catch {
+    return {};
+  }
+};
+function payRefund(p) {
+  const r = refunds();
+  const v = r[p.id];
+  if (!(v > 0)) return;
+  delete r[p.id];
+  world.setDynamicProperty(REFUND, JSON.stringify(r));
+  addMoney(p, v);
+  p.sendMessage(`§a✔ §7The clan bank was removed: §a${fmt(v)}§7 from your clan bank went back to you.`);
+  log("PAY", p.name, `clan bank removed: $${v} back to the leader`);
+}
+system.runTimeout(() => {
+  try {
+    const r = refunds();
+    let moved = 0;
+    for (const c of all().values()) {
+      if (!(c.bank > 0)) continue;
+      const leader = Object.entries(c.members).find(([, m]) => m.r === "leader")?.[0];
+      if (leader) r[leader] = (r[leader] ?? 0) + c.bank;
+      c.bank = 0;
+      store(c);
+      moved++;
+    }
+    if (moved) world.setDynamicProperty(REFUND, JSON.stringify(r));
+    for (const p of world.getAllPlayers()) payRefund(p);
+  } catch (e) {
+    console.warn(`[clans] bank refund: ${e}`);
+  }
+}, 60);
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (initialSpawn) system.runTimeout(() => player.isValid && payRefund(player), 80);
+});
 
 // ---------------------------------------------------------------- invites
 const invites = new Map(); // playerId -> [{ clan, from, exp }]
@@ -121,7 +165,7 @@ function noClan(player) {
   const f = new ChestForm("§8§l⚑ Clans");
   frame(f, "blue");
   const inv = myInvites(player);
-  f.set(4, { icon: getIcon("minecraft:white_banner") ?? getIcon("minecraft:shield"), name: "§9§lClans", lore: ["Team up with friends!", "• [TAG] above your names", "• clan home, bank & chat", "• no friendly fire"] });
+  f.set(4, { icon: getIcon("minecraft:white_banner") ?? getIcon("minecraft:shield"), name: "§9§lClans", lore: ["Team up with friends!", "• [TAG] above your names", "• clan home & chat", "• no friendly fire"] });
   f.set(20, {
     icon: getIcon("minecraft:writable_book"),
     name: "§a§lCreate a Clan",
@@ -180,26 +224,20 @@ function clanHome(player, c) {
   f.set(4, {
     icon: getIcon("minecraft:white_banner") ?? getIcon("minecraft:shield"),
     name: `${c.color}§l[${c.tag}] ${c.name}`,
-    lore: [`§7Members: §f${count}/${clcfg().clanMax} §7(§a${on} online§7)`, `§7Bank: ${fmt(c.bank)}`, `§7Friendly fire: ${c.ff ? "§cON" : "§aOFF"}`, `§7You: ${ROLE[me]}`],
+    lore: [`§7Members: §f${count}/${clcfg().clanMax} §7(§a${on} online§7)`, `§7Friendly fire: ${c.ff ? "§cON" : "§aOFF"}`, `§7You: ${ROLE[me]}`],
   });
-  f.set(19, { icon: getIcon("minecraft:player_head") ?? getIcon("minecraft:skeleton_skull"), name: "§b§lMembers", lore: [`§f${count}§7 members, §a${on}§7 online`, "", "§eClick to see"], onClick: (p) => openMembers(p) });
-  f.set(20, {
+  f.set(20, { icon: getIcon("minecraft:player_head") ?? getIcon("minecraft:skeleton_skull"), name: "§b§lMembers", lore: [`§f${count}§7 members, §a${on}§7 online`, "", "§eClick to see"], onClick: (p) => openMembers(p) });
+  f.set(21, {
     icon: getIcon("minecraft:paper"),
     name: "§a§lInvite a Player",
     lore: can(c, player, "officer") ? ["Invite an online player", "", "§eClick to choose"] : ["§8Officers and the leader", "§8can invite"],
     onClick: (p) => invitePick(p),
   });
-  f.set(21, {
+  f.set(22, {
     icon: getIcon("minecraft:red_bed") ?? getIcon("minecraft:compass"),
     name: "§d§lClan Home",
     lore: [c.home ? `§7${Math.floor(c.home.x)} ${Math.floor(c.home.y)} ${Math.floor(c.home.z)}` : "§8Not set yet", "", c.home ? "§eClick to teleport" : "", can(c, player, "officer") ? "§7Set it: §eSet Home §7below" : ""].filter(Boolean),
     onClick: (p) => goClanHome(p),
-  });
-  f.set(22, {
-    icon: getIcon("minecraft:gold_ingot"),
-    name: "§6§lClan Bank",
-    lore: [`§7Money: ${fmt(c.bank)}`, "§7Everyone can put money in.", "§7The leader can take it out.", "", "§eClick to open"],
-    onClick: (p) => openBank(p),
   });
   f.set(23, {
     icon: getIcon("minecraft:oak_sign") ?? getIcon("minecraft:paper"),
@@ -212,7 +250,7 @@ function clanHome(player, c) {
     },
   });
   f.set(24, { icon: getIcon("minecraft:gold_block"), name: "§6§lTop Clans", lore: ["§eClick to see"], onClick: (p) => topClans(p, openClan) });
-  f.set(25, {
+  f.set(32, {
     icon: getIcon("minecraft:comparator"),
     name: "§7§lSettings",
     lore: me === "leader" ? ["Name, TAG, colour,", "friendly fire, set home", "", "§eClick to open"] : ["§7Set home (officers)", "§8Other settings: leader only"],
@@ -220,7 +258,7 @@ function clanHome(player, c) {
   });
   const ally = c.ally ? all().get(c.ally) : null;
   const inc = incomingAlly(c).length;
-  f.set(31, {
+  f.set(30, {
     icon: getIcon("minecraft:shield") ?? getIcon("minecraft:paper"),
     name: "§9§l🤝 Alliance",
     amount: inc || undefined,
@@ -230,7 +268,7 @@ function clanHome(player, c) {
   f.set(40, {
     icon: me === "leader" ? "textures/smp/pane_red" : getIcon("minecraft:oak_door") ?? "textures/smp/pane_red",
     name: me === "leader" ? "§c§lDelete Clan" : "§c§lLeave Clan",
-    lore: me === "leader" ? ["§7The bank money goes to you.", "§7(or give the clan to another", "§7member in Members)", "", "§cClick to delete"] : ["§cClick to leave"],
+    lore: me === "leader" ? ["§7(or give the clan to another", "§7member in Members)", "", "§cClick to delete"] : ["§cClick to leave"],
     onClick: (p) => (me === "leader" ? confirmBox(p, "§c§lDelete the clan?", () => disband(p)) : confirmBox(p, "§c§lLeave the clan?", () => leave(p))),
   });
   f.set(45, balanceItem(player));
@@ -412,12 +450,11 @@ function leave(player) {
 function disband(player) {
   const c = clanOf(player);
   if (!c || role(c, player) !== "leader") return openClan(player);
-  if (c.bank > 0) addMoney(player, c.bank);
   tell(c, `§cThe clan was deleted by §e${player.name}`);
   for (const p of online(c)) p.setDynamicProperty("smp:clan", undefined);
   breakAlly(c, true);
   drop(c);
-  log("ADMIN", player.name, `deleted clan [${c.tag}] ${c.name} (bank $${c.bank} returned)`);
+  log("ADMIN", player.name, `deleted clan [${c.tag}] ${c.name}`);
 }
 
 // ---------------------------------------------------------------- home, bank, settings
@@ -436,60 +473,6 @@ export function goClanHome(player) {
       ok(player, "Welcome to the clan home!");
     } catch {}
   });
-}
-
-async function openBank(player) {
-  const c = clanOf(player);
-  if (!c) return openClan(player);
-  const leader = role(c, player) === "leader";
-  const f = new ChestForm(`§8§l${c.tag} » Bank`);
-  f.set(4, { icon: getIcon("minecraft:gold_block"), name: `§6§lBank: ${fmt(c.bank)}` });
-  f.set(20, {
-    icon: "textures/smp/pane_lime",
-    name: "§a§lPut money in",
-    lore: [`§7You have ${fmt(getMoney(player))}`, "", "§eClick"],
-    onClick: async (p) => {
-      const res = await showForced(p, new ModalFormData().title("Put money in").textField("Amount ($)", "1000"));
-      const v = Math.floor(Number(res?.formValues?.[0]));
-      const cc = clanOf(p);
-      if (res && !res.canceled && v > 0 && cc) {
-        if (!takeMoney(p, v)) fail(p, "Not enough money.");
-        else {
-          cc.bank += v;
-          store(cc);
-          tell(cc, `§e${p.name}§7 put ${fmt(v)}§7 in the bank`);
-          log("PAY", p.name, `clan [${cc.tag}] bank +$${v}`);
-        }
-      }
-      openBank(p);
-    },
-  });
-  f.set(24, {
-    icon: leader ? "textures/smp/pane_orange" : "textures/smp/pane_gray",
-    name: "§6§lTake money out",
-    lore: leader ? ["§eClick"] : ["§8Leader only"],
-    onClick: async (p) => {
-      const cc = clanOf(p);
-      if (!cc || role(cc, p) !== "leader") return openBank(p);
-      const res = await showForced(p, new ModalFormData().title("Take money out").textField(`Amount ($, bank has ${cc.bank})`, String(cc.bank)));
-      const v = Math.floor(Number(res?.formValues?.[0]));
-      const c2 = clanOf(p);
-      if (res && !res.canceled && v > 0 && c2) {
-        if (v > c2.bank) fail(p, "The bank doesn't have that much.");
-        else {
-          c2.bank -= v;
-          store(c2);
-          addMoney(p, v);
-          tell(c2, `§e${p.name}§7 took ${fmt(v)}§7 from the bank`);
-          log("PAY", p.name, `clan [${c2.tag}] bank -$${v}`);
-        }
-      }
-      openBank(p);
-    },
-  });
-  f.set(45, { icon: ICON.back, name: "§eBack", onClick: (p) => openClan(p) });
-  f.set(49, balanceItem(player));
-  f.border(GLASS_DARK).show(player);
 }
 
 function openSettings(player) {
@@ -568,7 +551,7 @@ export function topClans(player, back) {
       icon: i === 0 ? getIcon("minecraft:gold_block") : i === 1 ? getIcon("minecraft:iron_block") : i === 2 ? getIcon("minecraft:copper_block") : getIcon("minecraft:white_banner") ?? getIcon("minecraft:paper"),
       amount: i + 1,
       name: `${medal[i] ?? `§7#${i + 1}`} ${c.color}[${c.tag}] §f${c.name}`,
-      lore: [`§7Leader: §f${leader?.n ?? "?"}`, `§7Members: §f${Object.keys(c.members).length}`, `§7Bank: ${fmt(c.bank)}`, `§7Worth: ${fmt(w)} §8(bank + online members)`],
+      lore: [`§7Leader: §f${leader?.n ?? "?"}`, `§7Members: §f${Object.keys(c.members).length}`, `§7Worth: ${fmt(w)} §8(online members' money)`],
     });
   });
   if (!list.length) f.set(22, { icon: getIcon("minecraft:paper"), name: "§7No clans yet" });
@@ -666,7 +649,7 @@ function adminList(admin, back) {
     f.set(i, {
       icon: getIcon("minecraft:white_banner") ?? getIcon("minecraft:paper"),
       name: `${c.color}[${c.tag}] §f${c.name}`,
-      lore: [`§7Members: §f${Object.values(c.members).map((m) => m.n).join(", ")}`, `§7Bank: ${fmt(c.bank)}`, "", "§cClick to delete"],
+      lore: [`§7Members: §f${Object.values(c.members).map((m) => m.n).join(", ")}`, "", "§cClick to delete"],
       onClick: (p) => {
         const f2 = new ChestForm(`§c§lDelete [${c.tag}]?`);
         f2.set(20, {

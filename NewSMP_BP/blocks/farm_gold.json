@@ -4,7 +4,7 @@
   "description": {
    "identifier": "smp:farm_gold",
    "menu_category": {
-    "category": "items"
+    "category": "none"
    },
    "traits": {
     "minecraft:placement_direction": {
@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "Gold Farm",
+   "minecraft:display_name": "\u00a7c(Old) Gold Farm",
    "minecraft:geometry": "geometry.smp_farm_gold",
    "minecraft:material_instances": {
     "*": {

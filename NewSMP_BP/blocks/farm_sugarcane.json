@@ -4,7 +4,7 @@
   "description": {
    "identifier": "smp:farm_sugarcane",
    "menu_category": {
-    "category": "items"
+    "category": "none"
    },
    "traits": {
     "minecraft:placement_direction": {
@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "Sugar Cane Farm",
+   "minecraft:display_name": "\u00a7c(Old) Sugar Cane Farm",
    "minecraft:geometry": "geometry.smp_farm_sugarcane",
    "minecraft:material_instances": {
     "*": {

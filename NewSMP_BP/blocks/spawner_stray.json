@@ -4,7 +4,7 @@
   "description": {
    "identifier": "smp:spawner_stray",
    "menu_category": {
-    "category": "items"
+    "category": "none"
    },
    "traits": {
     "minecraft:placement_direction": {
@@ -15,7 +15,7 @@
    }
   },
   "components": {
-   "minecraft:display_name": "Stray Spawner",
+   "minecraft:display_name": "\u00a7c(Old) Stray Spawner",
    "minecraft:geometry": "geometry.smp_spawner_stray",
    "minecraft:material_instances": {
     "*": {

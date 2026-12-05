@@ -10,7 +10,9 @@ import { openLifestealAdmin } from "./lifesteal.js";
 import { oneMaceOn, openMaceAdmin, openNethAdmin, nethLocked, lockText } from "./special.js";
 import { openRouletteAdmin } from "./roulette.js";
 import { openLagGuard, serverTps } from "./lagguard.js";
-import { openPunish } from "./punish.js";
+import { openPunish, openPunishFor } from "./punish.js";
+import { openMonitor, unseen } from "./monitor.js";
+import { openReports } from "./staffcmds.js";
 import { ItemStack, world, system, EquipmentSlot } from "@minecraft/server";
 import { ModalFormData } from "./i18n.js";
 import { ChestForm, PAGE_SLOTS, showForced, itemName, GLASS } from "./chestui.js";
@@ -26,7 +28,7 @@ import { borderInfo, setBorder } from "./border.js";
 import { ItemTypes } from "@minecraft/server";
 import {
   generatorDefs, getGenEdits, saveGenEdits, registry as genRegistry, parseKey, removeGenerator,
-  setGeneratorLevel, openGenerator, generatorConfig,
+  setStack, openGenerator, generatorConfig, ratePerHour, generatorInfo,
 } from "./generators.js";
 import { ahListings, adminRemoveListing, clearBotListings, slotFor } from "./auction.js";
 import { restockNow } from "./holograms.js";
@@ -72,125 +74,83 @@ const DIM = { "minecraft:overworld": "Overworld", "minecraft:nether": "Nether", 
 export function openAdmin(player) {
   if (!guard(player)) return;
   const f = new ChestForm("§4§lAdmin Panel");
-  f.set(4, { icon: icon("minecraft:command_block") , name: "§c§lAdmin Panel", lore: [`Logged in: §f${player.name}`, `Players online: §f${world.getAllPlayers().length}`] });
-  f.set(19, {
-    icon: icon("minecraft:chest"),
-    name: "§a§lInventory & Ender Chest",
-    lore: ["See any online player's", "inventory, armor and ender chest", "", "§eClick to choose a player"],
-    onClick: (p) => pickOnline(p, "§8§lChoose a player", (a, t) => playerChoice(a, t), openAdmin),
+  // v3.27: tidy layout — Monitoring on top (the most important), then
+  // players / economy, then the server, then events and fun
+  const sus = unseen(player, "sus");
+  f.set(4, {
+    icon: icon("minecraft:ender_eye"),
+    green: sus > 0,
+    amount: Math.max(1, Math.min(64, sus)),
+    name: "§b§l👁 Monitoring",
+    lore: [sus ? `§c⚠ ${sus} new suspicious` : "§aNothing suspicious", `§7Players online: §f${world.getAllPlayers().length}`, "",
+      "§7Every deal by category, alerts,", "§7online players, deaths, logs,", "§7whispers, chests, inventories", "", "§eClick to open"],
+    onClick: (p) => openMonitorHub(p),
   });
-  f.set(21, {
-    icon: icon("minecraft:barrel"),
-    name: "§6§lPlayer Chests",
-    lore: ["Every chest / barrel / shulker", "a player has placed,", "and what is inside", "", "§eClick to choose a player"],
-    onClick: (p) => pickOwner(p),
-  });
-  f.set(23, {
-    icon: "textures/items/book_writable",
-    name: "§b§lLogs",
-    lore: ["Valuable items, big money,", "everything the admins do", "", "§eClick to open"],
-    onClick: (p) => openLogs(p, 0, {}),
-  });
-  f.set(11, {
-    icon: "textures/items/paper",
-    name: "§d§l✉ Whispers",
-    lore: ["§7Who whispered to who", "§7(/whisper, /dm, /r)", "", "§eClick to open §7(/whispers)"],
-    onClick: (p) => openWhisperLog(p, 0, openAdmin),
-  });
-  f.set(12, {
-    icon: icon("minecraft:command_block"),
-    name: "§5§l🎨 Creative Log",
-    lore: ["§7Who changed game mode (also", "§7OPs) and what they took", "§7in creative", "", "§eClick to open §7(/creativelog)"],
-    onClick: (p) => openCreativeLog(p, 0, openAdmin),
-  });
-  f.set(25, {
-    icon: icon("minecraft:anvil"),
-    name: "§d§lEdit",
-    lore: ["Item prices, player money", "and server settings", "", "§eClick to open"],
-    onClick: (p) => openEdit(p),
-  });
-  const b = borderInfo();
-  f.set(30, {
-    icon: "textures/smp/ranks/legend",
-    name: "§6§l👑 Player Ranks",
-    lore: ["§7Give or remove a rank:", ...RANKS.map((r) => `${r.glyph} ${r.text} §r§8(-${r.pct}%)`), "", "§eClick to choose a player"],
-    onClick: (p) => pickOnline(p, "§8§lGive a rank to...", (a, t) => openGiveRank(a, t), openAdmin),
-  });
-  f.set(28, {
-    icon: icon("minecraft:barrier") ,
-    name: "§c§lWorld Border",
-    lore: [b.on ? `§aON§7: ${fmt(b.radius).replace("$", "")}§7 blocks each side` : "§cOFF", "", "§eClick to set up"],
-    onClick: (p) => openBorder(p),
-  });
-  f.set(37, {
-    icon: icon("minecraft:beacon"),
-    name: "§d§l✦ Spawn",
-    lore: [`§7Spawn: ${spawnText()}`, "", "§7Set it where you stand,", "§7go there, wait time,", "§7new players at spawn", "", "§eClick to open"],
-    onClick: (p) => openSpawnAdmin(p, openAdmin),
-  });
-  f.set(41, {
-    icon: "textures/items/diamond_sword",
-    name: "§c§l⚔ Events",
-    lore: [`Death Fight: §f${eventState().phase}`, "", "§eClick to open"],
-    onClick: (p) => openEvents(p),
-  });
-  f.set(39, {
+  // ---- row 1: players
+  f.set(10, {
     icon: icon("minecraft:iron_sword"),
     name: "§4§l⚖ Punishments",
     lore: ["§7Ban, mute, kick, warn,", "§7freeze, reset money / stats /", "§7inventory / ender chest...", "", "§eClick to open"],
     onClick: (p) => openPunish(p, openAdmin),
   });
-  f.set(32, {
+  f.set(11, {
+    icon: "textures/smp/ranks/legend",
+    name: "§6§l👑 Player Ranks",
+    lore: ["§7Give or remove a rank:", ...RANKS.map((r) => `${r.glyph} ${r.text} §r§8(-${r.pct}%)`), "", "§eClick to choose a player"],
+    onClick: (p) => pickOnline(p, "§8§lGive a rank to...", (a, t) => openGiveRank(a, t), openAdmin),
+  });
+  f.set(12, {
+    icon: icon("minecraft:anvil"),
+    name: "§d§lEdit",
+    lore: ["Item prices, player money,", "spawners & farms, server", "settings", "", "§eClick to open"],
+    onClick: (p) => openEdit(p),
+  });
+  f.set(13, {
+    icon: "textures/smp/spawners/zombie",
+    name: "§5§lSpawners & Farms",
+    lore: ["Speed, storage, prices, drops,", "turn on/off, placed ones", "", "§eClick to open"],
+    onClick: (p) => genAdmin(p, openAdmin),
+  });
+  f.set(14, {
     icon: icon("minecraft:redstone"),
     name: `§c§l⚙ Lag Guard §r§7(TPS ${serverTps()})`,
     lore: ["§7Server speed, the busiest", "§7chunks, stops lag machines,", "§7no piston sugar cane", "", "§eClick to open"],
     onClick: (p) => openLagGuard(p, openAdmin),
   });
-  f.set(34, {
-    icon: icon("minecraft:clock"),
-    name: "§d§l🎰 Roulettes",
-    lore: ["§7Tools and armor lucky wheels:", "§7place them at spawn, prizes,", "§7spins per player, give spins", "", "§eClick to open"],
-    onClick: (p) => openRouletteAdmin(p, openAdmin),
-  });
-  f.set(43, {
+  f.set(15, {
     icon: "textures/items/smp_heart",
     name: "§c§l❤ Lifesteal",
     lore: ["§7Hearts: lose on death,", "§7heart shop, prices,", "§7players' hearts", "", "§eClick to open"],
     onClick: (p) => openLifestealAdmin(p, openAdmin),
   });
-  f.set(13, {
-    icon: icon("minecraft:iron_sword"),
-    name: "§c§l⚔ Arenas",
-    lore: ["§7Jungle (money), Heart Sky", "§7(hearts), Chaos (random kits):", "§7build, open / close, prices", "", "§eClick to open"],
-    onClick: (p) => openArenaAdmin(p, openAdmin),
-  });
-  // item rules, each on its own (special.js)
-  f.set(15, {
+  f.set(16, {
     icon: icon("minecraft:netherite_chestplate"),
     name: `§4§l⛔ Netherite Lock: ${nethLocked() ? "§c" + lockText() : "§7OFF"}`,
     lore: ["§7No netherite armor for the", "§7first 3 or 7 days: no buying,", "§7no smithing, no wearing.", "", "§eClick to open"],
     onClick: (p) => openNethAdmin(p, openAdmin),
   });
+  // ---- row 2: the world
+  f.set(19, {
+    icon: icon("minecraft:beacon"),
+    name: "§d§l✦ Spawn",
+    lore: [`§7Spawn: ${spawnText()}`, "", "§7Set it where you stand,", "§7go there, wait time,", "§7new players at spawn", "", "§eClick to open"],
+    onClick: (p) => openSpawnAdmin(p, openAdmin),
+  });
   f.set(20, {
-    icon: icon("minecraft:target"),
-    name: "§c§l🎯 Bounties",
-    lore: ["§7On / off, lowest bounty,", "§7tax, remove a bounty", "", "§eClick to open"],
-    onClick: (p) => openBountyAdmin(p, openAdmin),
-  });
-  f.set(22, {
-    icon: icon("minecraft:purple_shulker_box"),
-    name: "§6§l✦ Crates",
-    lore: ["§7Build the crate plaza,", "§7key prices, prizes,", "§7give keys", "", "§eClick to open"],
-    onClick: (p) => openCrateAdmin(p, openAdmin),
-  });
-  f.set(24, {
     icon: icon("minecraft:compass"),
     name: "§b§l✦ Warps",
     lore: [`§7Warps: §f${getWarps().length}`, "§7Add a warp where you stand,", "§7move, rename, hide, delete", "", "§eClick to open"],
     onClick: (p) => openWarpAdmin(p, openAdmin),
   });
+  const b = borderInfo();
+  f.set(21, {
+    icon: icon("minecraft:barrier"),
+    name: "§c§lWorld Border",
+    lore: [b.on ? `§aON§7: ${fmt(b.radius).replace("$", "")}§7 blocks each side` : "§cOFF", "", "§eClick to set up"],
+    onClick: (p) => openBorder(p),
+  });
   const eo = endOpen();
-  f.set(31, {
+  f.set(22, {
     icon: icon(eo ? "minecraft:ender_eye" : "minecraft:end_portal_frame"),
     green: eo,
     name: `§5§l✦ The End: ${eo ? "§aOPEN" : "§c🔒 CLOSED"}`,
@@ -200,15 +160,65 @@ export function openAdmin(player) {
       openAdmin(p);
     },
   });
-  f.set(40, {
+  f.set(23, {
     icon: hbOn() ? "textures/items/smp_heart" : "textures/smp/pane_red",
     green: hbOn(),
     name: `§c§l❤ Health Bars: ${hbOn() ? "§aON" : "§cOFF"}`,
     lore: ["§7Over everybody (players", "§7and mobs): on / off,", "§7the look, the distance", "", "§eClick to open"],
     onClick: (p) => openHealthBar(p, openAdmin),
   });
+  f.set(24, {
+    icon: icon("minecraft:purple_shulker_box"),
+    name: "§6§l✦ Crates",
+    lore: ["§7Build the crate plaza,", "§7key prices, prizes,", "§7give keys", "", "§eClick to open"],
+    onClick: (p) => openCrateAdmin(p, openAdmin),
+  });
+  f.set(25, {
+    icon: icon("minecraft:clock"),
+    name: "§d§l🎰 Roulettes",
+    lore: ["§7Tools and armor lucky wheels:", "§7place them at spawn, prizes,", "§7spins per player, give spins", "", "§eClick to open"],
+    onClick: (p) => openRouletteAdmin(p, openAdmin),
+  });
+  // ---- row 3: fights and events
+  f.set(29, {
+    icon: "textures/items/diamond_sword",
+    name: "§c§l⚔ Events",
+    lore: [`Death Fight: §f${eventState().phase}`, "", "§eClick to open"],
+    onClick: (p) => openEvents(p),
+  });
+  f.set(31, {
+    icon: icon("minecraft:iron_sword"),
+    name: "§c§l⚔ Arenas",
+    lore: ["§7Jungle (money), Heart Sky", "§7(hearts), Chaos (random kits):", "§7build, open / close, prices", "", "§eClick to open"],
+    onClick: (p) => openArenaAdmin(p, openAdmin),
+  });
+  f.set(33, {
+    icon: icon("minecraft:target"),
+    name: "§c§l🎯 Bounties",
+    lore: ["§7On / off, lowest bounty,", "§7tax, remove a bounty", "", "§eClick to open"],
+    onClick: (p) => openBountyAdmin(p, openAdmin),
+  });
   f.set(49, close());
   f.border().show(player);
+}
+
+/** /opr → Monitoring, with the other staff pages linked in */
+function openMonitorHub(admin) {
+  if (!guard(admin)) return;
+  const hub = (p) => openMonitorHub(p);
+  openMonitor(admin, {
+    back: openAdmin,
+    logs: (p) => openLogs(p, 0, {}),
+    valuables: (p) => openValuables(p, hub),
+    whispers: (p) => openWhisperLog(p, 0, hub),
+    creative: (p) => openCreativeLog(p, 0, hub),
+    inventory: (p) => pickOnline(p, "§8§lChoose a player", (a, t) => playerChoice(a, t), hub),
+    inventoryOf: (p, t) => playerChoice(p, t),
+    chests: (p) => pickOwner(p),
+    reports: (p) => openReports(p),
+    punish: (p) => openPunish(p, hub),
+    punishFor: (p, name, id) => openPunishFor(p, name, id),
+  });
 }
 
 // ---------------------------------------------------------------- player ranks
@@ -1956,12 +1966,12 @@ async function editCategory(admin, c) {
   editLayout(admin);
 }
 
-// ---------------------------------------------------------------- spawners & farms
+// ---------------------------------------------------------------- spawners & farms (v3.27: the new stacked ones)
 function placedCount(id) {
-  return Object.values(genRegistry()).filter((e) => e.t === id).length;
+  return Object.values(genRegistry()).filter((e) => e.t === id).reduce((a, e) => a + (e.n ?? 1), 0);
 }
 
-function genAdmin(admin) {
+function genAdmin(admin, goBack = openEdit) {
   if (!guard(admin)) return;
   const f = new ChestForm("§8§lEdit » Spawners & Farms");
   generatorDefs().slice(0, 45).forEach((d, i) => {
@@ -1970,23 +1980,24 @@ function genAdmin(admin) {
       name: (d.enabled ? "" : "§c✘ §7") + (d.edited ? "§e✎ §f" : "§f") + d.name,
       lore: [
         `Price: ${fmt(catalogItem(d.id)?.buy ?? d.price)}`,
-        `XP: §f${d.xp}§7 per cycle`,
+        `Speed: §f${ratePerHour(d)}§7 ${d.kind === "farm" ? "cycles" : "kills"}/h each${d.rate ? " §e(own)" : ""}`,
+        `XP: §f${d.xp}§7 per ${d.kind === "farm" ? "cycle" : "kill"}`,
         `Drops: §f${d.loot.length} items`,
-        d.fuel ? `Fuel boost: §fx${d.boost}` : "",
         `Placed: §f${placedCount(d.id)}`,
         d.enabled ? "§aOn" : "§cOff (makes nothing, hidden in shop)",
         "", "§eClick to edit",
-      ].filter((l) => l !== ""),
+      ],
       onClick: (p) => genEditor(p, d.id),
     });
   });
   const c = generatorConfig();
-  f.set(45, back(openEdit));
+  f.set(45, back(goBack));
   f.set(47, {
     icon: icon("minecraft:clock"),
     name: "§b§lSettings",
-    lore: [`Every §f${c.interval}s`, `Player range: §f${c.range}`, `Storage: §f${c.stacks} stacks`, `Max level: §f${c.maxLevel}`, `Upgrade cost: §f${c.upgradePct}%§7 of price x level`, "", "§eClick to edit"],
-    onClick: (p) => genSettings(p),
+    lore: [`Monsters: §f${c.rate}§7 kills/h each`, `Animals: §f${c.animalPct}%§7 of that`, `Farms: §f${c.farmRate}§7 cycles/h each`, `Storage: §f${c.hours}§7 hours of loot`,
+      `Most in one block: §f${c.stackMax}`, `Pick up: ${c.anyoneBreak ? "§eanyone" : "§aowner + admins"}`, "", "§eClick to edit"],
+    onClick: (p) => genSettings(p, goBack),
   });
   f.set(49, {
     icon: icon("minecraft:spyglass"),
@@ -2003,8 +2014,8 @@ function genAdmin(admin) {
       invalidateShop();
       log("ADMIN", q.name, "reset all spawner/farm edits");
       ok(q, "Spawners & farms reset to default.");
-      genAdmin(q);
-    }, genAdmin),
+      genAdmin(q, goBack);
+    }, (q) => genAdmin(q, goBack)),
   });
   f.set(53, close());
   f.bottomBar().show(admin);
@@ -2025,27 +2036,27 @@ function genEditor(admin, id) {
   f.set(4, { icon: d.icon, name: `§e§l${d.name}`, lore: [d.kind === "farm" ? "Farm" : "Spawner", d.enabled ? "§aOn" : "§cOff"] });
   f.set(20, {
     icon: icon("minecraft:emerald"),
-    name: "§a§lPrice, XP & On/Off",
-    lore: [`Price: ${fmt(catalogItem(id)?.buy ?? d.price)}`, `XP: §f${d.xp}`, d.fuel ? `Fuel boost: §fx${d.boost}` : "", "", "§eClick to edit"].filter((l) => l !== ""),
+    name: "§a§lPrice, Speed, XP & On/Off",
+    lore: [`Price: ${fmt(catalogItem(id)?.buy ?? d.price)}`, `Speed: §f${ratePerHour(d)}/h each`, `XP: §f${d.xp}`, "", "§eClick to edit"],
     onClick: async (p) => {
       const form = new ModalFormData().title(d.name)
         .textField(`Price (default $${d.base.price})`, "price", { defaultValue: String(catalogItem(id)?.buy ?? d.price) })
-        .textField(`XP per cycle (default ${d.base.xp})`, "xp", { defaultValue: String(d.xp) })
+        .textField(`${d.kind === "farm" ? "Cycles" : "Kills"} per hour for ONE (0 = the general speed)`, "0", { defaultValue: String(d.rate ?? 0) })
+        .textField(`XP per ${d.kind === "farm" ? "cycle" : "kill"} (default ${d.base.xp})`, "xp", { defaultValue: String(d.xp) })
         .toggle("On (makes loot and is in the shop)", { defaultValue: d.enabled });
-      if (d.fuel) form.slider("Bone meal boost (output x, auto-capped so fuel never pays for itself)", 1, 5, { valueStep: 0.25, defaultValue: d.boost ?? 1.5 });
       const res = await showForced(p, form);
       if (res && !res.canceled) {
-        const [price, xp, on, boost] = res.formValues;
-        const pr = Math.floor(Number(price)), x = Math.floor(Number(xp));
-        if (!(pr >= 1) || !(x >= 0)) fail(p, "Enter valid numbers.");
+        const [price, rate, xp, on] = res.formValues;
+        const pr = Math.floor(Number(price)), x = Math.floor(Number(xp)), r = Math.floor(Number(rate));
+        if (!(pr >= 1) || !(x >= 0) || !(r >= 0) || r > 100000) fail(p, "Enter valid numbers.");
         else {
           const pe = getPriceEdits();
           if (pr !== d.base.price) pe.prices[id] = [pr, 0];
           else delete pe.prices[id];
           savePriceEdits(pe);
-          editGen(id, { xp: x, enabled: !!on, ...(d.fuel ? { boost: Number(boost) } : {}) });
+          editGen(id, { xp: x, enabled: !!on, rate: r > 0 ? r : null });
           ok(p, `§e${d.name}§r saved.`);
-          log("ADMIN", p.name, `edited ${d.name}: price $${pr}, xp ${x}, ${on ? "on" : "off"}`);
+          log("ADMIN", p.name, `edited ${d.name}: price $${pr}, ${r > 0 ? r + "/h" : "general speed"}, xp ${x}, ${on ? "on" : "off"}`);
         }
       }
       genEditor(p, id);
@@ -2079,7 +2090,7 @@ function genEditor(admin, id) {
       genEditor(p, id);
     },
   });
-  f.set(45, back(genAdmin));
+  f.set(45, back((p) => genAdmin(p)));
   f.set(53, close());
   f.border().show(admin);
 }
@@ -2155,21 +2166,26 @@ function lootEditor(admin, id) {
   f.bottomBar().show(admin);
 }
 
-async function genSettings(admin) {
+async function genSettings(admin, goBack) {
   const c = generatorConfig();
   const res = await showForced(admin, new ModalFormData().title("Spawner & Farm Settings")
-    .slider("Seconds between cycles", 5, 300, { valueStep: 5, defaultValue: c.interval })
-    .slider("Works when a player is within (blocks)", 8, 128, { valueStep: 4, defaultValue: c.range })
-    .slider("Storage at level 1 (stacks)", 9, 108, { valueStep: 9, defaultValue: c.stacks })
-    .slider("Max level", 1, 10, { valueStep: 1, defaultValue: c.maxLevel })
-    .slider("Upgrade cost (% of price x level)", 10, 300, { valueStep: 10, defaultValue: c.upgradePct }));
+    .textField("Monster spawners: kills per hour (for ONE)", "150", { defaultValue: String(c.rate) })
+    .slider("Animal spawners: % of the monster speed", 10, 100, { valueStep: 5, defaultValue: c.animalPct })
+    .textField("Farms: cycles per hour (for ONE)", "120", { defaultValue: String(c.farmRate) })
+    .slider("Storage: hours of loot (then it stops until collected)", 1, 72, { valueStep: 1, defaultValue: c.hours })
+    .slider("Most spawners in one block (stack)", 1, 256, { valueStep: 1, defaultValue: c.stackMax })
+    .toggle("Anyone can pick up anyone's spawner (off = owner + admins only)", { defaultValue: c.anyoneBreak }));
   if (res && !res.canceled) {
-    const [iv, rg, st, ml, up] = res.formValues.map(Number);
-    saveSettings({ ...getSettings(), genInterval: iv, genRange: rg, genStacks: st, genMaxLevel: ml, genUpgradePct: up });
-    ok(admin, "Spawner & farm settings saved.");
-    log("ADMIN", admin.name, `generator settings: ${iv}s, range ${rg}, ${st} stacks, max lv ${ml}, upgrade ${up}%`);
+    const [rate, ap, frate, hours, stack, anyone] = res.formValues;
+    const r = Math.floor(Number(rate)), fr = Math.floor(Number(frate));
+    if (!(r >= 1 && r <= 100000) || !(fr >= 1 && fr <= 100000)) fail(admin, "Enter valid numbers (1 - 100000).");
+    else {
+      saveSettings({ ...getSettings(), spRate: r, spAnimalPct: Number(ap), spFarmRate: fr, spHours: Number(hours), genStackMax: Number(stack), spAnyoneBreak: !!anyone });
+      ok(admin, "Spawner & farm settings saved.");
+      log("ADMIN", admin.name, `spawner settings: ${r}/h, animals ${ap}%, farms ${fr}/h, ${hours}h storage, stack ${stack}, pick up ${anyone ? "anyone" : "owner"}`);
+    }
   }
-  genAdmin(admin);
+  genAdmin(admin, goBack);
 }
 
 function placedList(admin, typeId, page) {
@@ -2183,9 +2199,9 @@ function placedList(admin, typeId, page) {
     const d = genDef(e.t);
     f.set(i, {
       icon: d?.icon ?? UNKNOWN_ICON,
-      amount: e.l ?? 1,
+      amount: Math.min(64, e.n ?? 1),
       name: `§f${d?.name ?? e.t}`,
-      lore: [`Owner: §f${e.o ?? "?"}`, `Level: §f${e.l ?? 1}`, `${DIM[at.dim] ?? at.dim}: §f${at.x} ${at.y} ${at.z}`, "", "§eClick for options"],
+      lore: [`Owner: §f${e.o ?? "?"}`, `Inside: §f${e.n ?? 1}`, `${DIM[at.dim] ?? at.dim}: §f${at.x} ${at.y} ${at.z}`, "", "§eClick for options"],
       onClick: (p) => placedActions(p, key, () => placedList(p, typeId, page)),
     });
   });
@@ -2202,8 +2218,9 @@ function placedActions(admin, key, goBack) {
   if (!e) return goBack();
   const at = parseKey(key);
   const d = genDef(e.t);
+  const info = generatorInfo(key);
   const f = new ChestForm(`§8§l${d?.name ?? "Generator"}`);
-  f.set(4, { icon: d?.icon ?? UNKNOWN_ICON, name: `§e${d?.name}`, lore: [`Owner: §f${e.o}`, `Level: §f${e.l ?? 1}`, `${DIM[at.dim] ?? at.dim}: §f${at.x} ${at.y} ${at.z}`] });
+  f.set(4, { icon: d?.icon ?? UNKNOWN_ICON, name: `§e${d?.name}`, lore: [`Owner: §f${e.o}`, `Inside: §f${e.n ?? 1}`, info ? `Storage: §f${info.pct}%§7 (${info.items} items, ${info.xp} XP)` : "", `${DIM[at.dim] ?? at.dim}: §f${at.x} ${at.y} ${at.z}`].filter((l) => l !== "") });
   f.set(20, { icon: icon("minecraft:chest"), name: "§a§lOpen", lore: ["See / take what is inside"], onClick: (p) => openGenerator(p, key) });
   f.set(22, {
     icon: "textures/items/ender_pearl",
@@ -2214,15 +2231,16 @@ function placedActions(admin, key, goBack) {
     },
   });
   f.set(24, {
-    icon: icon("minecraft:experience_bottle") ?? "textures/items/experience_bottle",
-    name: "§d§lSet Level",
+    icon: icon("minecraft:hopper") ?? UNKNOWN_ICON,
+    name: "§d§lSet How Many Inside",
     onClick: async (p) => {
-      const res = await showForced(p, new ModalFormData().title("Set Level")
-        .slider("Level", 1, generatorConfig().maxLevel, { valueStep: 1, defaultValue: Math.min(e.l ?? 1, generatorConfig().maxLevel) }));
+      const max = generatorConfig().stackMax;
+      const res = await showForced(p, new ModalFormData().title("How many inside")
+        .slider("Spawners in this block", 1, max, { valueStep: 1, defaultValue: Math.min(e.n ?? 1, max) }));
       if (res && !res.canceled) {
-        setGeneratorLevel(key, Number(res.formValues[0]));
-        ok(p, `Level set to §d${res.formValues[0]}`);
-        log("ADMIN", p.name, `set ${d?.name} at ${at.x} ${at.y} ${at.z} to level ${res.formValues[0]}`);
+        setStack(key, Number(res.formValues[0]));
+        ok(p, `Now §d${res.formValues[0]}§r inside`);
+        log("ADMIN", p.name, `set ${d?.name} of ${e.o} at ${at.x} ${at.y} ${at.z} to ${res.formValues[0]} inside`);
       }
       placedActions(p, key, goBack);
     },
@@ -2230,11 +2248,11 @@ function placedActions(admin, key, goBack) {
   f.set(31, {
     icon: icon("minecraft:lava_bucket"),
     name: "§c§lRemove",
-    lore: ["Breaks it; items inside drop", "on the ground"],
+    lore: ["Removes it with everything", "inside (nothing drops)"],
     onClick: (p) => confirm(p, "Remove it?", (q) => {
       removeGenerator(key, { setAir: true });
       ok(q, "Removed.");
-      log("ADMIN", q.name, `removed ${d?.name} of ${e.o} at ${at.x} ${at.y} ${at.z}`);
+      log("ADMIN", q.name, `removed ${d?.name} ×${e.n ?? 1} of ${e.o} at ${at.x} ${at.y} ${at.z}`);
       goBack();
     }, (q) => placedActions(q, key, goBack)),
   });
