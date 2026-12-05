@@ -2,7 +2,7 @@ import { system, world, ItemStack, EquipmentSlot, EnchantmentTypes } from "@mine
 import { ModalFormData } from "./i18n.js";
 import { ChestForm, showForced } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
-import { ICON, fail, ok, fmt } from "./utils.js";
+import { ICON, fail, ok, fmt, headIcon } from "./utils.js";
 import { getSettings, saveSettings } from "./settings.js";
 import { addMoney } from "./economy.js";
 import { isStaff } from "./ranks.js";
@@ -32,7 +32,12 @@ import { buildFrom, arenaBuilding } from "./arenabuild.js";
 //     ring wins (equal: the one closer to the middle)
 //   • the winners get the winner prize (each), everybody else the join prize
 // ======================================================================
-export const sumoDefaults = { sumoWin: 25000, sumoJoin: 1000, sumoTime: 90, sumoMax: 32 };
+export const sumoDefaults = { sumoWin: 25000, sumoJoin: 1000, sumoTime: 90, sumoMax: 32, sumoTeamHit: false };
+// v3.32: "Red vs Blue": the admin picks who is red and who is blue; rounds again and again
+//  • out ONLY when you touch the lava (falling off the ring is not enough: in all modes)
+//  • team mates can't hit / push each other (unless the admin allows it: sumoTeamHit)
+//  • after a round: the winning AND the losing team are shown; in the team page the
+//    players of the team that lost are marked black / red (☠ lost)
 const cfg = () => ({ ...sumoDefaults, ...getSettings() });
 const icon = (id) => (id.startsWith("textures/") ? id : getIcon(id) ?? UNKNOWN_ICON);
 const KIT_MARK = "§b§l✦ SUMO KIT ✦";
@@ -124,10 +129,14 @@ function inArea(dimId, l, a = arena()) {
   const dx = l.x - a.x, dz = l.z - a.z;
   return dx * dx + dz * dz <= R_AREA * R_AREA && l.y > a.y - 16 && l.y < a.y + 25;
 }
-const onRing = (a, l) => Math.abs(l.x - a.x) <= 5.4 && Math.abs(l.z - a.z) <= 5.4 && l.y >= a.y - 1.2;
+// v3.32: out = touched the lava (10 blocks under the ring), or out of the pit (never: it has walls)
+const inLava = (a, l) => l.y < a.y - 10.2 || Math.hypot(l.x - a.x, l.z - a.z) > 13.6;
 
 // ---------------------------------------------------------------- the state
-const S = { phase: "idle", mode: 1, id: 0, players: new Map(), teams: [], bench: [], round: 0, next: [], queue: [], match: null, matchNo: 0 };
+const S = { phase: "idle", mode: 1, teamMode: false, id: 0, players: new Map(), teams: [], bench: [], round: 0, next: [], queue: [], match: null, matchNo: 0, pick: new Map(), lost: new Set(), lastWin: -1 };
+// teamMode: pick = id -> 0 (red) / 1 (blue); lost = the players of the team that lost the last round
+const modeName = () => (S.teamMode ? "§cRed §7vs §9Blue" : `${S.mode}v${S.mode}`);
+const modePlain = () => (S.teamMode ? "Red vs Blue" : `${S.mode}v${S.mode}`);
 // players: id -> { name } (everybody in the event, also the ones out / on the bench)
 export const sumoState = () => S;
 export const inSumo = (p) => S.players.has(p.id) || joining.has(p.id);
@@ -201,7 +210,7 @@ function enter(player) {
       player.getComponent("minecraft:health")?.resetToMaxValue();
     } catch {}
     player.sendMessage(`§b§l🥋 SUMO §r§7— you joined! §8(${S.players.size} players)\n§7Your items are kept safe and come back at the end. §e/sumo leave§7 to leave.`);
-    world.sendMessage(`§b🥋 §e${player.name}§7 joined the §b§lSumo ${S.mode}v${S.mode}§r§7 (${S.players.size}) — §e/sumo join`);
+    world.sendMessage(`§b🥋 §e${player.name}§7 joined the §b§lSumo ${modeName()}§r§7 (${S.players.size}) — §e/sumo join`);
   }, () => {
     joining.delete(player.id);
     if (player.isValid) sendBack(player, back, "The arena did not load. Try again.");
@@ -244,6 +253,7 @@ function release(player) {
 }
 export function leaveSumo(player) {
   if (!S.players.has(player.id)) return fail(player, "You are not in the Sumo.");
+  S.pick.delete(player.id);
   outOfMatch(player.id, "left");
   release(player);
   ok(player, "You left the Sumo.");
@@ -314,18 +324,19 @@ export function openSumoLobby(admin, mode) {
   const a = arena();
   if (!a) return "Build the Sumo arena first.";
   if (S.phase !== "idle") return "A Sumo event is open already.";
-  Object.assign(S, { phase: "lobby", mode, id: Date.now(), players: new Map(), teams: [], bench: [], round: 0, next: [], queue: [], match: null, matchNo: 0 });
-  world.sendMessage(`§b§l🥋 SUMO ${mode}v${mode} §r§7is open! §e/sumo join §7(or /menu → Events)\n§7Winner: §6${fmt(cfg().sumoWin)}${mode > 1 ? " §7each" : ""} §7· everybody else: §6${fmt(cfg().sumoJoin)}`);
+  Object.assign(S, { phase: "lobby", mode, id: Date.now(), players: new Map(), teams: [], bench: [], round: 0, next: [], queue: [], match: null, matchNo: 0, pick: new Map(), lost: new Set(), lastWin: -1 });
+  world.sendMessage(`§b§l🥋 SUMO ${modeName()} §r§7is open! §e/sumo join §7(or /menu → Events)\n§7Winner: §6${fmt(cfg().sumoWin)}${mode > 1 || S.teamMode ? " §7each" : ""} §7· everybody else: §6${fmt(cfg().sumoJoin)}`);
   for (const p of world.getAllPlayers()) {
     try {
       p.playSound("note.pling", { pitch: 1.5 });
     } catch {}
   }
-  log("ADMIN", admin.name, `opened Sumo ${mode}v${mode}`);
+  log("ADMIN", admin.name, `opened Sumo ${modePlain()}`);
   return null;
 }
 export function startSumo(admin) {
   if (S.phase !== "lobby") return "Open the lobby first.";
+  if (S.teamMode) return startTeamRound(admin);
   const ids = [...S.players.keys()].filter((id) => online(id));
   const n = S.mode;
   if (ids.length < n * 2) return `Not enough players: ${ids.length}/${n * 2}.`;
@@ -364,19 +375,30 @@ function newRound(teamIdx) {
 function nextMatch() {
   if (S.phase !== "running") return;
   const pair = S.queue.shift();
-  if (!pair) return newRound(S.next);
+  if (!pair) return S.teamMode ? void (S.phase = "lobby") : newRound(S.next);
   const a = arena();
   const sides = pair.map((t) => S.teams[t].filter((id) => S.players.has(id) && online(id)));
   // a team with nobody left loses without a fight
   if (!sides[0].length || !sides[1].length) {
+    if (S.teamMode) {
+      S.phase = "lobby";
+      return tellAll("§cA team has nobody online: pick the teams again.");
+    }
     const w = sides[0].length ? pair[0] : sides[1].length ? pair[1] : null;
     if (w !== null) S.next.push(w);
     return system.runTimeout(nextMatch, 20);
   }
   S.matchNo++;
   const spots = (side, k, n) => {
-    const zs = n === 1 ? [0] : n === 2 ? [-1.6, 1.6] : [-2.6, 0, 2.6];
-    return { x: a.x + (side ? 3 : -3), y: a.y, z: a.z + (zs[k] ?? 0) };
+    if (n <= 3) {
+      const zs = n === 1 ? [0] : n === 2 ? [-1.6, 1.6] : [-2.6, 0, 2.6];
+      return { x: a.x + (side ? 3 : -3), y: a.y, z: a.z + (zs[k] ?? 0) };
+    }
+    // big teams (Red vs Blue): columns of up to 5, from the edge to the middle
+    const col = Math.floor(k / 5), inCol = Math.min(5, n - col * 5), row = k % 5;
+    const z = inCol === 1 ? 0 : -3.6 + (7.2 * row) / (inCol - 1);
+    const x = Math.max(0.8, 3.6 - col * 1.4);
+    return { x: a.x + (side ? x : -x), y: a.y, z: a.z + z };
   };
   S.match = { pair, sides, alive: [new Set(sides[0]), new Set(sides[1])], spot: new Map(), phase: "count", t: 0 };
   sides.forEach((list, side) => list.forEach((id, k) => {
@@ -408,7 +430,7 @@ function outOfMatch(id, why) {
         p.playSound("mob.irongolem.hit", { volume: 0.6 });
       } catch {}
     }
-    tellAll(`${COLORS[side][0]}${S.players.get(id)?.name ?? "?"} §7${why === "left" ? "left" : "fell off the ring!"}`);
+    tellAll(`${COLORS[side][0]}${S.players.get(id)?.name ?? "?"} §7${why === "left" ? "left" : "fell into the lava! §c☠"}`);
     if (!m.alive[side].size) endMatch(1 - side);
   }
 }
@@ -429,9 +451,27 @@ function endMatch(winSide) {
       } catch {}
     }
   }
-  titleAll(`${COLORS[winSide][0]}§l${teamName(S.teams[wTeam])}`, "§7wins the match!");
+  const lTeam = m.pair[1 - winSide];
+  const [wc, wn] = COLORS[winSide], [lc, ln] = COLORS[1 - winSide];
+  if (S.teamMode) {
+    titleAll(`${wc}§l🏆 ${wn.toUpperCase()} TEAM WINS!`, `${lc}${ln} team lost §8☠`);
+    tellAll(`\n${wc}§l🏆 ${wn} team wins: §r${wc}${teamName(S.teams[wTeam])}\n${lc}§l☠ ${ln} team lost: §r§8${teamName(S.teams[lTeam])}\n`);
+  } else {
+    titleAll(`${wc}§l🏆 ${teamName(S.teams[wTeam])}`, `§7beat ${lc}${teamName(S.teams[lTeam])}`);
+    tellAll(`${wc}§l🏆 ${teamName(S.teams[wTeam])} §r§7won · ${lc}☠ ${teamName(S.teams[lTeam])} §7lost`);
+  }
   soundAll("random.levelup", 1.2);
   S.match = null;
+  if (S.teamMode) {
+    // back to the team page: the admin can start another round (the losers are marked)
+    S.lost = new Set(S.teams[lTeam]);
+    S.lastWin = winSide;
+    S.lastWinners = [...S.teams[wTeam]];
+    S.phase = "lobby";
+    S.queue = [];
+    S.next = [];
+    return;
+  }
   system.runTimeout(nextMatch, 80);
 }
 function finish(winTeam) {
@@ -439,7 +479,7 @@ function finish(winTeam) {
   const winners = winTeam !== undefined ? S.teams[winTeam] : [];
   const everyone = [...S.players.keys()];
   if (winners.length) {
-    world.sendMessage(`§6§l🏆 SUMO ${S.mode}v${S.mode} WINNER${winners.length > 1 ? "S" : ""}: §e${teamName(winners)}§r§6! §7(+${fmt(c.sumoWin)}${winners.length > 1 ? " each" : ""})`);
+    world.sendMessage(`§6§l🏆 SUMO ${modePlain()} WINNER${winners.length > 1 ? "S" : ""}: §e${teamName(winners)}§r§6! §7(+${fmt(c.sumoWin)}${winners.length > 1 ? " each" : ""})`);
     titleAll("§6§l🏆 " + teamName(winners), "§7won the Sumo!");
   } else world.sendMessage("§7The Sumo ended without a winner.");
   const paid = S.teams.length >= 2;
@@ -454,7 +494,122 @@ function finish(winTeam) {
     release(p);
   }
   log("ADMIN", "Sumo", `ended — winner: ${winners.length ? teamName(winners) : "none"}`);
-  Object.assign(S, { phase: "idle", players: new Map(), teams: [], bench: [], queue: [], next: [], match: null });
+  Object.assign(S, { phase: "idle", players: new Map(), teams: [], bench: [], queue: [], next: [], match: null, pick: new Map(), lost: new Set(), lastWin: -1, lastWinners: [] });
+}
+
+// ---------------------------------------------------------------- Red vs Blue (v3.32)
+/** one round with the teams the admin picked */
+function startTeamRound(admin) {
+  const on = (id) => S.players.has(id) && online(id);
+  const red = [...S.pick].filter(([id, t]) => t === 0 && on(id)).map(([id]) => id);
+  const blue = [...S.pick].filter(([id, t]) => t === 1 && on(id)).map(([id]) => id);
+  if (!red.length || !blue.length) return "Pick at least one player for Red AND one for Blue.";
+  S.teams = [red, blue];
+  S.bench = [...S.players.keys()].filter((id) => !red.includes(id) && !blue.includes(id));
+  for (const id of S.bench) online(id)?.sendMessage("§7You watch this round.");
+  S.phase = "running";
+  S.round++;
+  S.queue = [[0, 1]];
+  S.next = [];
+  tellAll(`\n§b§l🥋 ROUND ${S.round}: §c§lRED §r§c${teamName(red)} §7vs §9§lBLUE §r§9${teamName(blue)}`);
+  log("ADMIN", admin?.name ?? "Sumo", `Sumo Red vs Blue round ${S.round}: ${red.length} vs ${blue.length}`);
+  system.runTimeout(nextMatch, 40);
+  return null;
+}
+/** the end of Red vs Blue: the winners of the last round get the winner prize */
+export function finishTeams(admin) {
+  if (!S.teamMode || S.phase !== "lobby") return S.phase === "running" ? "Wait for the round to end." : "No Red vs Blue Sumo right now.";
+  if (S.lastWin < 0) return "Play at least one round first (or Stop it).";
+  const winners = (S.lastWinners ?? []).filter((id) => S.players.has(id));
+  S.teams = [winners, []];
+  log("ADMIN", admin.name, `finished Sumo Red vs Blue after ${S.round} rounds`);
+  finish(0);
+  return null;
+}
+/** the admin's page: click a player to put them in Red → Blue → nobody */
+export function openTeamPick(admin, goBack) {
+  if (!isStaff(admin)) return;
+  const re = (p) => openTeamPick(p, goBack);
+  const f = new ChestForm(`§8§l🥋 §cRed §8vs §9Blue §8(round ${S.round + 1})`);
+  const ids = [...S.players.keys()];
+  const red = ids.filter((id) => S.pick.get(id) === 0).length, blue = ids.filter((id) => S.pick.get(id) === 1).length;
+  f.set(4, {
+    icon: icon("minecraft:stick"),
+    name: "§b§lPick the teams",
+    lore: [`§c§lRed: §r§f${red}   §9§lBlue: §r§f${blue}`, `§7Players: §f${ids.length}`, "", "§7Click a player:", "§7nobody → §cRed§7 → §9Blue§7 → nobody",
+      S.lastWin >= 0 ? `§7Last round: ${COLORS[S.lastWin][0]}${COLORS[S.lastWin][1]} won` : "§7No round yet", S.lost.size ? "§4☠ §8= in the team that lost" : ""].filter((x) => x !== ""),
+  });
+  ids.slice(0, 36).forEach((id, i) => {
+    const name = S.players.get(id)?.name ?? "?", t = S.pick.get(id), lost = S.lost.has(id), here = !!online(id);
+    const icn = lost ? "textures/smp/pane_black" : t === 0 ? "textures/smp/pane_red" : t === 1 ? "textures/smp/pane_blue" : headIcon(name);
+    f.set(9 + i, {
+      icon: icn,
+      name: lost ? `§4§l☠ §r§8${name}` : t === 0 ? `§c§l${name}` : t === 1 ? `§9§l${name}` : `§f${name}`,
+      lore: [lost ? "§4☠ Played and lost (out)" : "", t === 0 ? "§cRed team" : t === 1 ? "§9Blue team" : "§7No team (watches)", here ? "" : "§8(offline)", "", "§eClick to change"].filter((x) => x !== ""),
+      onClick: (p) => {
+        const now = S.pick.get(id);
+        if (now === undefined) S.pick.set(id, 0);
+        else if (now === 0) S.pick.set(id, 1);
+        else S.pick.delete(id);
+        re(p);
+      },
+    });
+  });
+  f.set(46, {
+    icon: icon("minecraft:ender_eye"),
+    name: "§d§lRandom Teams",
+    lore: ["§7Everybody in a team, half / half", S.lost.size ? "§7(the ones who lost stay out)" : "", "", "§eClick to mix"].filter((x) => x !== ""),
+    onClick: (p) => {
+      const pool = ids.filter((id) => online(id) && !S.lost.has(id));
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      S.pick = new Map();
+      pool.forEach((id, i) => S.pick.set(id, i % 2));
+      re(p);
+    },
+  });
+  f.set(47, {
+    icon: icon("minecraft:barrier"),
+    name: "§7§lClear Teams",
+    lore: ["§7Nobody in a team", S.lost.size ? "§7and forget who lost" : "", "", "§eClick to clear"].filter((x) => x !== ""),
+    onClick: (p) => {
+      S.pick = new Map();
+      S.lost = new Set();
+      re(p);
+    },
+  });
+  f.set(49, {
+    icon: "textures/smp/pane_lime",
+    green: S.phase === "lobby" && red > 0 && blue > 0,
+    name: S.round ? "§a§lStart Another Round" : "§a§lStart the Round",
+    lore: [`§c${red} §7vs §9${blue}`, "", S.phase === "running" ? "§cA round is running" : "§eClick to start"],
+    onClick: (p) => {
+      const err = startSumo(p);
+      if (err) {
+        fail(p, err);
+        return re(p);
+      }
+      ok(p, `Round ${S.round} started!`);
+    },
+  });
+  f.set(51, {
+    icon: icon("minecraft:gold_ingot"),
+    name: "§6§lFinish & Pay",
+    lore: ["§7Ends the Sumo: the team that", "§7won the last round gets", `§7the winner prize (§6${fmt(cfg().sumoWin)} §7each)`, "", "§eClick to finish"],
+    onClick: (p) => {
+      const err = finishTeams(p);
+      if (err) {
+        fail(p, err);
+        return re(p);
+      }
+      ok(p, "The Sumo is finished.");
+    },
+  });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack ?? ((p) => openSumoAdmin(p)) });
+  f.set(53, { icon: ICON.close, name: "§cClose", close: true });
+  f.show(admin);
 }
 export function stopSumo(admin) {
   if (S.phase === "idle") return "No Sumo event right now.";
@@ -511,7 +666,7 @@ system.runInterval(() => {
         continue;
       }
       try {
-        if (p.dimension.id !== a.dim || !onRing(a, p.location)) outOfMatch(id, "fell");
+        if (p.dimension.id !== a.dim || inLava(a, p.location)) outOfMatch(id, "fell");
       } catch {}
     }
   }
@@ -562,7 +717,10 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
   const m = S.match;
   if (m && m.phase === "fight" && att?.typeId === "minecraft:player") {
     const st = m.spot.get(t.id)?.side, sa = m.spot.get(att.id)?.side;
-    if (st !== undefined && sa !== undefined && st !== sa && m.alive[st].has(t.id) && m.alive[sa].has(att.id)) return; // a real push
+    if (st !== undefined && sa !== undefined && m.alive[st].has(t.id) && m.alive[sa].has(att.id) && t.id !== att.id) {
+      if (st !== sa) return; // a real push
+      if (cfg().sumoTeamHit) return; // team mates: only if the admin allows it
+    }
   }
   ev.cancel = true;
 });
@@ -621,8 +779,8 @@ export function openSumo(player, goBack) {
   const joined = S.players.has(player.id);
   f.set(4, {
     icon: icon("minecraft:stick"),
-    name: `§b§l🥋 Sumo ${S.mode}v${S.mode}`,
-    lore: [S.phase === "idle" ? "§7No Sumo right now" : S.phase === "lobby" ? `§aOpen! §7${S.players.size} joined` : `§cRunning §7· round ${S.round}`, "", "§7Push the others off the ring!", "§7Everybody gets the same kit:", "§f• Stick (Knockback II)", "§f• Steaks §7· §fLeather armor §7· §fShield", "", "§7Your own items are kept safe", "§7and come back at the end.", "", `§7Winner: §6${fmt(c.sumoWin)}${S.mode > 1 ? " §7each" : ""}`, `§7Everybody else: §6${fmt(c.sumoJoin)}`],
+    name: `§b§l🥋 Sumo ${modeName()}`,
+    lore: [S.phase === "idle" ? "§7No Sumo right now" : S.phase === "lobby" ? `§aOpen! §7${S.players.size} joined` : `§cRunning §7· round ${S.round}`, "", "§7Push the others into the lava!", "§7Everybody gets the same kit:", "§f• Stick (Knockback II)", "§f• Steaks §7· §fLeather armor §7· §fShield", "", "§7Your own items are kept safe", "§7and come back at the end.", "", `§7Winner: §6${fmt(c.sumoWin)}${S.mode > 1 || S.teamMode ? " §7each" : ""}`, `§7Everybody else: §6${fmt(c.sumoJoin)}`],
   });
   if (S.phase === "lobby" && !joined) f.set(22, { icon: "textures/smp/pane_lime", name: "§a§lJoin the Sumo", lore: ["§eClick to join"], onClick: (p) => joinSumo(p) });
   if (joined) f.set(22, { icon: "textures/smp/pane_red", name: "§c§lLeave the Sumo", lore: ["§7Your items come back", "", "§eClick to leave"], onClick: (p) => leaveSumo(p) });
@@ -646,7 +804,7 @@ export function openSumoAdmin(admin, goBack) {
   f.set(4, {
     icon: icon("minecraft:stick"),
     name: "§b§l🥋 Sumo",
-    lore: [a ? `§7Arena at §f${a.x} ${a.y} ${a.z}` : "§cNot built yet", `§7Mode: §f${S.mode}v${S.mode}`, `§7Players: §f${S.players.size}/${c.sumoMax}`, `§7Winner: §6${fmt(c.sumoWin)} §7· others: §6${fmt(c.sumoJoin)}`, `§7Time per match: §f${c.sumoTime}s`],
+    lore: [a ? `§7Arena at §f${a.x} ${a.y} ${a.z}` : "§cNot built yet", `§7Mode: §f${modeName()}`, `§7Players: §f${S.players.size}/${c.sumoMax}`, `§7Winner: §6${fmt(c.sumoWin)} §7· others: §6${fmt(c.sumoJoin)}`, `§7Time per match: §f${c.sumoTime}s`],
   });
   f.set(10, {
     icon: icon("minecraft:bricks"),
@@ -666,17 +824,39 @@ export function openSumoAdmin(admin, goBack) {
   });
   // mode: 1v1 / 2v2 / 3v3
   [12, 13, 14].forEach((slot, i) => {
-    const n = i + 1, on = S.mode === n;
+    const n = i + 1, on = !S.teamMode && S.mode === n;
     f.set(slot, {
       icon: on ? "textures/smp/pane_lime" : "textures/smp/pane_gray",
       green: on,
       name: `§f§l${n} vs ${n}`,
       lore: [on ? "§aChosen" : S.phase === "idle" ? "§eClick to choose" : "§8Choose before opening"],
       onClick: (p) => {
-        if (S.phase === "idle") S.mode = n;
+        if (S.phase === "idle") (S.mode = n), (S.teamMode = false);
         re(p);
       },
     });
+  });
+  // v3.32: Red vs Blue (the admin picks the teams)
+  f.set(15, {
+    icon: S.teamMode ? "textures/smp/pane_lime" : "textures/smp/pane_gray",
+    green: S.teamMode,
+    name: "§c§lRed §r§7vs §9§lBlue",
+    lore: ["§7You choose who is §cred§7 and", "§7who is §9blue§7. Play round after", "§7round; the losers are marked.", "", S.teamMode ? "§aChosen" : S.phase === "idle" ? "§eClick to choose" : "§8Choose before opening"],
+    onClick: (p) => {
+      if (S.phase === "idle") S.teamMode = true;
+      re(p);
+    },
+  });
+  f.set(22, {
+    icon: c.sumoTeamHit ? "textures/smp/pane_lime" : "textures/smp/pane_red",
+    green: !!c.sumoTeamHit,
+    name: `§e§lTeam Hits: ${c.sumoTeamHit ? "§aALLOWED" : "§cOFF"}`,
+    lore: ["§7Can team mates hit / push", "§7each other?", "", c.sumoTeamHit ? "§aYes, they can" : "§cNo (they can't)", "", "§eClick to switch"],
+    onClick: (p) => {
+      saveSettings({ ...getSettings(), sumoTeamHit: !cfg().sumoTeamHit });
+      log("ADMIN", p.name, `Sumo team hits: ${cfg().sumoTeamHit ? "on" : "off"}`);
+      re(p);
+    },
   });
   f.set(16, {
     icon: icon("minecraft:gold_ingot"),
@@ -703,21 +883,28 @@ export function openSumoAdmin(admin, goBack) {
   f.set(29, {
     icon: icon("minecraft:bell"),
     name: "§a§lOpen the Lobby",
-    lore: [`§7Everybody can join the §f${S.mode}v${S.mode}`, "§7with §e/sumo join", "", S.phase === "idle" ? "§eClick to open" : "§8Already open"],
+    lore: [`§7Everybody can join the §f${modeName()}`, "§7with §e/sumo join", "", S.phase === "idle" ? "§eClick to open" : "§8Already open"],
     onClick: (p) => {
       say(p, openSumoLobby(p, S.mode), "The Sumo is open!");
       re(p);
     },
   });
-  f.set(31, {
-    icon: icon("minecraft:iron_sword"),
-    name: "§c§lStart",
-    lore: [`§7Needs §f${S.mode * 2}§7+ players`, `§7Now: §f${S.players.size}`, "", "§eClick to start"],
-    onClick: (p) => {
-      say(p, startSumo(p), "The Sumo started!");
-      re(p);
-    },
-  });
+  f.set(31, S.teamMode
+    ? {
+      icon: icon("minecraft:iron_sword"),
+      name: "§c§lPick Teams & Start",
+      lore: [`§7Players: §f${S.players.size}`, S.round ? `§7Rounds played: §f${S.round}` : "", "", S.phase === "idle" ? "§8Open the lobby first" : "§eClick to pick the teams"].filter((x) => x !== ""),
+      onClick: (p) => (S.phase === "idle" ? (fail(p, "Open the lobby first."), re(p)) : openTeamPick(p, re)),
+    }
+    : {
+      icon: icon("minecraft:iron_sword"),
+      name: "§c§lStart",
+      lore: [`§7Needs §f${S.mode * 2}§7+ players`, `§7Now: §f${S.players.size}`, "", "§eClick to start"],
+      onClick: (p) => {
+        say(p, startSumo(p), "The Sumo started!");
+        re(p);
+      },
+    });
   f.set(33, {
     icon: icon("minecraft:barrier"),
     name: "§4§lStop",
@@ -757,7 +944,7 @@ export function openEventsMenu(player, goBack, df) {
   });
   f.set(24, {
     icon: icon("minecraft:stick"),
-    name: `§b§l🥋 Sumo${S.phase !== "idle" ? ` ${S.mode}v${S.mode}` : ""}`,
+    name: `§b§l🥋 Sumo${S.phase !== "idle" ? ` ${modeName()}` : ""}`,
     lore: ["§7Push them off the ring!", "§71v1, 2v2 or 3v3, same kit", "§7for everybody.", "", S.phase === "lobby" ? `§aOpen now! §7(${S.players.size} joined)` : S.phase === "idle" ? "§7No Sumo right now" : "§cRunning", "", "§eClick to open §7· §e/sumo"],
     onClick: (p) => openSumo(p, (q) => openEventsMenu(q, goBack, df)),
   });
