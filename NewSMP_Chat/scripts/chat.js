@@ -1,5 +1,10 @@
 import { system, world } from "@minecraft/server";
-import { isArabicScript, processArabicScriptText } from "./arabic.js";
+// v1.6: Minecraft 26.70 shows Arabic by itself (joined letters, right-to-left): nothing is shaped any more
+const isArabicScript = (t) => /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(t);
+/** text shaped by the old pack (reversed + joined letter forms) back to normal text */
+function unshape(t) {
+  return [...t].reverse().map((c) => (/[\uFB50-\uFDFF\uFE70-\uFEFF]/.test(c) ? c.normalize("NFKC") : c)).join("");
+}
 
 // ======================================================================
 //  CHAT RANKS
@@ -69,7 +74,6 @@ world.beforeEvents.chatSend.subscribe((ev) => {
   if (!staff) msg = msg.replace(/§./g, ""); // only staff can write in colours
   msg = msg.replace(/[-]/g, ""); // nobody can type the rank crowns
   // Arabic, Persian, Urdu...: letters joined and in the right order (the font is in the resource pack)
-  if (isArabicScript(msg)) msg = processArabicScriptText(msg);
   if (!msg.trim()) return;
   // the player's chat colour (/settings → Chat Color)
   let body = "§f" + msg;
@@ -87,8 +91,9 @@ world.beforeEvents.chatSend.subscribe((ev) => {
   });
 });
 
-// Arabic on signs and item names: shaped once (a hidden first mark "؀" = done).
-// Light: every 10 ticks, the sign you look at and the item in your hand only.
+// Signs and item names shaped by the OLD version (they start with the hidden mark "؀") are
+// turned back to normal text once, so the game can show them right. Light: every 10 ticks,
+// only the sign you look at and the item in your hand.
 const DONE = "\u0600";
 system.runInterval(() => {
   for (const p of world.getAllPlayers()) {
@@ -98,18 +103,15 @@ system.runInterval(() => {
         const sign = block.getComponent("minecraft:sign");
         for (const side of ["Front", "Back"]) {
           const t = sign?.getText(side);
-          if (t && t.charAt(0) !== DONE && isArabicScript(t)) sign.setText(DONE + processArabicScriptText(t), side);
+          if (t && t.charAt(0) === DONE) sign.setText(unshape(t.slice(1)), side);
         }
       }
     } catch {}
     try {
-      const inv = p.getComponent("minecraft:inventory")?.container;
-      const it = inv?.getItem(p.selectedSlotIndex);
-      const name = it?.nameTag;
-      if (name && name.charAt(0) !== DONE && isArabicScript(name)) {
-        it.nameTag = DONE + processArabicScriptText(name);
-        inv.setItem(p.selectedSlotIndex, it);
-      }
+      // the slot itself is changed (no copy of the item: a shulker keeps its contents)
+      const slot = p.getComponent("minecraft:inventory")?.container?.getSlot(p.selectedSlotIndex);
+      const name = slot?.hasItem() ? slot.nameTag : undefined;
+      if (name && name.charAt(0) === DONE) slot.nameTag = unshape(name.slice(1));
     } catch {}
   }
 }, 10);

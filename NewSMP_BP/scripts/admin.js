@@ -624,7 +624,7 @@ function describe(it, extra = []) {
 }
 
 /** take / delete an item from someone else's inventory or a chest */
-function itemActions(admin, label, getItem, setItem, goBack) {
+function itemActions(admin, label, getItem, setItem, goBack, move) {
   if (!guard(admin)) return;
   const it = getItem();
   if (!it) return goBack(admin);
@@ -635,7 +635,7 @@ function itemActions(admin, label, getItem, setItem, goBack) {
       icon: icon("minecraft:chest"),
       name: "§d§lView Contents",
       lore: ["See the items inside", "this shulker box", "", "§eClick to open"],
-      onClick: (p) => viewContents(p, label, getItem, setItem, () => itemActions(p, label, getItem, setItem, goBack)),
+      onClick: (p) => viewContents(p, label, getItem, setItem, () => itemActions(p, label, getItem, setItem, goBack, move)),
     });
   }
   f.set(29, {
@@ -650,8 +650,18 @@ function itemActions(admin, label, getItem, setItem, goBack) {
         fail(p, "Your inventory is full.");
         return goBack(p);
       }
-      c.addItem(cur);
-      setItem(undefined);
+      let moved = false;
+      if (move && typeof c.transferItem === "function") {
+        // the real item is moved (shulker contents stay inside)
+        try {
+          if (move(c)) fail(p, "Your inventory is full.");
+          moved = true;
+        } catch {}
+      }
+      if (!moved) {
+        c.addItem(cur);
+        setItem(undefined);
+      }
       ok(p, `Took §e${cur.amount}x ${itemName(cur)}§r from ${label}`);
       log("ADMIN", p.name, `took ${cur.amount}x ${cur.typeId.replace("minecraft:", "")} from ${label}`);
       goBack(p);
@@ -762,23 +772,35 @@ const ARMOR = [
 // and "Take Everything". Logged as ADMIN.
 const invMode = new Map(); // adminId -> "take" | "ask"
 const modeOf = (p) => invMode.get(p.id) ?? "take";
-/** move one item from the player to the admin (true = done) */
-function grab(admin, label, it, set) {
+/** move one item from the player to the admin (true = done).
+ *  v3.36: `move` (a slot of a container): the item ITSELF is moved with transferItem, never
+ *  copied — a shulker box keeps everything inside it (a copy could come out empty). */
+function grab(admin, label, it, set, move) {
   const c = getContainer(admin);
   if (!it) return false;
   if (!c || c.emptySlotsCount < 1) return fail(admin, "Your inventory is full."), false;
-  const left = c.addItem(it);
-  set(left ?? undefined); // what did not fit stays with the player
+  let left;
+  let moved = false;
+  if (move && typeof c.transferItem === "function") {
+    try {
+      left = move(c);
+      moved = true;
+    } catch {}
+  }
+  if (!moved) {
+    left = c.addItem(it);
+    set(left ?? undefined); // what did not fit stays with the player
+  }
   const n = it.amount - (left?.amount ?? 0);
   if (n > 0) log("ADMIN", admin.name, `took ${n}x ${it.typeId.replace("minecraft:", "")} from ${label}`);
   if (left) return fail(admin, "Your inventory is full."), false;
   return true;
 }
-function slotClick(label, getItem, setItem, reopen) {
+function slotClick(label, getItem, setItem, reopen, move) {
   return (p) => {
-    if (modeOf(p) === "ask") return itemActions(p, label, getItem, setItem, reopen);
+    if (modeOf(p) === "ask") return itemActions(p, label, getItem, setItem, reopen, move);
     const it = getItem();
-    if (grab(p, label, it, setItem)) ok(p, `Took §e${it.amount}x ${itemName(it)}`);
+    if (grab(p, label, it, setItem, move)) ok(p, `Took §e${it.amount}x ${itemName(it)}`);
     reopen(p);
   };
 }
@@ -823,14 +845,14 @@ function viewInventory(admin, target) {
       const all = [];
       for (const [slot] of ARMOR) all.push([() => eq?.getEquipment(EquipmentSlot[slot]), (v) => eq.setEquipment(EquipmentSlot[slot], v)]);
       all.push([() => eq?.getEquipment(EquipmentSlot.Offhand), (v) => eq.setEquipment(EquipmentSlot.Offhand, v)]);
-      for (let k = 0; k < (c?.size ?? 0); k++) all.push([() => c.getItem(k), (v) => c.setItem(k, v)]);
-      for (const [g, st] of all) {
+      for (let k = 0; k < (c?.size ?? 0); k++) all.push([() => c.getItem(k), (v) => c.setItem(k, v), (to) => c.transferItem(k, to)]);
+      for (const [g, st, mv] of all) {
         let it;
         try {
           it = g();
         } catch {}
         if (!it) continue;
-        if (!grab(p, label, it, st)) break;
+        if (!grab(p, label, it, st, mv)) break;
         n += it.amount;
       }
       if (n) ok(p, `Took §e${n}§r items from §e${target.name}`);
@@ -854,7 +876,7 @@ function viewInventory(admin, target) {
     if (!it) return;
     f.set(chestSlot, {
       ...describe(it, extra.concat(["", modeOf(admin) === "take" ? "§eClick to take" : "§eClick: take / delete"])),
-      onClick: slotClick(label, () => c.getItem(invSlot), (v) => c.setItem(invSlot, v), reopen),
+      onClick: slotClick(label, () => c.getItem(invSlot), (v) => c.setItem(invSlot, v), reopen, (to) => c.transferItem(invSlot, to)),
     });
   };
   for (let i = 9; i < 36; i++) place(i, i);
@@ -933,9 +955,82 @@ function scanEnder(target, done) {
   };
   step();
 }
+/** v3.36: the player's real ender chest (Minecraft 26.x) — or undefined on an older game */
+function enderOf(target) {
+  try {
+    const c = target.getComponent("minecraft:ender_inventory")?.container;
+    return c && c.size > 0 ? c : undefined;
+  } catch {
+    return undefined;
+  }
+}
+/** v3.36: the ender chest with the real items: shulkers keep their contents, enchantments
+ *  and names stay, "Ask" mode can look inside a shulker */
+function viewEnderReal(admin, target, ec) {
+  const f = new ChestForm(`§8§l${target.name}'s Ender Chest`);
+  const reopen = (p) => viewEnder(p, target);
+  const label = `${target.name}'s ender chest`;
+  for (let i = 0; i < 9; i++) f.set(i, { icon: GLASS, name: "" });
+  let used = 0;
+  for (let s2 = 0; s2 < Math.min(27, ec.size); s2++) {
+    const it = ec.getItem(s2);
+    if (!it) continue;
+    used++;
+    f.set(9 + s2, {
+      ...describe(it, ["", modeOf(admin) === "take" ? "§eClick to take" : "§eClick: take / delete / look inside"]),
+      onClick: slotClick(label, () => ec.getItem(s2), (v) => ec.setItem(s2, v), reopen, (to) => ec.transferItem(s2, to)),
+    });
+  }
+  f.set(4, {
+    icon: icon("minecraft:ender_chest"),
+    name: `§5§l${target.name}'s Ender Chest`,
+    lore: [`§7${used}§7 slot(s) with items`, "", "§7The REAL items: shulker boxes", "§7keep what is inside them,", "§7enchantments and names stay."],
+  });
+  modeButton(f, 6, reopen)(admin);
+  if (!used) f.set(22, { icon: GLASS, name: "§7The ender chest is empty" });
+  for (let i = 36; i < 45; i++) f.set(i, { icon: GLASS, name: "" });
+  f.set(45, back((p) => playerChoice(p, target)));
+  f.set(47, { icon: icon("minecraft:chest"), name: "§aInventory", onClick: (p) => viewInventory(p, target) });
+  f.set(48, {
+    icon: icon("minecraft:hopper"),
+    name: "§6§lTake Everything",
+    lore: ["§7Until your inventory is full", "", "§eClick"],
+    onClick: (p) => {
+      let n = 0;
+      for (let k = 0; k < ec.size; k++) {
+        const it = ec.getItem(k);
+        if (!it) continue;
+        if (!grab(p, label, it, (v) => ec.setItem(k, v), (to) => ec.transferItem(k, to))) break;
+        n += it.amount;
+      }
+      if (n) ok(p, `Took §e${n}§r items from §e${target.name}§r's ender chest`);
+      reopen(p);
+    },
+  });
+  f.set(49, { icon: icon("minecraft:clock"), name: "§eRefresh", onClick: reopen });
+  f.set(50, {
+    icon: icon("minecraft:lava_bucket"),
+    name: "§c§lEmpty the Ender Chest",
+    lore: ["§7Deletes everything in it", "", "§cClick (no undo)"],
+    onClick: (p) => {
+      try {
+        ec.clearAll();
+      } catch {
+        for (let k = 0; k < ec.size; k++) ec.setItem(k, undefined);
+      }
+      log("ADMIN", p.name, `emptied ${target.name}'s ender chest`);
+      ok(p, `Emptied §e${target.name}§r's ender chest`);
+      reopen(p);
+    },
+  });
+  f.set(53, close());
+  f.bottomBar().show(admin);
+}
 function viewEnder(admin, target, rescan = false) {
   if (!guard(admin)) return;
   if (!target.isValid) return fail(admin, "That player is offline.");
+  const ec = enderOf(target);
+  if (ec) return viewEnderReal(admin, target, ec);
   const cached = enderCache.get(target.id);
   if (rescan || !cached || Date.now() - cached.at > 15000) {
     admin.sendMessage(`§7Reading §e${target.name}§7's ender chest...`);

@@ -4118,5 +4118,10 @@ export const AR = {
 "hearts don't go down.":"القلوب ما تنزل.",
 "Hits take no health":"الضربات ما تنزل الدم",
 "Hits take health":"الضربات تنزل الدم",
-"(it comes back)":"(ويرجع)"
+"(it comes back)":"(ويرجع)",
+"The REAL items: shulker boxes":"الأغراض الحقيقية: الشلكرات",
+"keep what is inside them,":"تبقى بداخلها أغراضها،",
+"enchantments and names stay.":"والإنجانت والأسماء تبقى.",
+"Click: take / delete / look inside":"اضغط: أخذ / حذف / شوف داخلها",
+"This item could not be moved — it stays.":"ما انگدر ينقل هذا الغرض — يبقى مكانه."
 };
