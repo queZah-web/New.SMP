@@ -11,7 +11,8 @@ import { CATALOG_EXTRA } from "./catalog_extra.js";
 import { openPotions, setPotionDiscount, EFFECTS as POTION_EFFECTS } from "./potions.js";
 import { ITEM_ORDER } from "./shoporder.js";
 import { recordSale } from "./valuables.js";
-import { LAYOUT, PVP_ITEMS, GROUPS, SHOP_SLOTS, SHOP_HEARTS, SHOP_POTIONS, SHOP_FREE, bucket, rankIn } from "./shoplayout.js";
+import { LAYOUT, PVP_ITEMS, GROUPS, SHOP_SLOTS, SHOP_HEARTS, SHOP_POTIONS, SHOP_KITS, SHOP_FREE, bucket, rankIn } from "./shoplayout.js";
+import { openKits } from "./armorkits.js";
 import { OVERRIDES, DISABLED } from "./prices.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { openAutoSell } from "./autosell.js";
@@ -270,6 +271,9 @@ function addLimitUse(player, item, n) {
   st.data[item.id] = [st.window, st.used + n];
   player.setDynamicProperty("smp:buylimits", JSON.stringify(st.data));
 }
+// v3.40: for the armor kits (armorkits.js)
+export const kitLimitLeft = (player, item) => limitState(player, item)?.left ?? Infinity;
+export const kitLimitUse = (player, item, n) => addLimitUse(player, item, n);
 function limitLore(player, item) {
   const st = limitState(player, item);
   if (!st) return [];
@@ -400,6 +404,13 @@ export function openShop(player) {
     name: "§d§l🧪 Potions",
     lore: [`${POTION_EFFECTS.length} potions: Drinkable,`, "Splash and Lingering", "Levels I, II...", "", "§eClick to browse"],
     onClick: (p) => openPotions(p, openShop),
+  });
+  // v3.40: maxed diamond / netherite kits + colored leather armor (armorkits.js)
+  f.set(SHOP_KITS, {
+    icon: getIcon("minecraft:netherite_chestplate"),
+    name: "§b§l🛡 Armor Kits",
+    lore: ["§7Maxed §bDiamond§7 & §8Netherite§7 kits", "§7or pieces, and §dcolored", "§darmor§7 in any color", "", "§eClick to browse"],
+    onClick: (p) => openKits(p, openShop),
   });
   // every category has its own place (shoplayout.js): PVP in the middle, the rest around it
   const btn = (cat) => ({

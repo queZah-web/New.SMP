@@ -1,6 +1,6 @@
 import { system, world, ItemStack, EquipmentSlot, EnchantmentTypes } from "@minecraft/server";
 import { ModalFormData } from "./i18n.js";
-import { ChestForm, showForced } from "./chestui.js";
+import { ChestForm, showForced, centerSlots } from "./chestui.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { ICON, fail, ok, fmt, headIcon } from "./utils.js";
 import { getSettings, saveSettings } from "./settings.js";
@@ -206,6 +206,21 @@ export function joinSumo(player) {
   if (inCombat(player)) return fail(player, `You are in combat! Wait §c${combatLeft(player)}s§r.`);
   afterCountdown(player, "§b§lSumo", () => enter(player));
 }
+/** v3.40: an admin puts a player in the lobby (skips the join countdown) */
+export function addToSumo(admin, player) {
+  const a = arena();
+  if (!a) return "The Sumo arena is not built yet.";
+  if (S.phase !== "lobby") return S.phase === "idle" ? "Open the lobby first." : "Wait for the round to end.";
+  if (!player?.isValid) return "That player is offline.";
+  if (inSumo(player) || joining.has(player.id)) return `${player.name} is already in the Sumo.`;
+  if (inArena(player) || inEvent(player) || isJoined(player)) return `${player.name} is in an arena / event.`;
+  try {
+    player.sendMessage(`§b🥋 §e${admin.name}§7 added you to the §b§lSumo§r§7!`);
+  } catch {}
+  log("ADMIN", admin.name, `added ${player.name} to the Sumo`);
+  enter(player);
+  return null;
+}
 function enter(player) {
   const a = arena();
   if (!player.isValid || !a || S.phase !== "lobby" || inSumo(player)) return;
@@ -357,6 +372,66 @@ export function openSumoLobby(admin, mode) {
   log("ADMIN", admin.name, `opened Sumo ${modePlain()}`);
   return null;
 }
+// v3.40: start timer — the admin chooses when the game starts by itself
+function autoStart() {
+  S.autoAt = 0;
+  if (S.phase !== "lobby") return;
+  let err;
+  if (S.teamMode) {
+    const on = (id) => S.players.has(id) && online(id);
+    const red = [...S.pick].some(([id, t]) => t === 0 && on(id)), blue = [...S.pick].some(([id, t]) => t === 1 && on(id));
+    if (!red || !blue) {
+      // nobody picked: random teams, half / half (the ones who lost the last round stay out)
+      const pool = [...S.players.keys()].filter((id) => online(id) && !S.lost.has(id));
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      S.pick = new Map();
+      pool.forEach((id, i) => S.pick.set(id, i % 2));
+    }
+    err = startTeamRound(null);
+  } else err = startSumo(null);
+  if (err) {
+    tellAll(`§c⏳ The Sumo could not start: §f${err}`);
+    if (S.autoBy) online(S.autoBy)?.sendMessage(`§c⏳ Sumo start timer: ${err}`);
+  }
+}
+export function setSumoTimer(admin, sec) {
+  if (S.phase !== "lobby") return "Open the lobby first.";
+  if (!sec) {
+    S.autoAt = 0;
+    tellAll("§7⏳ The Sumo start timer was cancelled.");
+    return null;
+  }
+  S.autoAt = Date.now() + sec * 1000;
+  S.autoBy = admin.id;
+  S.autoLast = -1;
+  world.sendMessage(`§b§l🥋 SUMO §r§7starts in §e${clockText(sec)}§7! §e/sumo join`);
+  log("ADMIN", admin.name, `Sumo start timer ${sec}s`);
+  return null;
+}
+const clockText = (sec) => (sec >= 60 ? `${Math.floor(sec / 60)}m${sec % 60 ? ` ${sec % 60}s` : ""}` : `${sec}s`);
+system.runInterval(() => {
+  if (!S.autoAt) return;
+  if (S.phase !== "lobby") return void (S.autoAt = 0);
+  const left = Math.ceil((S.autoAt - Date.now()) / 1000);
+  if (left <= 0) return autoStart();
+  if (left === S.autoLast) return;
+  S.autoLast = left;
+  const big = left <= 5 || left === 10 || left === 30 || (left % 60 === 0 && left <= 600);
+  if (big) world.sendMessage(`§b🥋 §7The Sumo starts in §e${clockText(left)}§7! §e/sumo join`);
+  for (const id of S.players.keys()) {
+    const p = online(id);
+    if (!p) continue;
+    try {
+      if (left <= 5) {
+        p.onScreenDisplay.setTitle(`§e§l${left}`, { subtitle: "§7the Sumo starts", fadeInDuration: 0, stayDuration: 20, fadeOutDuration: 4 });
+        p.playSound("note.pling", { pitch: 1 + (5 - left) * 0.1 });
+      } else p.onScreenDisplay.setActionBar(`§b⏳ Sumo starts in §e${clockText(left)}`);
+    } catch {}
+  }
+}, 20);
 export function startSumo(admin) {
   if (S.phase !== "lobby") return "Open the lobby first.";
   if (S.teamMode) return startTeamRound(admin);
@@ -852,6 +927,33 @@ export function openSumo(player, goBack) {
 }
 
 // ---------------------------------------------------------------- admin (/opr → Events → Sumo)
+/** v3.40: the online players who are not in the Sumo; click = add */
+function openAddPlayers(admin, goBack) {
+  const f = new ChestForm("§8§lSumo » Add Players");
+  const re = (p) => openAddPlayers(p, goBack);
+  const list = world.getAllPlayers().filter((p) => !inSumo(p) && !joining.has(p.id)).slice(0, 28);
+  f.set(4, { icon: "textures/smp/heads/steve", name: "§a§lAdd Players", lore: [`§7In the Sumo: §f${S.players.size}`, "§7Click a player to add them"] });
+  centerSlots(list.length, 1, 7, 4).forEach((slot, i) => {
+    const pl = list[i];
+    const busy = inArena(pl) || inEvent(pl) || isJoined(pl);
+    f.set(slot, {
+      icon: headIcon(pl.name),
+      name: `${busy ? "§8" : "§f"}§l${pl.name}`,
+      lore: [busy ? "§cIn an arena / event" : "§eClick to add"],
+      onClick: (p) => {
+        const err = addToSumo(p, pl);
+        if (err) fail(p, err);
+        else ok(p, `Added §e${pl.name}§r to the Sumo.`);
+        system.runTimeout(() => re(p), 10);
+      },
+    });
+  });
+  if (!list.length) f.set(22, { icon: ICON.close, name: "§7Everybody online is in already" });
+  f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
+  f.set(49, { icon: ICON.close, name: "§cClose", close: true });
+  f.fillGlass();
+  f.show(admin);
+}
 export function openSumoAdmin(admin, goBack) {
   if (!isStaff(admin)) return;
   const c = cfg(), a = arena();
@@ -999,6 +1101,32 @@ export function openSumoAdmin(admin, goBack) {
       re(p);
     },
   });
+  f.set(38, {
+    icon: "textures/smp/heads/steve",
+    name: "§a§lAdd Players",
+    lore: ["§7Put anybody online in the", "§7lobby (no /sumo join needed)", "", S.phase === "lobby" ? "§eClick to choose" : "§8Open the lobby first"],
+    onClick: (p) => (S.phase === "lobby" ? openAddPlayers(p, re) : (fail(p, "Open the lobby first."), re(p))),
+  });
+  {
+    const left = S.autoAt ? Math.max(0, Math.ceil((S.autoAt - Date.now()) / 1000)) : 0;
+    f.set(42, {
+      icon: icon("minecraft:clock"),
+      green: !!S.autoAt,
+      name: S.autoAt ? `§e§l⏳ Starts in ${clockText(left)}` : "§e§l⏳ Start Timer",
+      lore: ["§7Choose when the game starts", "§7by itself: 30 seconds, 1 minute,", "§7or any number of seconds.", S.teamMode ? "§7No teams picked = random teams." : "", "", S.phase !== "lobby" ? "§8Open the lobby first" : "§eClick to set"].filter((x) => x !== ""),
+      onClick: async (p) => {
+        if (S.phase !== "lobby") return fail(p, "Open the lobby first."), re(p);
+        const res = await showForced(p, new ModalFormData().title("Sumo Start Timer")
+          .textField("Start in how many seconds? (0 = cancel)", "30", { defaultValue: String(left || 30) }));
+        if (res && !res.canceled) {
+          const n = Math.floor(Number(String(res.formValues[0] ?? "").trim()));
+          if (!Number.isFinite(n) || n < 0 || n > 3600) fail(p, "Type a number from 0 to 3600.");
+          else say(p, setSumoTimer(p, n), n ? `The Sumo starts in §e${clockText(n)}§r.` : "Timer cancelled.");
+        }
+        re(p);
+      },
+    });
+  }
   if (a) {
     f.set(40, {
       icon: icon("minecraft:ender_pearl"),
