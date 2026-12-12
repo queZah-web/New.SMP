@@ -6,7 +6,7 @@ export const DEFAULTS = { startMoney: 100, maxHomes: 5, autoSell: true, tpaSecon
   borderOn: false, borderRadius: 10000, borderX: 0, borderZ: 0,
   genStackMax: 64, spRate: 150, spAnimalPct: 50, spFarmRate: 120, spHours: 12, spAnyoneBreak: false,
   ahBots: true, ahBotListings: 160, ahBotBudget: 60000, ahMaxListings: 10, ahHours: 48, ahTax: 0,
-  hopperSpeed: 10, villagerRestockMin: 20 };
+  hopperSpeed: 10, villagerRestockMin: 10 };
 
 let cache;
 export function getSettings() {
@@ -15,6 +15,17 @@ export function getSettings() {
     cache = { ...DEFAULTS, ...JSON.parse(world.getDynamicProperty(KEY) ?? "{}") };
   } catch {
     cache = { ...DEFAULTS };
+  }
+  // one-time move from the old 20 minute default to 10 minutes
+  if (!cache.restockV10) {
+    if (cache.villagerRestockMin === 20) cache.villagerRestockMin = 10;
+    cache.restockV10 = true;
+    try {
+      world.setDynamicProperty(KEY, JSON.stringify(cache));
+      const t = world.getDynamicProperty("smp:restock");
+      if (typeof t === "number" && t > Date.now() + cache.villagerRestockMin * 60000)
+        world.setDynamicProperty("smp:restock", Date.now() + cache.villagerRestockMin * 60000);
+    } catch {}
   }
   return cache;
 }

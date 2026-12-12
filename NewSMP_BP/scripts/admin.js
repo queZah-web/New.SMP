@@ -1603,7 +1603,7 @@ function editWorldRules(admin) {
     f.set(24, {
       icon: icon("minecraft:iron_sword"),
       name: `§c§lCombat Tag: ${cc.ctOn ? "§aON" : "§cOFF"}`,
-      lore: [`Hit a player → no teleports`, `for §f${cc.ctSeconds}s§7 (home, spawn, tpa,`, "back, rtp, pearls...)", "", "§eClick to change"],
+      lore: [`Hit a player → no teleports`, `for §f${cc.ctSeconds}s§7 (home, spawn, tpa,`, "back, rtp, chorus...)", "", "§eClick to change"],
       onClick: async (p) => {
         const res = await showForced(p, new ModalFormData().title("Combat Tag")
           .toggle("Combat tag on", { defaultValue: cc.ctOn })
@@ -2386,7 +2386,7 @@ async function editSettings(admin) {
     .toggle("Allow Auto Sell", { defaultValue: s.autoSell })
     .toggle("Ban bundles (remove them everywhere)", { defaultValue: s.banBundles })
     .slider("Hopper speed (x vanilla, 1 = normal)", 1, 20, { valueStep: 1, defaultValue: s.hopperSpeed ?? 10 })
-    .slider("Villagers restock every (minutes)", 1, 120, { valueStep: 1, defaultValue: s.villagerRestockMin ?? 20 })
+    .slider("Villagers restock every (minutes)", 1, 120, { valueStep: 1, defaultValue: s.villagerRestockMin ?? 10 })
     .toggle("Restock all villagers now", { defaultValue: false }));
   if (!res || res.canceled) return openEdit(admin);
   const [start, homes, tpa, auto, bundles, hopper, restock, restockNowToggle] = res.formValues;

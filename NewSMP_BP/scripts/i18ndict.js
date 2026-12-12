@@ -823,6 +823,7 @@ export const AR = {
 "Hit a player → no teleports":"ضرب لاعب ← لا انتقالات",
 "(home, spawn, tpa,":"(المنزل، البداية، tpa،",
 "back, rtp, pearls...)":"back، rtp، اللآلئ...)",
+"back, rtp, chorus...)":"back، rtp، فاكهة الكورس...)",
 "Combat Tag":"وسم القتال",
 "Combat tag on":"وسم القتال مفعّل",
 "Seconds":"ثوانٍ",

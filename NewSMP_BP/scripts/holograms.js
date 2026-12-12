@@ -65,7 +65,7 @@ function updateHolograms() {
 
 // ---------------------------------------------------------------- villagers
 const named = new Map(); // villager id -> entity (countdown currently shown)
-const restockMs = () => Math.max(1, setting("villagerRestockMin") ?? 20) * 60000;
+const restockMs = () => Math.max(1, setting("villagerRestockMin") ?? 10) * 60000;
 
 function nextRestock() {
   let t = world.getDynamicProperty("smp:restock");

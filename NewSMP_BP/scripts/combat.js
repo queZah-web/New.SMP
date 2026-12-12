@@ -4,8 +4,8 @@ import { getSettings } from "./settings.js";
 
 // ======================================================================
 //  COMBAT TAG — hit a player (or get hit by one) and you can't teleport
-//  for 20 seconds: /home, /spawn, /tpa, /back, /rtp, clan home, ender
-//  pearls and chorus fruit. A timer shows above the hotbar.
+//  for 20 seconds: /home, /spawn, /tpa, /back, /rtp, clan home and
+//  chorus fruit (ender pearls stay allowed). A timer shows above the hotbar.
 //  Admin: /opr → Edit → World Rules → Combat Tag
 // ======================================================================
 export const combatDefaults = { ctOn: true, ctSeconds: 20 };
@@ -55,10 +55,10 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
 });
 world.afterEvents.playerLeave.subscribe(({ playerId }) => tagged.delete(playerId));
 
-// no ender pearls / chorus fruit in combat
+// no chorus fruit in combat (ender pearls are allowed)
 world.beforeEvents.itemUse.subscribe((e) => {
   const id = e.itemStack?.typeId;
-  if (id !== "minecraft:ender_pearl" && id !== "minecraft:chorus_fruit") return;
+  if (id !== "minecraft:chorus_fruit") return;
   if (!inCombat(e.source)) return;
   e.cancel = true;
   const p = e.source;
