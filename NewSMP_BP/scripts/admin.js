@@ -32,6 +32,7 @@ import {
 } from "./generators.js";
 import { ahListings, adminRemoveListing, clearBotListings, slotFor } from "./auction.js";
 import { restockNow } from "./holograms.js";
+import { wfOn, wfMace, wfMult, WF_STEPS } from "./windfix.js";
 import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRule } from "./dashboard.js";
 import { xcfg, nvName } from "./extras.js";
 import { wcfg, clearLagNow, resetClearLagTimer } from "./worldrules.js";
@@ -1654,6 +1655,27 @@ function editWorldRules(admin) {
       editWorldRules(p);
     },
   });
+  {
+    const on = wfOn(), mace = wfMace(), m = wfMult();
+    f.set(25, {
+      icon: icon("minecraft:wind_charge"),
+      name: `§b§lNetherite Wind Fix: ${on ? "§aON" : "§cOFF"}`,
+      lore: ["A wind charge throws a player", "in netherite as high as one", "in diamond (3+ netherite pieces,", "no Blast Protection).", `§7Mace Wind Burst: ${mace ? "§aON" : "§cOFF"}`, `§7Height: §f${Math.round(m * 100)}%`, "", "§eClick to change"],
+      onClick: async (p) => {
+        const steps = WF_STEPS.map((v) => `${Math.round(v * 100)}%`);
+        const res = await showForced(p, new ModalFormData().title("Netherite Wind Fix")
+          .toggle("Fix on", { defaultValue: on })
+          .toggle("Mace Wind Burst fix too", { defaultValue: mace })
+          .dropdown("Launch height (100% = like diamond)", steps, { defaultValueIndex: Math.max(0, WF_STEPS.indexOf(m)) }));
+        if (res && !res.canceled) {
+          const [a, b, i] = res.formValues;
+          saveSettings({ ...getSettings(), wfOn: !!a, wfMace: !!b, wfMult: WF_STEPS[Number(i)] ?? 1 });
+          log("ADMIN", p.name, `netherite wind fix ${a ? "on" : "off"} mace ${b ? "on" : "off"} ${steps[Number(i)]}`);
+        }
+        editWorldRules(p);
+      },
+    });
+  }
   f.set(40, {
     icon: icon("minecraft:tnt"),
     name: "§c§lClear Now",

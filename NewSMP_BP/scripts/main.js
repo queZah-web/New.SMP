@@ -61,6 +61,7 @@ import "./lifesteal.js";
 import "./spawnzone.js";
 import "./leaderboards.js";
 import "./mobcap.js";
+import "./windfix.js";
 import "./newbie.js";
 import { crownOff, toggleCrown } from "./crowns.js";
 
