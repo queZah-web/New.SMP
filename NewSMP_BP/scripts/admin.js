@@ -33,6 +33,7 @@ import {
 import { ahListings, adminRemoveListing, clearBotListings, slotFor } from "./auction.js";
 import { restockNow } from "./holograms.js";
 import { wfOn, wfMace, wfMult, WF_STEPS } from "./windfix.js";
+import { openZones, getZones } from "./zones.js";
 import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRule } from "./dashboard.js";
 import { xcfg, nvName } from "./extras.js";
 import { wcfg, clearLagNow, resetClearLagTimer } from "./worldrules.js";
@@ -192,6 +193,12 @@ export function openAdmin(player) {
     name: "§c§l⚔ Arenas",
     lore: ["§7Jungle (money), Heart Sky", "§7(hearts), Chaos (random kits):", "§7build, open / close, prices", "", "§eClick to open"],
     onClick: (p) => openArenaAdmin(p, openAdmin),
+  });
+  f.set(30, {
+    icon: icon("minecraft:shield"),
+    name: "§b§l🛡 Protected Zones",
+    lore: [`§7Zones: §f${getZones().length}`, "§7Pick point 1 + point 2: no", "§7breaking, no placing, no PvP,", "§7build height, auto clear...", "", "§eClick to open"],
+    onClick: (p) => openZones(p, openAdmin),
   });
   f.set(33, {
     icon: icon("minecraft:target"),
