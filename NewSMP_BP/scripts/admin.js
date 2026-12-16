@@ -4,10 +4,8 @@ import { openCrateAdmin } from "./crates.js";
 import { openWarpAdmin, getWarps } from "./warps.js";
 import { endOpen, setEndOpen } from "./endlock.js";
 import { hbOn, openHealthBar } from "./hpbar.js";
-import { openArenaAdmin } from "./arenas.js";
 import { mobcapDefaults } from "./mobcap.js";
-import { openLifestealAdmin } from "./lifesteal.js";
-import { oneMaceOn, openMaceAdmin, openNethAdmin, nethLocked, lockText } from "./special.js";
+import { oneMaceOn, openMaceAdmin } from "./special.js";
 import { openRouletteAdmin } from "./roulette.js";
 import { openLagGuard, serverTps } from "./lagguard.js";
 import { openPunish, openPunishFor } from "./punish.js";
@@ -24,7 +22,6 @@ import { getSettings, saveSettings, getPriceEdits, savePriceEdits } from "./sett
 import { openWhisperLog, openCreativeLog } from "./stafflogs.js";
 import { getLogs, clearLogs, LOG_TYPES, LOG_MINS, logMin, log, timeAgo } from "./logs.js";
 import { getOwners, getChests, removeChestAt, isContainer } from "./chests.js";
-import { borderInfo, setBorder } from "./border.js";
 import { ItemTypes } from "@minecraft/server";
 import {
   generatorDefs, getGenEdits, saveGenEdits, registry as genRegistry, parseKey, removeGenerator,
@@ -89,47 +86,35 @@ export function openAdmin(player) {
     onClick: (p) => openMonitorHub(p),
   });
   // ---- row 1: players
-  f.set(10, {
+  f.set(11, {
     icon: icon("minecraft:iron_sword"),
     name: "§4§l⚖ Punishments",
     lore: ["§7Ban, mute, kick, warn,", "§7freeze, reset money / stats /", "§7inventory / ender chest...", "", "§eClick to open"],
     onClick: (p) => openPunish(p, openAdmin),
   });
-  f.set(11, {
+  f.set(12, {
     icon: "textures/smp/ranks/legend",
     name: "§6§l👑 Player Ranks",
     lore: ["§7Give or remove a rank:", ...RANKS.map((r) => `${r.glyph} ${r.text} §r§8(-${r.pct}%)`), "", "§eClick to choose a player"],
     onClick: (p) => pickOnline(p, "§8§lGive a rank to...", (a, t) => openGiveRank(a, t), openAdmin),
   });
-  f.set(12, {
+  f.set(13, {
     icon: icon("minecraft:anvil"),
     name: "§d§lEdit",
     lore: ["Item prices, player money,", "spawners & farms, server", "settings", "", "§eClick to open"],
     onClick: (p) => openEdit(p),
   });
-  f.set(13, {
+  f.set(14, {
     icon: "textures/smp/spawners/zombie",
     name: "§5§lSpawners & Farms",
     lore: ["Speed, storage, prices, drops,", "turn on/off, placed ones", "", "§eClick to open"],
     onClick: (p) => genAdmin(p, openAdmin),
   });
-  f.set(14, {
+  f.set(15, {
     icon: icon("minecraft:redstone"),
     name: `§c§l⚙ Lag Guard §r§7(TPS ${serverTps()})`,
     lore: ["§7Server speed, the busiest", "§7chunks, stops lag machines,", "§7no piston sugar cane", "", "§eClick to open"],
     onClick: (p) => openLagGuard(p, openAdmin),
-  });
-  f.set(15, {
-    icon: "textures/items/smp_heart",
-    name: "§c§l❤ Lifesteal",
-    lore: ["§7Hearts: lose on death,", "§7heart shop, prices,", "§7players' hearts", "", "§eClick to open"],
-    onClick: (p) => openLifestealAdmin(p, openAdmin),
-  });
-  f.set(16, {
-    icon: icon("minecraft:netherite_chestplate"),
-    name: `§4§l⛔ Netherite Lock: ${nethLocked() ? "§c" + lockText() : "§7OFF"}`,
-    lore: ["§7No netherite armor for the", "§7first 3 or 7 days: no buying,", "§7no smithing, no wearing.", "", "§eClick to open"],
-    onClick: (p) => openNethAdmin(p, openAdmin),
   });
   // ---- row 2: the world
   f.set(19, {
@@ -143,13 +128,6 @@ export function openAdmin(player) {
     name: "§b§l✦ Warps",
     lore: [`§7Warps: §f${getWarps().length}`, "§7Add a warp where you stand,", "§7move, rename, hide, delete", "", "§eClick to open"],
     onClick: (p) => openWarpAdmin(p, openAdmin),
-  });
-  const b = borderInfo();
-  f.set(21, {
-    icon: icon("minecraft:barrier"),
-    name: "§c§lWorld Border",
-    lore: [b.on ? `§aON§7: ${fmt(b.radius).replace("$", "")}§7 blocks each side` : "§cOFF", "", "§eClick to set up"],
-    onClick: (p) => openBorder(p),
   });
   const eo = endOpen();
   f.set(22, {
@@ -182,25 +160,19 @@ export function openAdmin(player) {
     onClick: (p) => openRouletteAdmin(p, openAdmin),
   });
   // ---- row 3: fights and events
-  f.set(29, {
+  f.set(30, {
     icon: "textures/items/diamond_sword",
     name: "§c§l⚔ Events",
     lore: [`Death Fight: §f${eventState().phase}`, "", "§eClick to open"],
     onClick: (p) => openEvents(p),
   });
-  f.set(31, {
-    icon: icon("minecraft:iron_sword"),
-    name: "§c§l⚔ Arenas",
-    lore: ["§7Jungle (money), Heart Sky", "§7(hearts), Chaos (random kits):", "§7build, open / close, prices", "", "§eClick to open"],
-    onClick: (p) => openArenaAdmin(p, openAdmin),
-  });
-  f.set(30, {
+  f.set(21, {
     icon: icon("minecraft:shield"),
     name: "§b§l🛡 Protected Zones",
     lore: [`§7Zones: §f${getZones().length}`, "§7Pick point 1 + point 2: no", "§7breaking, no placing, no PvP,", "§7build height, auto clear...", "", "§eClick to open"],
     onClick: (p) => openZones(p, openAdmin),
   });
-  f.set(33, {
+  f.set(32, {
     icon: icon("minecraft:target"),
     name: "§c§l🎯 Bounties",
     lore: ["§7On / off, lowest bounty,", "§7tax, remove a bounty", "", "§eClick to open"],
@@ -443,19 +415,6 @@ function openDeathFight(admin) {
       reopen(p);
     },
   });
-  f.set(16, {
-    icon: c.dfNoHeartLoss ? "textures/items/smp_heart" : "textures/smp/pane_red",
-    green: c.dfNoHeartLoss,
-    name: c.dfNoHeartLoss ? "§a§lNo Heart Loss: ON" : "§c§lNo Heart Loss: OFF",
-    lore: c.dfNoHeartLoss
-      ? ["Dying in Death Fight takes", "no heart and drops no heart"]
-      : ["Dying in Death Fight takes a", "heart and drops it (normal)"],
-    onClick: (p) => {
-      if (running) return fail(p, "Not while running"), reopen(p);
-      saveSettings({ ...getSettings(), dfNoHeartLoss: !dcfg().dfNoHeartLoss });
-      reopen(p);
-    },
-  });
   f.set(30, {
     icon: icon("minecraft:player_head") ?? "textures/items/name_tag",
     name: `§e§lPlayers (${s.players.size})`,
@@ -497,94 +456,6 @@ function openDeathFight(admin) {
   f.set(45, back(openEvents));
   f.set(53, close());
   f.bottomBar().show(admin);
-}
-
-// ---------------------------------------------------------------- world border
-const SIZES = [1000, 2500, 5000, 10000, 15000, 20000];
-
-//  Row 1: status    Row 2: sizes    Row 3: custom / center
-function openBorder(admin) {
-  if (!guard(admin)) return;
-  const b = borderInfo();
-  const n = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const f = new ChestForm("§8§lWorld Border");
-  f.set(4, {
-    icon: b.on ? "textures/smp/pane_lime" : "textures/smp/pane_red",
-    name: b.on ? "§a§lBORDER: ON" : "§c§lBORDER: OFF",
-    lore: [
-      `Size: §f${n(b.radius)}§7 blocks each side`,
-      `Total: §f${n(b.radius * 2)} x ${n(b.radius * 2)}`,
-      `Center: §f${b.cx}, ${b.cz}`,
-      `Nether: §f${n(Math.floor(b.radius / 8))}§7 (÷8 like Minecraft)`,
-      "",
-      b.on ? "§eClick to turn OFF" : "§eClick to turn ON",
-    ],
-    onClick: (p) => {
-      setBorder({ borderOn: !b.on });
-      ok(p, `World border is now ${!b.on ? "§aON" : "§cOFF"}`);
-      log("ADMIN", p.name, `world border ${!b.on ? "ON" : "OFF"} (${b.radius} blocks)`);
-      openBorder(p);
-    },
-  });
-  SIZES.forEach((size, i) => {
-    const cur = b.radius === size;
-    f.set(19 + i + (i >= 3 ? 1 : 0), {
-      icon: icon(cur ? "minecraft:lime_concrete" : "minecraft:white_concrete"),
-      name: `${cur ? "§a✔ " : "§f"}${n(size)} blocks`,
-      lore: [`${n(size * 2)} x ${n(size * 2)} world`, `From ${-size} to ${size}`, "", cur ? "§aCurrent size" : "§eClick to use"],
-      onClick: (p) => {
-        setBorder({ borderRadius: size, borderOn: true });
-        ok(p, `World border set to §e${n(size)}§r blocks each side`);
-        log("ADMIN", p.name, `world border set to ${size} blocks`);
-        openBorder(p);
-      },
-    });
-  });
-  f.set(22, { icon: GLASS, name: "" });
-  f.set(30, {
-    icon: icon("minecraft:name_tag") ?? "textures/items/name_tag",
-    name: "§e§lCustom Size",
-    lore: ["Type any size", "", "§eClick to enter"],
-    onClick: async (p) => {
-      const res = await showForced(p, new ModalFormData().title("World Border Size")
-        .textField("Blocks from the center to each side (100 - 1000000):", "10000", { defaultValue: String(b.radius) }));
-      const v = Math.floor(Number(res?.formValues?.[0]));
-      if (res && !res.canceled) {
-        if (v >= 100 && v <= 1000000) {
-          setBorder({ borderRadius: v, borderOn: true });
-          ok(p, `World border set to §e${n(v)}§r blocks each side`);
-          log("ADMIN", p.name, `world border set to ${v} blocks`);
-        } else fail(p, "Enter a number between 100 and 1000000.");
-      }
-      openBorder(p);
-    },
-  });
-  f.set(32, {
-    icon: icon("minecraft:compass") ?? "textures/items/compass_item",
-    name: "§b§lCenter",
-    lore: [`Now: §f${b.cx}, ${b.cz}`, "", "§eClick: reset to 0, 0", "§7(or use the button on the right", "§7to center it where you stand)"],
-    onClick: (p) => {
-      setBorder({ borderX: 0, borderZ: 0 });
-      ok(p, "Border center set to §e0, 0");
-      log("ADMIN", p.name, "world border center set to 0 0");
-      openBorder(p);
-    },
-  });
-  f.set(33, {
-    icon: "textures/items/ender_pearl",
-    name: "§b§lCenter Here",
-    lore: ["Use your current position", "as the border center", "", "§eClick to set"],
-    onClick: (p) => {
-      const x = Math.floor(p.location.x), z = Math.floor(p.location.z);
-      setBorder({ borderX: x, borderZ: z });
-      ok(p, `Border center set to §e${x}, ${z}`);
-      log("ADMIN", p.name, `world border center set to ${x} ${z}`);
-      openBorder(p);
-    },
-  });
-  f.set(45, back(openAdmin));
-  f.set(49, close());
-  f.border().show(admin);
 }
 
 // ---------------------------------------------------------------- helpers

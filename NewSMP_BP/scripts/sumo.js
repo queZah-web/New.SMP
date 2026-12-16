@@ -12,8 +12,8 @@ import { actionBar } from "./regen.js";
 import { inCombat, combatLeft } from "./combat.js";
 import { afterCountdown, setTpGuard } from "./tpwait.js";
 import { inEvent, isJoined } from "./events.js";
-import { inArena, whenLoaded, vaultItems, restoreItems, clearBag } from "./arenas.js";
-import { buildFrom, arenaBuilding } from "./arenabuild.js";
+import { whenLoaded, vaultItems, restoreItems, clearBag } from "./vault.js";
+import { buildFrom, arenaBuilding } from "./builder.js";
 
 // ======================================================================
 //  SUMO — an event (/sumo, /menu → Events, admin: /opr → Events → Sumo)
@@ -202,7 +202,7 @@ export function joinSumo(player) {
   if (S.phase !== "lobby") return fail(player, S.phase === "idle" ? "No Sumo event is open right now." : "The Sumo already started.");
   if (inSumo(player)) return fail(player, "You already joined. §7(/sumo leave)");
   if (S.players.size >= c.sumoMax) return fail(player, "The Sumo is full.");
-  if (inArena(player) || inEvent(player) || isJoined(player)) return fail(player, "Leave your arena / event first.");
+  if (inEvent(player) || isJoined(player)) return fail(player, "Leave your arena / event first.");
   if (inCombat(player)) return fail(player, `You are in combat! Wait §c${combatLeft(player)}s§r.`);
   afterCountdown(player, "§b§lSumo", () => enter(player));
 }
@@ -213,7 +213,7 @@ export function addToSumo(admin, player) {
   if (S.phase !== "lobby") return S.phase === "idle" ? "Open the lobby first." : "Wait for the round to end.";
   if (!player?.isValid) return "That player is offline.";
   if (inSumo(player) || joining.has(player.id)) return `${player.name} is already in the Sumo.`;
-  if (inArena(player) || inEvent(player) || isJoined(player)) return `${player.name} is in an arena / event.`;
+  if (inEvent(player) || isJoined(player)) return `${player.name} is in an arena / event.`;
   try {
     player.sendMessage(`§b🥋 §e${admin.name}§7 added you to the §b§lSumo§r§7!`);
   } catch {}
@@ -935,7 +935,7 @@ function openAddPlayers(admin, goBack) {
   f.set(4, { icon: "textures/smp/heads/steve", name: "§a§lAdd Players", lore: [`§7In the Sumo: §f${S.players.size}`, "§7Click a player to add them"] });
   centerSlots(list.length, 1, 7, 4).forEach((slot, i) => {
     const pl = list[i];
-    const busy = inArena(pl) || inEvent(pl) || isJoined(pl);
+    const busy = inEvent(pl) || isJoined(pl);
     f.set(slot, {
       icon: headIcon(pl.name),
       name: `${busy ? "§8" : "§f"}§l${pl.name}`,
@@ -1133,7 +1133,7 @@ export function openSumoAdmin(admin, goBack) {
       name: "§d§lGo There",
       lore: ["§eClick to teleport to the stands"],
       onClick: (p) => {
-        if (inSumo(p) || inArena(p)) return fail(p, "Leave your event / arena first.");
+        if (inSumo(p)) return fail(p, "Leave the Sumo first.");
         p.teleport(standSpot(a), { dimension: world.getDimension(a.dim), facingLocation: center(a) });
       },
     });

@@ -17,7 +17,7 @@ import { rankOf } from "./ranks.js";
 //   * Clan invites       ON / OFF
 //   * Auto Sell messages ON / OFF
 //   * Clear Lag messages ON / OFF
-//   * Extra Hearts ON / OFF, Auto TNT ON / OFF
+//   * Auto TNT ON / OFF
 //   * Chat Color (white = off, 16 colours, your rank colour, rainbow)
 //  plus quick links: Vein Miner, Magnet, Crown, Dashboard
 // ======================================================================
@@ -116,7 +116,6 @@ export function openSettings(player) {
     });
   }
   top.push(
-    sw("showHearts", "minecraft:red_dye", "§c§l❤ Extra Hearts", s.showHearts, ["§7Your hearts above 10 are shown", "§7(2 rows + a number)"], ["§7Only 10 hearts on the screen,", "§7like normal Minecraft.", "§aYou still have ALL your hearts!"]),
     sw("autoTnt", "minecraft:tnt", "§c§l💥 Auto TNT", s.autoTnt, ["§7TNT you place lights itself", "§7at once (no flint and steel)"], ["§7TNT you place stays a block", "§7(like normal Minecraft)"]),
   );
   const bottom = [

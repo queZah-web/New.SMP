@@ -9,7 +9,6 @@ import { isStaff } from "./ranks.js";
 import { notify, moneyFx } from "./notify.js";
 import { log } from "./logs.js";
 import { applyAll, enchList, roman } from "./enchants.js";
-import { HEART } from "./lifesteal.js";
 import { addSpins } from "./roulette.js";
 import { actionBar } from "./regen.js";
 
@@ -49,7 +48,7 @@ const isOn = (k) => cfg().crOn && !(cfg().crOff ?? []).includes(k);
 const label = (k) => `${CRATES[k].c}§l${CRATES[k].name} Crate`;
 
 // ---------------------------------------------------------------- prizes
-// { w: weight, money } | { w, id, n, e:{ench:lv}, name } | { w, heart: n } | { w, spin: n } | { w, key: crate, n }
+// { w: weight, money } | { w, id, n, e:{ench:lv}, name } | { w, spin: n } | { w, key: crate, n }
 const M = (money, w) => ({ money, w });
 const I = (id, n, w, e = {}, name) => ({ id, n, w, e, ...(name ? { name } : {}) });
 const GOD_ARMOR = { protection: 4, unbreaking: 3, mending: 1 };
@@ -59,26 +58,28 @@ function defaults(k) {
       I("minecraft:diamond", 3, 6), I("minecraft:iron_sword", 1, 6, { sharpness: 3, unbreaking: 2 }), I("minecraft:iron_pickaxe", 1, 6, { efficiency: 3, unbreaking: 2 }), { spin: 1, w: 4 }, { key: "rare", n: 1, w: 2 }],
     rare: [M(5000, 25), M(15000, 15), M(40000, 5), M(100000, 1), I("minecraft:diamond", 8, 12), I("minecraft:golden_apple", 8, 8), I("minecraft:ender_pearl", 16, 8),
       I("minecraft:diamond_sword", 1, 8, { sharpness: 4, unbreaking: 3 }), I("minecraft:diamond_pickaxe", 1, 8, { efficiency: 4, unbreaking: 3, fortune: 2 }),
-      I("minecraft:diamond_chestplate", 1, 6, { protection: 3, unbreaking: 3 }), I("minecraft:enchanted_golden_apple", 1, 1), { spin: 2, w: 4 }, { heart: 1, w: 3 }, { key: "epic", n: 1, w: 2 }],
+      I("minecraft:diamond_chestplate", 1, 6, { protection: 3, unbreaking: 3 }), I("minecraft:enchanted_golden_apple", 1, 1), { spin: 2, w: 4 }, M(100000, 3), { key: "epic", n: 1, w: 2 }],
     epic: [M(20000, 25), M(60000, 15), M(150000, 5), M(400000, 1), I("minecraft:diamond_block", 4, 10), I("minecraft:enchanted_golden_apple", 2, 6), I("minecraft:totem_of_undying", 1, 6),
       I("minecraft:diamond_sword", 1, 8, { sharpness: 5, unbreaking: 3, fire_aspect: 2, looting: 3 }, "§dEpic Blade"), I("minecraft:diamond_pickaxe", 1, 8, { efficiency: 5, unbreaking: 3, fortune: 3, mending: 1 }, "§dEpic Pickaxe"),
-      I("minecraft:diamond_chestplate", 1, 6, GOD_ARMOR), I("minecraft:diamond_leggings", 1, 6, GOD_ARMOR), I("minecraft:netherite_ingot", 1, 2), { heart: 2, w: 4 }, { spin: 3, w: 4 }, { key: "legendary", n: 1, w: 2 }],
+      I("minecraft:diamond_chestplate", 1, 6, GOD_ARMOR), I("minecraft:diamond_leggings", 1, 6, GOD_ARMOR), I("minecraft:netherite_ingot", 1, 2), M(200000, 4), { spin: 3, w: 4 }, { key: "legendary", n: 1, w: 2 }],
     legendary: [M(80000, 25), M(250000, 15), M(600000, 5), M(1500000, 1), I("minecraft:netherite_ingot", 2, 8), I("minecraft:enchanted_golden_apple", 4, 8), I("minecraft:totem_of_undying", 2, 8), I("minecraft:beacon", 1, 3),
       I("minecraft:diamond_sword", 1, 8, { sharpness: 5, unbreaking: 3, fire_aspect: 2, looting: 3, mending: 1 }, "§6Legendary Blade"),
       I("minecraft:diamond_pickaxe", 1, 6, { efficiency: 5, unbreaking: 3, fortune: 3, mending: 1 }, "§6Legendary Pickaxe"),
       I("minecraft:diamond_helmet", 1, 4, { ...GOD_ARMOR, respiration: 3 }), I("minecraft:diamond_chestplate", 1, 4, GOD_ARMOR), I("minecraft:diamond_leggings", 1, 4, GOD_ARMOR), I("minecraft:diamond_boots", 1, 4, { ...GOD_ARMOR, feather_falling: 4 }),
-      { heart: 3, w: 5 }, { spin: 5, w: 4 }, { key: "mythic", n: 1, w: 2 }],
+      M(300000, 5), { spin: 5, w: 4 }, { key: "mythic", n: 1, w: 2 }],
     mythic: [M(300000, 25), M(900000, 15), M(2500000, 5), M(6000000, 1), I("minecraft:netherite_ingot", 4, 6), I("minecraft:enchanted_golden_apple", 8, 8), I("minecraft:totem_of_undying", 4, 8), I("minecraft:beacon", 2, 3),
       I("minecraft:netherite_sword", 1, 6, { sharpness: 5, unbreaking: 3, fire_aspect: 2, looting: 3, mending: 1 }, "§c§lMythic Blade"),
       I("minecraft:netherite_pickaxe", 1, 6, { efficiency: 5, unbreaking: 3, fortune: 3, mending: 1 }, "§c§lMythic Pickaxe"),
       I("minecraft:netherite_helmet", 1, 3, GOD_ARMOR), I("minecraft:netherite_chestplate", 1, 3, GOD_ARMOR), I("minecraft:netherite_leggings", 1, 3, GOD_ARMOR), I("minecraft:netherite_boots", 1, 3, { ...GOD_ARMOR, feather_falling: 4 }),
-      { heart: 5, w: 6 }, { spin: 10, w: 4 }],
+      M(500000, 6), { spin: 10, w: 4 }],
   }[k].filter((p) => !p.id || ItemTypes.get(p.id));
 }
+// v3.42: no more lifesteal hearts — an old "heart" prize gives $100,000 per heart instead
+const noHearts = (list) => list.map((p) => (p.heart ? { money: p.heart * 100000, w: p.w } : p));
 export function prizesOf(k) {
   try {
     const s = world.getDynamicProperty(`smp:crate:${k}`);
-    if (s) return JSON.parse(s);
+    if (s) return noHearts(JSON.parse(s));
   } catch {}
   return defaults(k);
 }
@@ -90,7 +91,6 @@ function enchText(e = {}) {
 }
 function prizeTitle(p) {
   if (p.money) return `§a$${p.money.toLocaleString("en-US")}`;
-  if (p.heart) return `§c❤ ${p.heart} Heart${p.heart > 1 ? "s" : ""}`;
   if (p.spin) return `§d🎰 ${p.spin} Roulette Spin${p.spin > 1 ? "s" : ""}`;
   if (p.key) return `${CRATES[p.key]?.c ?? "§f"}🔑 ${p.n ?? 1}× ${CRATES[p.key]?.name ?? p.key} Key`;
   return `§f${p.n > 1 ? p.n + "× " : ""}${p.name ?? prettyName(p.id)}`;
@@ -98,7 +98,6 @@ function prizeTitle(p) {
 const plain = (s) => s.replace(/§./g, "");
 function prizeIcon(p) {
   if (p.money) return icon(p.money >= 100000 ? "minecraft:gold_block" : "minecraft:gold_ingot");
-  if (p.heart) return "textures/items/smp_heart";
   if (p.spin) return icon("minecraft:clock");
   if (p.key) return icon("minecraft:tripwire_hook");
   return icon(p.id);
@@ -134,10 +133,6 @@ function give(player, p) {
     const left = c?.addItem(st);
     if (left) player.dimension.spawnItem(left, player.location);
   };
-  if (p.heart) {
-    for (let i = 0; i < p.heart; i++) put(new ItemStack(HEART, 1));
-    return;
-  }
   let left = p.n ?? 1;
   while (left > 0) {
     const st = new ItemStack(p.id, 1);
@@ -272,7 +267,7 @@ function buyKeys(player, k, n) {
 /** /crates: the 5 crates with your keys */
 export function openCrates(player, goBack) {
   const f = new ChestForm("§8§l✦ Crates");
-  f.set(4, { icon: icon("minecraft:tripwire_hook"), name: "§6§l✦ Crates", lore: ["§7Buy keys, open crates,", "§7win money, gear, hearts,", "§7spins and better keys!", "", freeOn() ? "§a⏰ Free keys just for playing!" : "", freeOn() ? "§7(AFK time doesn't count)" : "", "§7Crates are at §d/spawn§7 too"].filter((x) => x !== "") });
+  f.set(4, { icon: icon("minecraft:tripwire_hook"), name: "§6§l✦ Crates", lore: ["§7Buy keys, open crates,", "§7win money, gear,", "§7spins and better keys!", "", freeOn() ? "§a⏰ Free keys just for playing!" : "", freeOn() ? "§7(AFK time doesn't count)" : "", "§7Crates are at §d/spawn§7 too"].filter((x) => x !== "") });
   KEYS.forEach((k, i) => {
     const n = keyCount(player, k);
     f.set([20, 21, 22, 23, 24][i], {
@@ -577,17 +572,17 @@ function crateEdit(admin, k, goBack) {
   f.set(47, {
     icon: icon("minecraft:gold_block"),
     name: "§a§lAdd other prizes",
-    lore: ["§7Money, hearts, roulette", "§7spins or keys", "", "§eClick to add"],
+    lore: ["§7Money, roulette spins", "§7or keys", "", "§eClick to add"],
     onClick: async (p) => {
       const res = await showForced(p, new ModalFormData().title("Add a prize")
-        .dropdown("Prize", ["Money", "Hearts", "Roulette spins", ...KEYS.map((x) => `${CRATES[x].name} key`)], { defaultValueIndex: 0 })
+        .dropdown("Prize", ["Money", "Roulette spins", ...KEYS.map((x) => `${CRATES[x].name} key`)], { defaultValueIndex: 0 })
         .textField("How much / how many", "1000", { defaultValue: "1000" })
         .slider("Weight (bigger = more often)", 1, 50, { valueStep: 1, defaultValue: 5 }));
       if (!res || res.canceled) return re(p);
       const n = Math.floor(Number(String(res.formValues[1]).replace(/[^0-9]/g, "")));
       if (!(n > 0)) return fail(p, "Write a number."), re(p);
       const w = Number(res.formValues[2]), t = Number(res.formValues[0]);
-      const prize = t === 0 ? { money: n, w } : t === 1 ? { heart: Math.min(20, n), w } : t === 2 ? { spin: Math.min(50, n), w } : { key: KEYS[t - 3], n: Math.min(64, n), w };
+      const prize = t === 0 ? { money: n, w } : t === 1 ? { spin: Math.min(50, n), w } : { key: KEYS[t - 2], n: Math.min(64, n), w };
       const l = prizesOf(k);
       l.push(prize);
       savePrizes(k, l);

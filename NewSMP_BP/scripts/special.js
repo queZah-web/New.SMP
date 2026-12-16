@@ -10,7 +10,7 @@ import { notify } from "./notify.js";
 import { log } from "./logs.js";
 
 // ======================================================================
-//  SPECIAL RULES (/opr → One Mace / Netherite Lock, each its own button)
+//  SPECIAL RULES (One Mace)
 //
 //  ONE MACE — only ONE mace in the whole world. It can only be bought in
 //  /shop (default $1,500,000) and only once; it carries a golden line
@@ -18,11 +18,7 @@ import { log } from "./logs.js";
 //  and every Heavy Core disappear: from the ground and from inventories.
 //  If the One Mace is lost, the admin can put it back in the shop.
 //
-//  NETHERITE LOCK — for the first days of the server (3 or 7, admin) no
-//  netherite armor: it can't be bought (shop / auction house), and any
-//  netherite armor a player gets (smithing table, loot...) turns back into
-//  the diamond piece + the netherite ingot + the upgrade template, so it can't
-//  be worn. Ends by itself.
+//  (v3.42: the Netherite Lock was removed — netherite armor is always free)
 //  Cheap: inventories are checked every 2 s.
 // ======================================================================
 export const specialDefaults = { oneMace: false, macePrice: 1500000, nethLock: false, nethStart: 0, nethDays: 7 };
@@ -100,51 +96,16 @@ world.afterEvents.entitySpawn.subscribe(({ entity }) => {
   } catch {}
 });
 
-// ---------------------------------------------------------------- netherite lock
-const NETH = { "minecraft:netherite_helmet": "minecraft:diamond_helmet", "minecraft:netherite_chestplate": "minecraft:diamond_chestplate",
-  "minecraft:netherite_leggings": "minecraft:diamond_leggings", "minecraft:netherite_boots": "minecraft:diamond_boots" };
-export const isNethArmor = (id) => !!NETH[id];
-/** ms left of the lock, 0 = no lock */
-export function nethLeft() {
-  const c = cfg();
-  if (!c.nethLock || !c.nethStart) return 0;
-  return Math.max(0, c.nethStart + c.nethDays * 86400000 - Date.now());
-}
-export const nethLocked = () => nethLeft() > 0;
-export function lockText() {
-  const ms = nethLeft();
-  const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000);
-  return d ? `${d}d ${h}h` : `${h}h ${Math.ceil((ms % 3600000) / 60000)}m`;
-}
-/** netherite armor -> the diamond piece (same enchantments / name) + ingot + template */
-function unNether(st) {
-  const d = new ItemStack(NETH[st.typeId], 1);
-  try {
-    if (st.nameTag) d.nameTag = st.nameTag;
-    const from = st.getComponent("minecraft:enchantable"), to = d.getComponent("minecraft:enchantable");
-    if (from && to) to.addEnchantments(from.getEnchantments());
-  } catch {}
-  return [d, new ItemStack("minecraft:netherite_ingot", 1), new ItemStack("minecraft:netherite_upgrade_smithing_template", 1)];
-}
-function giveAll(player, stacks) {
-  const inv = player.getComponent("minecraft:inventory")?.container;
-  for (const s of stacks) {
-    const left = inv?.addItem(s);
-    if (left) player.dimension.spawnItem(left, player.location);
-  }
-}
-
 // ---------------------------------------------------------------- the check (every 2 s)
 const ARMOR_SLOTS = [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs, EquipmentSlot.Feet, EquipmentSlot.Offhand];
 system.runInterval(() => {
-  const mace = oneMaceOn(), neth = nethLocked();
-  if (!mace && !neth) return;
+  const mace = oneMaceOn();
+  if (!mace) return;
   for (const p of world.getAllPlayers()) {
     try {
-      if (String(p.getDynamicProperty("smp:arena") ?? "").includes('"a":"chaos"')) continue; // a Chaos Arena kit
       const inv = p.getComponent("minecraft:inventory")?.container;
       const eq = p.getComponent("minecraft:equippable");
-      let lostMace = false, reverted = [];
+      let lostMace = false;
       if (inv) {
         for (let i = 0; i < inv.size; i++) {
           const st = inv.getItem(i);
@@ -152,9 +113,6 @@ system.runInterval(() => {
           if (mace && badItem(st)) {
             inv.setItem(i, undefined);
             lostMace = true;
-          } else if (neth && NETH[st.typeId]) {
-            inv.setItem(i, undefined);
-            reverted.push(...unNether(st));
           }
         }
       }
@@ -165,16 +123,8 @@ system.runInterval(() => {
           if (mace && badItem(st)) {
             eq.setEquipment(s, undefined);
             lostMace = true;
-          } else if (neth && NETH[st.typeId]) {
-            eq.setEquipment(s, undefined);
-            reverted.push(...unNether(st));
           }
         }
-      }
-      if (reverted.length) {
-        giveAll(p, reverted);
-        p.sendMessage(`§c§l⛔ Netherite armor is locked§r§c for §e${lockText()}§c more. §7You got the diamond piece, the ingot and the template back.`);
-        notify(p, "§cNetherite armor is locked");
       }
       if (lostMace) {
         p.sendMessage("§6There is only ONE mace in this world (buy it in §e/shop§6). Other maces and Heavy Cores disappear.");
@@ -228,43 +178,12 @@ export function openMaceAdmin(admin, goBack) {
   f.fillGlass().show(admin);
 }
 
-export function openNethAdmin(admin, goBack) {
-  if (!isStaff(admin)) return;
-  const c = cfg();
-  const f = new ChestForm("§8§l⛔ Netherite Lock");
-  const reopen = (p) => openNethAdmin(p, goBack);
-  const left = nethLeft();
-  f.set(13, {
-    icon: icon("minecraft:netherite_chestplate"),
-    name: "§4§l⛔ Netherite Armor Lock",
-    lore: ["§7For the first days of the server:", "§7no buying, no smithing, no wearing", "§7netherite armor.", "", left ? `§cLocked: §f${lockText()} §cleft` : c.nethLock ? "§aEnded — netherite armor is free" : "§7Off"],
-  });
-  [[3, 29], [7, 31]].forEach(([days, slot]) => {
-    f.set(slot, {
-      icon: icon("minecraft:clock"),
-      amount: days,
-      green: !!left && c.nethDays === days,
-      name: `§e§lLock ${days} days §r§7(from now)`,
-      lore: ["§7Starts now and ends by itself", "", "§eClick to start"],
-      onClick: (p) => {
-        saveSettings({ ...getSettings(), nethLock: true, nethStart: Date.now(), nethDays: days });
-        world.sendMessage(`§c§l⛔ Netherite armor is locked for ${days} days!`);
-        log("ADMIN", p.name, `netherite lock ${days} days`);
-        reopen(p);
-      },
-    });
-  });
-  f.set(33, {
-    icon: "textures/smp/pane_red",
-    name: "§c§lOff",
-    lore: ["§7Netherite armor is free now", "", "§eClick to switch off"],
-    onClick: (p) => {
-      saveSettings({ ...getSettings(), nethLock: false });
-      log("ADMIN", p.name, "netherite lock off");
-      reopen(p);
-    },
-  });
-  if (goBack) f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
-  f.fillGlass().show(admin);
-}
 void addMoney;
+
+// v3.42: the Netherite Lock is gone — switch it off in old worlds
+system.runTimeout(() => {
+  try {
+    const s = getSettings();
+    if (s.nethLock) saveSettings({ ...s, nethLock: false });
+  } catch {}
+}, 40);

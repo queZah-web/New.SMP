@@ -1,4 +1,3 @@
-import { extraHearts } from "./lifesteal.js";
 import { system, world } from "@minecraft/server";
 import { wcfg } from "./worldrules.js";
 import { notify } from "./notify.js";
@@ -23,7 +22,7 @@ import { notify } from "./notify.js";
 // "!js." + saturation + 10 (always 2 digits: 10..30), and nothing else.
 // The normal actionbar is never drawn (resource pack), so the code is never seen;
 // messages go to the notification line instead (notify.js).
-// + 2 digits: hearts above 20 (lifesteal.js) for the small number next to the health bar
+// + 2 digits: extra hearts (always 00 since v3.42: no lifesteal)
 const code = (v, h = 0) => `!js.${Math.max(0, Math.min(20, v)) + 10}${String(Math.max(0, Math.min(99, h))).padStart(2, "0")}`;
 
 const last = new Map(); // playerId -> { v, sent }
@@ -88,7 +87,7 @@ system.runInterval(() => {
       // the bar: send only when the value changed (or now and then), and
       // keep a message that is still showing
       const v = Math.max(0, Math.min(20, Math.ceil(sat.currentValue)));
-      const h = extraHearts(p);
+      const h = 0; // v3.42: no lifesteal = never more than 20 hearts
       const st = last.get(p.id) ?? { msg: "", at: 0, v: -1, h: -1, sent: 0 };
       if (st.v !== v || st.h !== h || now - st.sent > 5000) {
         st.v = v;

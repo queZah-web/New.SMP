@@ -15,7 +15,6 @@ import { designSky, SKY_LAYOUT } from "./spawnsky.js";
 import { placeCrate, clearCrateSpots } from "./crates.js";
 import { getZone, setZone } from "./spawnzone.js";
 import { setBoards, clearBoards } from "./leaderboards.js";
-import { placeReviveBeacon } from "./lifesteal.js";
 import { placeWheel } from "./roulette.js";
 
 // ======================================================================
@@ -338,9 +337,6 @@ function finishSky(admin, o) {
   world.setDynamicProperty("smp:spawn", JSON.stringify({ ...sp, dim: o.dim, rx: 0, ry: L.spawn.ry }));
   setZone({ dim: o.dim, x: o.x, y: o.y, z: o.z, r: L.zone, on: true });
   try {
-    placeReviveBeacon(dim, o.x + L.beacon.x, o.y + L.beacon.y, o.z + L.beacon.z);
-  } catch {}
-  try {
     placeWheel("tools", dim, at(L.tools), L.tools.yaw);
     placeWheel("armor", dim, at(L.armor), L.armor.yaw);
   } catch {}
@@ -352,7 +348,7 @@ function finishSky(admin, o) {
   try {
     if (admin.isValid) {
       admin.teleport(sp, { dimension: dim, rotation: { x: 0, y: L.spawn.ry } });
-      admin.sendMessage("§b§l✦ Sky Sanctuary ready: §r§7spawn point, protection (60 blocks), Revive Beacon + 5 crates (north, at the gate), Tools Roulette (east), Armor Roulette (west), Hall of Fame leaderboards (south), 4 ramps down (corners).");
+      admin.sendMessage("§b§l✦ Sky Sanctuary ready: §r§7spawn point, protection (60 blocks), 5 crates (north, at the gate), Tools Roulette (east), Armor Roulette (west), Hall of Fame leaderboards (south), 4 ramps down (corners).");
     }
   } catch {}
   log("ADMIN", admin.name ?? "?", "sky spawn setup done");
@@ -363,9 +359,6 @@ function finishSpawn(admin, o) {
   const py = o.y + PLAZA_H; // the plaza floor
   world.setDynamicProperty("smp:spawn", JSON.stringify({ x: o.x + 0.5, y: py + 1, z: o.z + 3.5, dim: o.dim, rx: 0, ry: 0 }));
   setZone({ dim: o.dim, x: o.x, y: o.y, z: o.z, r: 50, on: true });
-  try {
-    placeReviveBeacon(dim, o.x, py, o.z - 10);
-  } catch {}
   try {
     placeWheel("tools", dim, { x: o.x + 10.5, y: py + 1, z: o.z + 0.5 }, 90);
     placeWheel("armor", dim, { x: o.x - 9.5, y: py + 1, z: o.z + 0.5 }, -90);

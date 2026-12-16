@@ -11,14 +11,12 @@ import { getIcon } from "./icons.js";
 import { ICON, fail, fmt, ok } from "./utils.js";
 import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
-import { borderInfo } from "./border.js";
 import { blockedByCombat } from "./combat.js";
 import { rememberBack } from "./extras.js";
 
 // ======================================================================
 //  /rtp — RANDOM TELEPORT (Overworld)
-//   * a truly random place anywhere inside the world border (bigger border →
-//     bigger range). Without a border: rtpMax blocks.
+//   * a truly random place up to rtpMax blocks from 0, 0 (v3.42: no world border)
 //   * SURFACE: always on safe solid ground (no lava, cactus, fire, powder
 //     snow…). Water only rarely (5% of the time).
 //   * CAVE: a safe cave pocket underground: solid floor, room to stand,
@@ -67,13 +65,11 @@ export function openRtp(player) {
 }
 
 function range() {
-  const b = borderInfo();
-  return Math.max(200, (b.on ? b.radius : rtcfg().rtpMax) - 64);
+  return Math.max(200, rtcfg().rtpMax - 64);
 }
 function randomPoint() {
-  const b = borderInfo();
   const R = range();
-  const cx = b.on ? b.cx : 0, cz = b.on ? b.cz : 0;
+  const cx = 0, cz = 0;
   // uniform over the whole square, but not right at the center (spawn)
   for (;;) {
     const x = Math.floor(cx + (Math.random() * 2 - 1) * R), z = Math.floor(cz + (Math.random() * 2 - 1) * R);
@@ -278,14 +274,14 @@ export function openRtpAdmin(admin, goBack) {
     icon: getIcon("minecraft:compass"),
     name: "§e§lSettings",
     lore: [`Surface price: ${fmt(c.rtpPrice)}`, `Cave price: ${fmt(c.rtpCavePrice)}`, `Wait: §f${c.rtpCooldown}s`, `Water chance: §f${c.rtpWater}%`,
-      `Range: §f${range().toLocaleString()} §7(${borderInfo().on ? "world border" : "no border: " + c.rtpMax}`, "", "§eClick to edit"],
+      `Range: §f${range().toLocaleString()} §7(${"max: " + c.rtpMax}`, "", "§eClick to edit"],
     onClick: async (p) => {
       const res = await showForced(p, new ModalFormData().title("Random Teleport")
         .textField("Surface price ($)", String(c.rtpPrice), { defaultValue: String(c.rtpPrice) })
         .textField("Cave price ($)", String(c.rtpCavePrice), { defaultValue: String(c.rtpCavePrice) })
         .slider("Wait between teleports (seconds)", 0, 600, { valueStep: 10, defaultValue: c.rtpCooldown })
         .slider("Chance to land in water (%)", 0, 50, { valueStep: 1, defaultValue: c.rtpWater })
-        .slider("Range without a world border", 1000, 30000, { valueStep: 1000, defaultValue: Math.min(30000, c.rtpMax) }));
+        .slider("Range (blocks from 0, 0)", 1000, 30000, { valueStep: 1000, defaultValue: Math.min(30000, c.rtpMax) }));
       if (res && !res.canceled) {
         const [a, b, cd, w, mx] = res.formValues;
         saveSettings({ ...getSettings(), rtpPrice: Math.max(0, Math.floor(Number(a)) || 0), rtpCavePrice: Math.max(0, Math.floor(Number(b)) || 0), rtpCooldown: Number(cd), rtpWater: Number(w), rtpMax: Number(mx) });

@@ -3,7 +3,7 @@ import { allStats } from "./dashboard.js";
 import { topBalances } from "./economy.js";
 
 // ======================================================================
-//  LEADERBOARDS — floating text at spawn: TOP KILLS, TOP HEARTS, TOP XP,
+//  LEADERBOARDS — floating text at spawn: TOP KILLS, TOP PLAYTIME, TOP XP,
 //  TOP MONEY (top 10 each, offline players too).
 //  Positions are saved in the world; the text entities (smp:hologram) are
 //  made again by themselves when missing (e.g. after a restart). Updated
@@ -14,7 +14,8 @@ import { topBalances } from "./economy.js";
 const KEY = "smp:boards";
 export const BOARDS = {
   kills: { title: "§c§l⚔ TOP KILLS ⚔", unit: "§ckills" },
-  hearts: { title: "§4§l❤ TOP HEARTS ❤", unit: "§4hearts" },
+  // v3.42: no lifesteal — the old hearts board (same place) shows the playtime
+  hearts: { title: "§b§l⏱ TOP PLAYTIME ⏱", unit: "§bhours" },
   xp: { title: "§a§l✦ TOP XP ✦", unit: "§alevels" },
   money: { title: "§6§l$ TOP MONEY $", unit: "" },
 };
@@ -41,22 +42,12 @@ export function clearBoards() {
 }
 
 // ---- hearts / xp of everybody (also offline)
-/** { playerId: [name, hearts] } of everybody seen (hearts manager) */
-export function heartsRegistry() {
-  return reg().h ?? {};
-}
 function reg() {
   try {
     return JSON.parse(world.getDynamicProperty("smp:lbreg") ?? "{}");
   } catch {
     return {};
   }
-}
-/** lifesteal.js calls this when hearts change */
-export function noteHearts(p, n) {
-  const r = reg();
-  (r.h ??= {})[p.id] = [p.name, n];
-  world.setDynamicProperty("smp:lbreg", JSON.stringify(r));
 }
 function noteXp() {
   const r = reg();
@@ -68,11 +59,6 @@ function noteXp() {
       const lv = p.level;
       if (r.x[p.id]?.[1] !== lv) {
         r.x[p.id] = [p.name, lv];
-        changed = true;
-      }
-      const h = p.getDynamicProperty("smp:hearts");
-      if (typeof h === "number" && r.h[p.id]?.[1] !== h) {
-        r.h[p.id] = [p.name, h];
         changed = true;
       }
     } catch {}
@@ -89,7 +75,8 @@ function lines(kind) {
   let rows = [];
   if (kind === "kills") rows = Object.values(allStats()).map((s) => [s.n, s.k ?? 0]);
   else if (kind === "money") rows = topBalances(10).map((e) => [e.name, e.money]);
-  else rows = Object.values(reg()[kind === "hearts" ? "h" : "x"] ?? {});
+  else if (kind === "hearts") rows = Object.values(allStats()).map((s) => [s.n, Math.floor((s.p ?? 0) / 3600000)]);
+  else rows = Object.values(reg().x ?? {});
   rows = rows.filter((r) => r[0] && r[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
   const B = BOARDS[kind];
   const out = [B.title, "§8━━━━━━━━━━━━━━"];

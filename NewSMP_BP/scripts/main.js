@@ -10,7 +10,6 @@ import { openBounty } from "./bounty.js";
 import { openHealthBar } from "./hpbar.js";
 import { openCrates } from "./crates.js";
 import { openWarps, goWarp } from "./warps.js";
-import { arenaBlocks, leaveArena, openArenas } from "./arenas.js";
 import {
   system,
   world,
@@ -31,7 +30,6 @@ import { fmt, ok, fail } from "./utils.js";
 import { log } from "./logs.js";
 import "./chests.js";
 import "./bundles.js";
-import "./border.js";
 import "./generators.js";
 import "./ranks.js";
 import "./worldrules.js";
@@ -57,7 +55,8 @@ import "./punish.js";
 import "./lagguard.js";
 import "./roulette.js";
 import "./special.js";
-import "./lifesteal.js";
+import "./vault.js";
+import "./lsclean.js";
 import "./spawnzone.js";
 import "./leaderboards.js";
 import "./mobcap.js";
@@ -99,7 +98,6 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   reg.registerEnum("smp:tool", ["timber", "vein", "hammer", "chestsell", "smelter", "magnet"]);
   reg.registerEnum("smp:autoword", ["sell", "on", "off"]);
   reg.registerEnum("smp:rtpmode", ["surface", "cave"]);
-  reg.registerEnum("smp:arenaaction", ["leave", "menu"]);
   reg.registerEnum("smp:sumoaction", ["join", "leave"]);
   reg.registerEnum("smp:rankid", [...RANKS.map((r) => r.id), "none"]);
 
@@ -117,7 +115,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
       const inner = handler;
       handler = (origin, ...args) => {
         const p = origin.sourceEntity;
-        const msg = p instanceof Player ? arenaBlocks(p, def.name) ?? sumoBlocks(p, def.name) : null;
+        const msg = p instanceof Player ? sumoBlocks(p, def.name) : null;
         if (msg) return { status: CustomCommandStatus.Failure, message: msg };
         return inner(origin, ...args);
       };
@@ -163,9 +161,6 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("crowns", "Crowns: holders, perks, get yours back", forPlayer(openCrowns, true));
   cmd("sumo", "Sumo event (/sumo join, /sumo leave)", forPlayer((p, act) => (act === "join" ? joinSumo(p) : act === "leave" ? leaveSumo(p) : openSumo(p)), true), {
     optional: [{ type: CustomCommandParamType.Enum, name: "smp:sumoaction" }],
-  });
-  cmd("arena", "Fighting arenas (or /arena leave)", forPlayer((p, act) => (act === "leave" ? leaveArena(p) : openArenas(p)), true), {
-    optional: [{ type: CustomCommandParamType.Enum, name: "smp:arenaaction" }],
   });
   cmd(
     "event",

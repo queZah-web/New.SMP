@@ -8,7 +8,7 @@
 //   * Colored leather armor: pick ANY color (16 dye colors or a custom one
 //     with a #hex code / red-green-blue sliders), a different color for each
 //     piece if you want, plain or maxed.
-//  Netherite follows the netherite lock; disabled enchantments are skipped.
+//  Disabled enchantments are skipped.
 // ======================================================================
 import { ItemStack } from "@minecraft/server";
 import { ModalFormData } from "./i18n.js";
@@ -16,7 +16,6 @@ import { ChestForm, centerSlots, showForced } from "./chestui.js";
 import { applyAll, enchEnabled, enchPrice, enchList, roman } from "./enchants.js";
 import { shopItem, buyPriceFor, kitLimitLeft, kitLimitUse } from "./shop.js";
 import { discounted, discountLore, was } from "./playerranks.js";
-import { nethLocked, lockText } from "./special.js";
 import { balanceItem, getMoney, takeMoney } from "./economy.js";
 import { moneyFx } from "./notify.js";
 import { getIcon } from "./icons.js";
@@ -108,7 +107,6 @@ function makeStack(p, color) {
 /** buy a list of pieces [{p, color, label}] at once (all or nothing) */
 function buyPieces(player, list, what) {
   if (!list.length || list.some((x) => !x.p)) return fail(player, "That isn't sold in the shop right now."), false;
-  if (list.some((x) => /netherite/.test(x.p.item.id)) && nethLocked()) return fail(player, `Netherite armor is locked for §e${lockText()}§r more.`), false;
   for (const x of list) {
     const need = list.filter((y) => y.p.item.id === x.p.item.id).length;
     if (kitLimitLeft(player, x.p.item) < need) return fail(player, `You reached the buy limit for §e${x.p.item.name}§r.`), false;
@@ -159,7 +157,6 @@ export function openKits(player, goBack) {
   const back = (p) => openKits(p, goBack);
   f.set(4, balanceItem(player));
   [["diamond", 1], ["netherite", 2]].forEach(([mat, row]) => {
-    const locked = mat === "netherite" && nethLocked();
     const ps = PARTS.map(([part]) => piece(player, mat, part));
     const okAll = ps.every(Boolean);
     const now = okAll ? ps.reduce((s, p) => s + p.now, 0) : 0, full = okAll ? ps.reduce((s, p) => s + p.full, 0) : 0;
@@ -168,9 +165,8 @@ export function openKits(player, goBack) {
       icon: getIcon(`minecraft:${mat}_chestplate`),
       green: true,
       name: `${MAT_NAME[mat]} Kit §7(Maxed)`,
-      lore: locked ? [...kitLore, `§cLocked for §e${lockText()}`] : okAll ? [...kitLore, `§fPrice: ${was(full, now)}`, "", "§eClick to buy"] : ["§cNot sold right now"],
+      lore: okAll ? [...kitLore, `§fPrice: ${was(full, now)}`, "", "§eClick to buy"] : ["§cNot sold right now"],
       onClick: (p) => {
-        if (locked) return fail(p, `Netherite armor is locked for §e${lockText()}§r more.`), back(p);
         if (!okAll) return back(p);
         confirm(p, {
           icon: getIcon(`minecraft:${mat}_chestplate`),
@@ -186,9 +182,8 @@ export function openKits(player, goBack) {
       f.set(row * 9 + 3 + i + (i >= 2 ? 1 : 0), {
         icon: getIcon(`minecraft:${mat}_${part}`),
         name: `${MAT_NAME[mat]} ${pname} §7(Maxed)`,
-        lore: !p ? ["§cNot sold right now"] : [...enchLines(p.sel), "", locked ? `§cLocked for §e${lockText()}` : `§fPrice: ${was(p.full, p.now)}`, "", "§eClick to buy"],
+        lore: !p ? ["§cNot sold right now"] : [...enchLines(p.sel), "", `§fPrice: ${was(p.full, p.now)}`, "", "§eClick to buy"],
         onClick: (q) => {
-          if (locked) return fail(q, `Netherite armor is locked for §e${lockText()}§r more.`), back(q);
           if (!p) return back(q);
           confirm(q, {
             icon: getIcon(`minecraft:${mat}_${part}`),

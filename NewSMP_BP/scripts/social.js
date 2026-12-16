@@ -1,5 +1,4 @@
 import { openEventsMenu, sumoState } from "./sumo.js";
-import { openArenas } from "./arenas.js";
 import { world, system } from "@minecraft/server";
 import { ModalFormData } from "./i18n.js";
 import { ChestForm, INNER_SLOTS, showForced, rowCols } from "./chestui.js";
@@ -431,7 +430,6 @@ export function openMenu(player) {
     [
       { icon: "textures/items/bed_red", name: "§b§lHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: (p) => openHomes(p) },
       { icon: I("minecraft:beacon"), name: "§d§l✦ Spawn", lore: ["Teleport to the server spawn", `§7${spawnText()}`, `§7Wait: §f${tpWaitSecs()}s §7(don't move)`, "", "§e/spawn"], onClick: goSpawn },
-      { icon: I("minecraft:iron_sword"), name: "§c§l⚔ Arenas", lore: ["Jungle (money), Heart Sky", "(hearts), Chaos (random kits)", "", "§e/arena"], onClick: (p) => openArenas(p, openMenu) },
       { icon: I("minecraft:compass"), name: "§b§l✦ Warps", lore: ["Places of the server", "", "§e/warp"], onClick: (p) => openWarps(p, openMenu) },
       { icon: I("minecraft:grass_block"), name: "§a§lRandom Teleport", lore: ["A random safe place", "(surface or cave)", "", "§e/rtp"], onClick: (p) => openRtp(p) },
       { icon: I("minecraft:ender_pearl"), name: "§5§lTeleport Request", lore: ["Go to a player, or bring", "a player to you", "", "§e/tpa"], onClick: (p) => openTpa(p) },
@@ -446,7 +444,7 @@ export function openMenu(player) {
     ],
     // 🎁 REWARDS & TOOLS
     [
-      { icon: I("minecraft:purple_shulker_box"), name: "§6§l✦ Crates", lore: ["Keys and prizes: money,", "gear, hearts, spins", "", "§e/crates"], onClick: (p) => openCrates(p, openMenu) },
+      { icon: I("minecraft:purple_shulker_box"), name: "§6§l✦ Crates", lore: ["Keys and prizes: money,", "gear, spins", "", "§e/crates"], onClick: (p) => openCrates(p, openMenu) },
       { icon: I("minecraft:target"), name: "§c§l🎯 Bounties", lore: ["Put money on a player's head", "or hunt the most wanted", "", "§e/bounty"], onClick: (p) => openBounty(p, openMenu) },
       { icon: I("minecraft:nether_star"), name: "§6§lDaily Reward", lore: ["Claim every day and keep", "your streak!", "", "§e/daily"], onClick: (p) => openDaily(p) },
       { icon: I("minecraft:ender_chest"), name: "§b§lKits", lore: ["Free item kits", "", "§e/kit"], onClick: (p) => openKits(p) },
@@ -480,7 +478,7 @@ export function openMenu(player) {
   // plugin-style layout: a gray glass frame, one group per row (7 in each), your head on top
   //   row 1 💰 Shop  Sell  Auction  AutoSell  Pay  TopBalances  Ranks
   //   row 2 🌍 Homes  Spawn  Warps  RTP  TPA  Back  Clan
-  //   row 3 🎁 Daily  Kits  Crates  Bounties  Arenas  Events  Upgrade
+  //   row 3 🎁 Daily  Kits  Crates  Bounties  Events  Upgrade
   //   row 4 ⚙  Settings  Mining  NightVision  Crowns  Dashboard  Crown on/off  Commands
   const [money, travel, rewards, you] = rows;
   const byName = (list, key) => list.find((x) => x.name.includes(key));
@@ -492,7 +490,7 @@ export function openMenu(player) {
   });
   place(10, [byName(money, "Shop"), byName(money, "Sell"), byName(money, "Auction"), byName(money, "Auto Sell"), byName(money, "Pay"), byName(money, "Top Balances"), byName(you, "Ranks")]);
   place(19, [byName(travel, "Homes"), byName(travel, "Spawn"), byName(travel, "Warps"), byName(travel, "Random"), byName(travel, "Teleport Request"), byName(travel, "Back"), byName(travel, "Clan")]);
-  place(28, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Crates"), byName(rewards, "Bounties"), byName(travel, "Arenas"), byName(travel, "Events"), byName(rewards, "Upgrade")]);
+  place(29, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Crates"), byName(rewards, "Bounties"), byName(travel, "Events"), byName(rewards, "Upgrade")]);
   place(37, [byName(you, "Settings"), byName(rewards, "Mining"), byName(rewards, "Night Vision"), byName(rewards, "Crowns"), byName(you, "Dashboard"), you.find((x) => x.name.includes("Crown:")), byName(you, "Commands")]);
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.fillGlass();
@@ -509,7 +507,7 @@ export function showCommands(p) {
     "§6§lRewards: §r§e/daily §7· §e/kit §7· §e/crates §7· §e/bounty §7· §e/crowns §7· §e/ranks",
     "§3§lTools: §r§e/mining §7· §e/upgrade §7· §e/nv §7· §e/healthbar §7· §e/outline",
     "§c§lClans: §r§e/clan §7· §e/cc <message> §7· §e/clanhome §7· §e/clantop",
-    "§e§lFun: §r§e/arena §7· §e/event join §7· §e/sumo join",
+    "§e§lFun: §r§e/event join §7· §e/sumo join",
     "§d§lWhisper: §r§e/whisper <player> <message> §7(§e/dm§7) · §e/r <message>",
     "§7§lHelp: §r§e/report <player> <reason>",
   ];

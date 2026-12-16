@@ -200,7 +200,7 @@ function draw(player, c = cfg(), fast = false) {
   const p = prefs(player);
   try {
     // /settings → Extra Hearts OFF: a code the HUD reads (only 10 hearts drawn)
-    const hh = prefOf(player, "showHearts") === false ? HIDE_HEARTS : "";
+    const hh = "";
     const note = noteField(player);
     if (!p.on) {
       // no dashboard: only the notification (or nothing, gone in 2 ticks)

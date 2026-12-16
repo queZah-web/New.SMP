@@ -5,8 +5,7 @@ import { addMoney } from "./economy.js";
 import { fail, fmt, ok, getContainer } from "./utils.js";
 import { log } from "./logs.js";
 import { getSettings, saveSettings } from "./settings.js";
-import { vaultItems, restoreItems, whenLoaded } from "./arenas.js";
-import { heartsOf, setHearts, lsDefaults } from "./lifesteal.js";
+import { vaultItems, restoreItems, whenLoaded } from "./vault.js";
 
 // ======================================================================
 //  EVENTS — DEATH FIGHT (last one standing)
@@ -82,15 +81,9 @@ function keepLoaded(v) {
   } catch {}
 }
 /** the player's own items back (exactly the same, same slots) */
-// v3.26: everybody fights with 10 hearts; their own hearts come back after
-// (+/- what they won / lost in the fight when heart loss is on)
+// v3.42: lifesteal is gone — fights use the normal 10 hearts; old saved values are cleared
 const HKEY = "smp:df_hearts", NOLOSS = "smp:df_nohl";
-const lsOnNow = () => ({ ...lsDefaults, ...getSettings() }).lsOn;
 function fightHearts(p) {
-  p.setDynamicProperty(NOLOSS, dcfg().dfNoHeartLoss ? true : undefined);
-  if (!lsOnNow()) return;
-  p.setDynamicProperty(HKEY, heartsOf(p));
-  setHearts(p, 10);
   system.run(() => {
     try {
       p.getComponent("minecraft:health")?.resetToMaxValue();
@@ -99,11 +92,7 @@ function fightHearts(p) {
 }
 function heartsBack(p) {
   p.setDynamicProperty(NOLOSS, undefined);
-  const orig = p.getDynamicProperty(HKEY);
-  if (typeof orig !== "number") return;
   p.setDynamicProperty(HKEY, undefined);
-  const c = { ...lsDefaults, ...getSettings() };
-  setHearts(p, Math.max(c.lsMin, orig + (heartsOf(p) - 10)));
 }
 function giveBack(player, tries = 0) {
   if (tries === 0) heartsBack(player);

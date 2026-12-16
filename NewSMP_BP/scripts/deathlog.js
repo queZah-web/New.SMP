@@ -166,7 +166,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
         const l = e.location;
         if (Math.abs(l.x - at.x) > 4 || Math.abs(l.y - at.y) > 4 || Math.abs(l.z - at.z) > 4) continue;
         const st = e.getComponent("minecraft:item")?.itemStack;
-        if (st && st.typeId !== "smp:heart") stacks.push(st), ents.push(e); // a lifesteal heart is never given back
+        if (st && st.typeId !== "smp:heart") stacks.push(st), ents.push(e); // (old lifesteal hearts are never given back)
       }
       const a = records();
       const t0 = Date.now();
