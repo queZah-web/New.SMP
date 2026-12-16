@@ -73,7 +73,7 @@ world.beforeEvents.chatSend.subscribe((ev) => {
   let msg = ev.message;
   if (!staff) msg = msg.replace(/§./g, ""); // only staff can write in colours
   msg = msg.replace(/[-]/g, ""); // nobody can type the rank crowns
-  // Arabic, Persian, Urdu...: letters joined and in the right order (the font is in the resource pack)
+  // Arabic: the game joins the letters (26.70); the bold white pixel font is in the resource pack (font/glyph_06, FB, FE)
   if (!msg.trim()) return;
   // the player's chat colour (/settings → Chat Color)
   let body = "§f" + msg;
