@@ -56,6 +56,7 @@ import "./lagguard.js";
 import "./roulette.js";
 import "./special.js";
 import "./vault.js";
+import { goArena } from "./spawnarena.js";
 import "./lsclean.js";
 import "./spawnzone.js";
 import "./leaderboards.js";
@@ -246,6 +247,7 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("dhome", "Delete a home: /dhome <name>", forPlayer((p, name) => delHome(p, name), true), { optional: [S("name")] });
   cmd("delhome", "Delete a home (= /dhome)", forPlayer((p, name) => delHome(p, name), true), { optional: [S("name")] });
   cmd("spawn", "Teleport to spawn", forPlayer(goSpawn));
+  cmd("arena", "Teleport to the arena at spawn", forPlayer(goArena));
   cmd("warp", "Warps: /warp (menu) or /warp <name>", forPlayer((p, name) => (name ? goWarp(p, name) : openWarps(p)), true), { optional: [S("name")] });
   cmd("warps", "All the warps", forPlayer(openWarps, true));
   cmd("healthbar", "Health bars over players and mobs: style / off", forPlayer(openHealthBar, true));

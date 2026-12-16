@@ -10,12 +10,13 @@ import { rememberBack } from "./extras.js";
 import { isStaff } from "./ranks.js";
 import { log } from "./logs.js";
 import { afterCountdown, tpWaitSecs } from "./tpwait.js";
-import { buildSpawn, isBuilding, PLAZA_H } from "./spawnbuild.js";
-import { designSky, SKY_LAYOUT } from "./spawnsky.js";
+import { buildVillage, villageBusy, villageOffset } from "./villagebuild.js";
+import { VILLAGE_LAYOUT } from "./village/village.js";
 import { placeCrate, clearCrateSpots } from "./crates.js";
 import { getZone, setZone } from "./spawnzone.js";
 import { setBoards, clearBoards } from "./leaderboards.js";
 import { placeWheel } from "./roulette.js";
+import { saveArenaFloor, afkCfg, setAfk } from "./spawnarena.js";
 
 // ======================================================================
 //  /spawn — teleport to the server spawn
@@ -249,25 +250,25 @@ export function openSpawnAdmin(player, goBack) {
   // the spawn build, protection, leaderboards
   const z = getZone();
   f.set(37, {
-    icon: icon("minecraft:ender_eye"),
-    name: "§5§l🏰 Build the Spawn",
-    lore: ["§7Two designs to choose from:", "§b✦ Sky Sanctuary §7(floating island,", "§7  ~104x104, NEW) or §8the Watcher", "§7With everything: Revive Beacon,", "§7roulettes, crates, leaderboards,", "§7protection, spawn point.", "", "§7Stand on FLAT open ground.", "", isBuilding() ? "§eBuilding now..." : "§eClick to choose"],
+    icon: icon("minecraft:bell"),
+    name: "§2§l🏘 Build the Village Spawn",
+    lore: ["§7A 200 x 200 medieval village with", "§7the ⚔ Arena, crates, roulettes,", "§7leaderboards, protection and the", "§7spawn point. The old spawn goes.", "", villageBusy() ? "§eBuilding now..." : "§eClick to choose"],
     onClick: (p) => confirmBuild(p, reopen),
   });
   f.set(39, {
     icon: z?.on ? "textures/smp/pane_lime" : "textures/smp/pane_red",
     name: `§a§l🛡 Spawn Protection: ${z?.on ? "§aON" : "§cOFF"}`,
-    lore: [z ? `§7Around §f${z.x} ${z.z}§7, radius §f${z.r}` : "§7Not set yet", "§7No damage at all, no PvP,", "§7no building / breaking.", "", "§eClick to switch / change"],
+    lore: [z ? `§7Around §f${z.x} ${z.z}§7, ${z.sq ? `square §f${z.sq * 2} x ${z.sq * 2}` : `radius §f${z.r}`}` : "§7Not set yet", "§7No damage, no PvP (only in the", "§7arena circle), no building /", "§7breaking, no water / lava,", "§7no monsters, keep inventory.", "", "§eClick to switch / change"],
     onClick: async (p) => {
       const cur = getZone();
       const res = await showForced(p, new ModalFormData().title("Spawn Protection").toggle("On", { defaultValue: cur?.on ?? true })
-        .slider("Radius (blocks)", 10, 150, { valueStep: 5, defaultValue: cur?.r ?? 50 })
+        .slider(cur?.sq ? "Half size (blocks from the middle)" : "Radius (blocks)", 10, 150, { valueStep: 5, defaultValue: cur?.sq ?? cur?.r ?? 50 })
         .toggle("Centre = where I stand now", { defaultValue: !cur }));
       if (res && !res.canceled) {
         const [on, r, here] = res.formValues;
         const l = p.location;
         const base = here || !cur ? { dim: p.dimension.id, x: Math.floor(l.x), y: Math.floor(l.y), z: Math.floor(l.z) } : cur;
-        setZone({ ...base, r: Number(r), on: !!on });
+        setZone({ ...base, r: Number(r), ...(base.sq ? { sq: Number(r) } : {}), on: !!on });
         log("ADMIN", p.name, `spawn protection ${on ? "on" : "off"}, radius ${r}`);
       }
       reopen(p);
@@ -297,45 +298,92 @@ export function openSpawnAdmin(player, goBack) {
       reopen(p);
     },
   });
+  const a = afkCfg();
+  f.set(47, {
+    icon: a.afkOn ? icon("minecraft:clock") : "textures/smp/pane_red",
+    name: `§a§l💤 AFK Money: ${a.afkOn ? "§aON" : "§cOFF"}`,
+    lore: [`§7Every §f${a.afkSecs}s§7 in the spawn`, `§7(the arena too): §a$${a.afkMoney.toLocaleString("en-US")}`, "§7A notification shows it.", "", "§eClick to change"],
+    onClick: async (p) => {
+      const c = afkCfg();
+      const res = await showForced(p, new ModalFormData().title("AFK Money at Spawn").toggle("On", { defaultValue: c.afkOn })
+        .textField("Money each time", "150", { defaultValue: String(c.afkMoney) })
+        .slider("Every ... seconds", 10, 600, { valueStep: 10, defaultValue: Math.min(600, Math.max(10, c.afkSecs)) }));
+      if (res && !res.canceled) {
+        const [on, m, sec] = res.formValues;
+        const money = Math.floor(Number(String(m).replace(/[^0-9]/g, "")));
+        if (!Number.isFinite(money) || money < 0 || money > 1e9) fail(p, "Type a number.");
+        else setAfk(p, on, money, Number(sec));
+      }
+      reopen(p);
+    },
+  });
+  const pc = afkCfg().pitClear;
+  f.set(51, {
+    icon: icon("minecraft:iron_sword"),
+    name: "§c§l⚔ Arena Blocks",
+    lore: ["§7Players may only BUILD in the", "§7arena circle (no breaking).", `§7Their blocks go every §f${pc}s§7.`, "", "§eClick: 15 → 30 → 60 → 120 s"],
+    amount: Math.min(64, pc),
+    onClick: (p) => {
+      const next = { 15: 30, 30: 60, 60: 120 }[pc] ?? 15;
+      saveSettings({ ...getSettings(), pitClear: next });
+      log("ADMIN", p.name, `arena blocks cleared every ${next}s`);
+      reopen(p);
+    },
+  });
   if (goBack) f.set(45, { icon: ICON.back, name: "§eBack", onClick: goBack });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
 }
 
 function confirmBuild(admin, back) {
-  const f = new ChestForm("§5§lBuild the spawn here?");
-  f.set(4, { icon: icon("minecraft:compass"), name: "§f§lChoose the design", lore: ["§7It is built around where you", "§7stand (you = the middle, on", "§7the ground). Blocks there are", "§7replaced. Stay close while", "§7it builds."] });
-  f.set(20, {
-    icon: icon("minecraft:light_blue_stained_glass"),
-    name: "§b§l✦ Sky Sanctuary §r§a(new)",
-    lore: ["§7A floating island 24 blocks up,", "§7~104 x 104 blocks:", "§f• §7white plaza with a crystal star", "§f• §7the Crystal Gate with wings", "§f• §75 crates in front of the gate", "§f• §7Revive Beacon, 2 roulette daises", "§f• §7Hall of Fame: 4 leaderboards", "§f• §74 spiral ramps down (no jumping)", "§f• §7cherry trees, crystal spires,", "§7  glass waterfalls, 4 mini islands", "", "§aNo water, no redstone: no lag", "§7~25,000 blocks, a few minutes", "", "§eClick to build"],
-    onClick: (p) => {
-      if (isBuilding()) return fail(p, "It is being built already.");
-      buildSpawn(p, (o) => finishSky(p, o), designSky(), "§bthe Sky Sanctuary");
-    },
+  const f = new ChestForm("§2§l🏘 Build the Village Spawn?");
+  const old = getZone();
+  f.set(4, {
+    icon: icon("minecraft:bell"),
+    name: "§a§l🏘 The Medieval Village",
+    lore: ["§7200 x 200 blocks:", "§f• §7the spawn square with a beacon,", "§7  5 crates, 2 roulettes, 4 leaderboards", "§f• §7the ⚔ Arena (PvP only in its circle,", "§7  you keep your items there) §e/arena", "§f• §7houses, a market, a river, a farm,", "§7  a windmill, mountains + waterfalls", "§f• §7full protection, no monsters,", "§7  §a$150 every minute (AFK)", "", "§cThe old spawn is removed.", "§7Takes a few minutes. Players there", "§7wait on a glass platform."],
   });
-  f.set(24, {
-    icon: icon("minecraft:ender_eye"),
-    name: "§5§l🏰 The Watcher",
-    lore: ["§7The old one: a dark creature", "§7with tentacles and a green eye.", "§7~88 x 88 blocks, ~40 high.", "", "§eClick to build"],
-    onClick: (p) => {
-      if (isBuilding()) return fail(p, "It is being built already.");
-      buildSpawn(p, (o) => finishSpawn(p, o));
-    },
+  if (old) {
+    f.set(20, {
+      icon: "textures/smp/pane_lime",
+      name: "§a§lBuild it where the old spawn is",
+      lore: [`§7Centre: §f${old.x} ${old.y} ${old.z}`, "§7The old spawn is replaced", "§7completely.", "", "§eClick to build"],
+      onClick: (p) => startVillage(p, old.dim, villageOffset(world.getDimension(old.dim), old.x, old.y, old.z), old),
+    });
+  }
+  f.set(old ? 24 : 22, {
+    icon: icon("minecraft:compass"),
+    name: "§b§lBuild it around me",
+    lore: ["§7You = the middle of the spawn", "§7square, your feet = the ground.", old ? "§7The old spawn is removed too." : "", "", "§eClick to build"].filter((l) => l !== ""),
+    onClick: (p) => startVillage(p, p.dimension.id, villageOffset(p.dimension, p.location.x, p.location.y, p.location.z), old),
   });
   f.set(45, { icon: ICON.back, name: "§eBack", onClick: back });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.fillGlass();
   f.show(admin);
 }
-/** after the Sky Sanctuary: spawn point, protection, beacon, roulettes, crates, leaderboards */
-function finishSky(admin, o) {
-  const dim = world.getDimension(o.dim);
-  const L = SKY_LAYOUT;
+function startVillage(admin, dimId, o, old) {
+  if (villageBusy()) return fail(admin, "It is being built already.");
+  log("ADMIN", admin.name, `building the village spawn at ${o.x} ${o.y + 65} ${o.z}`);
+  ok(admin, "Building the village spawn... (a few minutes)");
+  buildVillage(admin, dimId, o, old, (dim, at) => finishVillage(admin, dim, at));
+}
+/** after the village: spawn point, protection, crates, roulettes, leaderboards, arena */
+function finishVillage(admin, dim, o) {
+  const L = VILLAGE_LAYOUT;
   const at = (p) => ({ x: o.x + p.x, y: o.y + p.y, z: o.z + p.z });
   const sp = at(L.spawn);
-  world.setDynamicProperty("smp:spawn", JSON.stringify({ ...sp, dim: o.dim, rx: 0, ry: L.spawn.ry }));
-  setZone({ dim: o.dim, x: o.x, y: o.y, z: o.z, r: L.zone, on: true });
+  world.setDynamicProperty("smp:spawn", JSON.stringify({ ...sp, dim: dim.id, rx: 0, ry: L.spawn.ry }));
+  const A = L.arena;
+  setZone({
+    dim: dim.id, x: o.x, y: o.y + 65, z: o.z, r: 100, sq: 100, on: true,
+    arena: { x: o.x + A.x, y: o.y + A.y, z: o.z + A.z, r: A.pit, h: A.wall },
+    gate: { ...at(L.gate), ry: L.gate.ry },
+  });
+  try {
+    dim.runCommand(`setworldspawn ${Math.floor(sp.x)} ${Math.floor(sp.y)} ${Math.floor(sp.z)}`);
+    dim.runCommand("gamerule spawnradius 0");
+  } catch {}
   try {
     placeWheel("tools", dim, at(L.tools), L.tools.yaw);
     placeWheel("armor", dim, at(L.armor), L.armor.yaw);
@@ -344,32 +392,16 @@ function finishSky(admin, o) {
     clearCrateSpots();
     for (const c of L.crates) placeCrate(dim, o.x + c.x, o.y + c.y, o.z + c.z, c.k);
   } catch {}
-  setBoards(L.boards.map((b) => ({ dim: o.dim, ...at(b), kind: b.kind })));
+  clearBoards();
+  setBoards([...L.boards.map((b) => ({ dim: dim.id, ...at(b), kind: b.kind })), ...L.signs.map((b) => ({ dim: dim.id, ...at(b), kind: "text", text: b.text }))]);
+  saveArenaFloor();
+  for (const p of world.getAllPlayers()) {
+    try {
+      if (p.dimension.id === dim.id && Math.abs(p.location.x - o.x) < 108 && Math.abs(p.location.z - o.z) < 108) p.teleport(sp, { dimension: dim, rotation: { x: 0, y: L.spawn.ry } });
+    } catch {}
+  }
   try {
-    if (admin.isValid) {
-      admin.teleport(sp, { dimension: dim, rotation: { x: 0, y: L.spawn.ry } });
-      admin.sendMessage("§b§l✦ Sky Sanctuary ready: §r§7spawn point, protection (60 blocks), 5 crates (north, at the gate), Tools Roulette (east), Armor Roulette (west), Hall of Fame leaderboards (south), 4 ramps down (corners).");
-    }
+    if (admin.isValid) admin.sendMessage("§a§l🏘 The village spawn is ready: §r§7spawn point, protection (200 x 200), 5 crates (south of the square), roulettes (east + west), leaderboards (north), the ⚔ Arena (south-west, §e/arena§7).");
   } catch {}
-  log("ADMIN", admin.name ?? "?", "sky spawn setup done");
-}
-/** after the build: spawn point, protection, beacon, roulettes, leaderboards */
-function finishSpawn(admin, o) {
-  const dim = world.getDimension(o.dim);
-  const py = o.y + PLAZA_H; // the plaza floor
-  world.setDynamicProperty("smp:spawn", JSON.stringify({ x: o.x + 0.5, y: py + 1, z: o.z + 3.5, dim: o.dim, rx: 0, ry: 0 }));
-  setZone({ dim: o.dim, x: o.x, y: o.y, z: o.z, r: 50, on: true });
-  try {
-    placeWheel("tools", dim, { x: o.x + 10.5, y: py + 1, z: o.z + 0.5 }, 90);
-    placeWheel("armor", dim, { x: o.x - 9.5, y: py + 1, z: o.z + 0.5 }, -90);
-  } catch {}
-  const at = (dx, dz, kind) => ({ dim: o.dim, x: o.x + dx + 0.5, y: py + 3.2, z: o.z + dz + 0.5, kind });
-  setBoards([at(8, -8, "kills"), at(-8, -8, "hearts"), at(8, 8, "xp"), at(-8, 8, "money")]);
-  try {
-    if (admin.isValid) {
-      admin.teleport({ x: o.x + 0.5, y: py + 1, z: o.z + 3.5 }, { dimension: dim });
-      admin.sendMessage("§a§l🏰 Spawn ready: §r§7spawn point, protection (50 blocks), Revive Beacon (north), Tools Roulette (east), Armor Roulette (west), leaderboards (corners).");
-    }
-  } catch {}
-  log("ADMIN", admin.name ?? "?", "spawn setup done");
+  log("ADMIN", admin.name ?? "?", "village spawn setup done");
 }

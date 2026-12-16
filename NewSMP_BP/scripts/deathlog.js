@@ -1,4 +1,5 @@
-import { ItemStack, Player, system, world } from "@minecraft/server";
+import { ItemStack, Player, system, world, EquipmentSlot } from "@minecraft/server";
+import { inSpawn, entInPit } from "./spawnzone.js";
 import { ChestForm, PAGE_SLOTS } from "./chestui.js";
 import { ICON, fail, ok, prettyName, getContainer } from "./utils.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
@@ -158,6 +159,8 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
   const dimId = p.dimension.id;
   const name = p.name, id = p.id, why = cause(damageSource), tick = system.currentTick;
   const killer = damageSource?.damagingEntity instanceof Player ? damageSource.damagingEntity.name : undefined;
+  // v3.43: died in the spawn (the arena too) = the items are kept
+  if (inSpawn(dimId, at)) return keepDrops(p, id, name, why, killer, at, dimId, tick);
   system.runTimeout(() => {
     try {
       const stacks = [], ents = [];
@@ -189,6 +192,142 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
     }
   }, 2);
 }, { entityTypes: ["minecraft:player"] });
+
+// ---------------------------------------------------------------- keep inventory at spawn
+// v3.43: who dies in the spawn (in the arena circle, by accident...) gets everything back
+// when he respawns: the dropped items are taken off the ground at once (nobody can pick
+// them up), saved like the death log does (a structure: enchantments, names, shulker
+// contents), and given back in the same slots (a list of what was where is kept every
+// half second for players in the arena circle, and when somebody is hurt at spawn).
+// The XP levels come back too. Works after a restart / when he leaves and comes back.
+const snaps = new Map(); // player id -> { inv: [typeId], eq: {slot: typeId}, lv }
+const EQ = [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs, EquipmentSlot.Feet, EquipmentSlot.Offhand];
+function snapshot(p) {
+  try {
+    const inv = p.getComponent("minecraft:inventory")?.container;
+    const eqc = p.getComponent("minecraft:equippable");
+    if (!inv) return;
+    const s = { inv: [], eq: {}, lv: p.level };
+    for (let i = 0; i < inv.size; i++) s.inv.push(inv.getItem(i)?.typeId ?? null);
+    for (const k of EQ) s.eq[k] = eqc?.getEquipment(k)?.typeId ?? null;
+    snaps.set(p.id, s);
+  } catch {}
+}
+system.runInterval(() => {
+  for (const p of world.getAllPlayers()) if (entInPit(p)) snapshot(p);
+}, 10);
+world.afterEvents.entityHurt.subscribe(({ hurtEntity }) => {
+  try {
+    if (hurtEntity.isValid && inSpawn(hurtEntity.dimension.id, hurtEntity.location)) snapshot(hurtEntity);
+  } catch {}
+}, { entityTypes: ["minecraft:player"] });
+world.afterEvents.playerLeave.subscribe(({ playerId }) => snaps.delete(playerId));
+const KEEP = (id) => `smp:keep_${id}`;
+
+function keepDrops(p, id, name, why, killer, at, dimId, tick) {
+  const snap = snaps.get(id) ?? { inv: [], eq: {}, lv: 0 };
+  let lv = snap.lv ?? 0;
+  try {
+    lv = Math.max(lv, p.level);
+  } catch {}
+  system.runTimeout(() => {
+    try {
+      const stacks = [];
+      for (const [t, e] of recent) {
+        if (t < tick - 1 || !e.isValid || e.dimension.id !== dimId) continue;
+        const l = e.location;
+        if (Math.abs(l.x - at.x) > 4 || Math.abs(l.y - at.y) > 4 || Math.abs(l.z - at.z) > 4) continue;
+        const st = e.getComponent("minecraft:item")?.itemStack;
+        if (st) stacks.push(st);
+        e.remove(); // nobody picks it up
+      }
+      const dim = world.getDimension(dimId);
+      try {
+        for (const o of dim.getEntities({ type: "minecraft:xp_orb", location: at, maxDistance: 5 })) o.remove();
+      } catch {}
+      const n = (world.getDynamicProperty("smp:deaths_n") ?? 0) + 1;
+      world.setDynamicProperty("smp:deaths_n", n);
+      const sid = `smpkeep:k${n}`;
+      const saved = stacks.length ? saveStacks(sid, dim, Math.floor(at.x), Math.floor(at.z), stacks) : false;
+      if (stacks.length && !saved) {
+        // could not be saved: put them back on the ground, like a normal death
+        for (const st of stacks) dim.spawnItem(st, at);
+      }
+      world.setDynamicProperty(KEEP(id), JSON.stringify({ s: saved ? sid : "", lv, inv: snap.inv, eq: snap.eq }));
+      const a = records();
+      a.unshift({ s: 0, t: Date.now(), n: name, i: id, c: `${why} §a(kept: spawn)`, k: killer, w: [dimId.replace("minecraft:", ""), Math.floor(at.x), Math.floor(at.y), Math.floor(at.z)], l: [], m: 0 });
+      saveRecords(a);
+      const pl = world.getEntity(id);
+      if (pl?.isValid) {
+        try {
+          if (pl.getComponent("minecraft:health")?.currentValue > 0) system.runTimeout(() => giveKept(pl), 5); // already back
+        } catch {}
+      }
+    } catch (e) {
+      console.warn(`[keep] ${e}`);
+    }
+  }, 2);
+}
+function giveKept(p, tries = 0) {
+  if (!p.isValid) return;
+  let k;
+  try {
+    k = JSON.parse(world.getDynamicProperty(KEEP(p.id)) ?? "null");
+  } catch {}
+  if (!k) return;
+  let stacks = [];
+  if (k.s) {
+    stacks = loadStacks(k.s, p);
+    if (!stacks) {
+      if (tries < 10) system.runTimeout(() => giveKept(p, tries + 1), 40);
+      return;
+    }
+  }
+  world.setDynamicProperty(KEEP(p.id), undefined);
+  try {
+    if (k.s) world.structureManager.delete(k.s);
+  } catch {}
+  try {
+    const inv = p.getComponent("minecraft:inventory")?.container;
+    const eqc = p.getComponent("minecraft:equippable");
+    const take = (typeId) => {
+      if (!typeId) return undefined;
+      const i = stacks.findIndex((st) => st.typeId === typeId);
+      return i < 0 ? undefined : stacks.splice(i, 1)[0];
+    };
+    for (const slot of EQ) {
+      if (eqc?.getEquipment(slot)) continue;
+      const st = take(k.eq?.[slot]);
+      if (st) eqc.setEquipment(slot, st);
+    }
+    (k.inv ?? []).forEach((typeId, i) => {
+      if (!inv || i >= inv.size || inv.getItem(i)) return;
+      const st = take(typeId);
+      if (st) inv.setItem(i, st);
+    });
+    for (const st of stacks) {
+      const left = inv?.addItem(st);
+      if (left) p.dimension.spawnItem(left, p.location);
+    }
+    if (k.lv > p.level) p.addLevels(k.lv - p.level);
+    if (k.s || k.lv) notify2(p);
+  } catch (e) {
+    console.warn(`[keep] give: ${e}`);
+  }
+}
+function notify2(p) {
+  try {
+    p.sendMessage("§a✔ You died at spawn: §fyou keep your items.");
+    p.playSound("random.orb");
+  } catch {}
+}
+world.afterEvents.playerSpawn.subscribe(({ player }) => {
+  system.runTimeout(() => {
+    try {
+      if (player.isValid && world.getDynamicProperty(KEEP(player.id))) giveKept(player);
+    } catch {}
+  }, 5);
+});
 
 // ---------------------------------------------------------------- picked up again?
 // v3.30: the dropped item entities of each death are remembered (in memory only) so the

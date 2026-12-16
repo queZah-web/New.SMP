@@ -16,6 +16,7 @@ import { log } from "./logs.js";
 import { setting } from "./settings.js";
 import { blockedByCombat } from "./combat.js";
 import { openDaily, openKits } from "./rewards.js";
+import { goArena } from "./spawnarena.js";
 import { openTools } from "./tools.js";
 import { openRtp } from "./rtp.js";
 import { openClan } from "./clans.js";
@@ -434,6 +435,7 @@ export function openMenu(player) {
       { icon: I("minecraft:grass_block"), name: "§a§lRandom Teleport", lore: ["A random safe place", "(surface or cave)", "", "§e/rtp"], onClick: (p) => openRtp(p) },
       { icon: I("minecraft:ender_pearl"), name: "§5§lTeleport Request", lore: ["Go to a player, or bring", "a player to you", "", "§e/tpa"], onClick: (p) => openTpa(p) },
       { icon: I("minecraft:recovery_compass"), name: "§e§lBack", lore: ["Go back to where you", "died or last teleported", "", "§e/back"], onClick: (p) => goBack(p) },
+      { icon: I("minecraft:netherite_sword"), name: "§c§l⚔ Arena", lore: ["The arena at spawn: PvP only", "in its circle. You keep your", "items if you die there.", "", "§e/arena"], onClick: (p) => goArena(p) },
       { icon: "textures/items/banner_pattern", name: "§9§lClan", lore: ["Members, home, bank, chat", "", "§e/clan"], onClick: (p) => openClan(p) },
       {
         icon: I("minecraft:iron_sword"),
@@ -478,7 +480,7 @@ export function openMenu(player) {
   // plugin-style layout: a gray glass frame, one group per row (7 in each), your head on top
   //   row 1 💰 Shop  Sell  Auction  AutoSell  Pay  TopBalances  Ranks
   //   row 2 🌍 Homes  Spawn  Warps  RTP  TPA  Back  Clan
-  //   row 3 🎁 Daily  Kits  Crates  Bounties  Events  Upgrade
+  //   row 3 🎁 Daily  Kits  Crates  Bounties  Arena  Events  Upgrade
   //   row 4 ⚙  Settings  Mining  NightVision  Crowns  Dashboard  Crown on/off  Commands
   const [money, travel, rewards, you] = rows;
   const byName = (list, key) => list.find((x) => x.name.includes(key));
@@ -490,7 +492,7 @@ export function openMenu(player) {
   });
   place(10, [byName(money, "Shop"), byName(money, "Sell"), byName(money, "Auction"), byName(money, "Auto Sell"), byName(money, "Pay"), byName(money, "Top Balances"), byName(you, "Ranks")]);
   place(19, [byName(travel, "Homes"), byName(travel, "Spawn"), byName(travel, "Warps"), byName(travel, "Random"), byName(travel, "Teleport Request"), byName(travel, "Back"), byName(travel, "Clan")]);
-  place(29, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Crates"), byName(rewards, "Bounties"), byName(travel, "Events"), byName(rewards, "Upgrade")]);
+  place(28, [byName(rewards, "Daily"), byName(rewards, "Kits"), byName(rewards, "Crates"), byName(rewards, "Bounties"), byName(travel, "⚔ Arena"), byName(travel, "Events"), byName(rewards, "Upgrade")]);
   place(37, [byName(you, "Settings"), byName(rewards, "Mining"), byName(rewards, "Night Vision"), byName(rewards, "Crowns"), byName(you, "Dashboard"), you.find((x) => x.name.includes("Crown:")), byName(you, "Commands")]);
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.fillGlass();
@@ -507,7 +509,7 @@ export function showCommands(p) {
     "§6§lRewards: §r§e/daily §7· §e/kit §7· §e/crates §7· §e/bounty §7· §e/crowns §7· §e/ranks",
     "§3§lTools: §r§e/mining §7· §e/upgrade §7· §e/nv §7· §e/healthbar §7· §e/outline",
     "§c§lClans: §r§e/clan §7· §e/cc <message> §7· §e/clanhome §7· §e/clantop",
-    "§e§lFun: §r§e/event join §7· §e/sumo join",
+    "§e§lFun: §r§e/arena §7· §e/event join §7· §e/sumo join",
     "§d§lWhisper: §r§e/whisper <player> <message> §7(§e/dm§7) · §e/r <message>",
     "§7§lHelp: §r§e/report <player> <reason>",
   ];

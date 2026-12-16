@@ -101,7 +101,7 @@ function update() {
         e = dim.spawnEntity("smp:hologram", b);
         e.addTag("smp_lb");
       }
-      const text = lines(b.kind);
+      const text = b.text ?? lines(b.kind); // (b.text: a sign, e.g. over the arena gate)
       if (e.nameTag !== text) e.nameTag = text;
     } catch {}
   }
