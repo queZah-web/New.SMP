@@ -428,6 +428,10 @@ system.runInterval(() => {
       if (!e?.isValid) {
         e = dim.spawnEntity("smp:hologram", { x: s.x + 0.5, y: s.y + 1.25, z: s.z + 0.5 });
         holos.set(key, e);
+      } else {
+        // pushed away (wind charge, mace...)? straight back
+        const l = e.location;
+        if (Math.abs(l.x - s.x - 0.5) > 0.3 || Math.abs(l.y - s.y - 1.25) > 0.3 || Math.abs(l.z - s.z - 0.5) > 0.3) e.teleport({ x: s.x + 0.5, y: s.y + 1.25, z: s.z + 0.5 });
       }
       const tag = `${label(s.k)}\n§7${fmt(priceOf(s.k)).replace("§a", "§e")} §7a key\n${isOn(s.k) ? "§aClick to open!" : "§cClosed"}`;
       if (e.nameTag !== tag) e.nameTag = tag;
@@ -450,7 +454,7 @@ system.runInterval(() => {
     } catch {}
     holos.delete(key);
   }
-}, 10);
+}, 20); // v3.44: once a second (was twice) — and only when a player is close
 
 // ---------------------------------------------------------------- admin
 export function openCrateAdmin(admin, goBack) {

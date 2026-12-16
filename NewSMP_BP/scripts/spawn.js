@@ -298,6 +298,28 @@ export function openSpawnAdmin(player, goBack) {
       reopen(p);
     },
   });
+  f.set(25, {
+    icon: icon("minecraft:chest"),
+    name: "§6§l🎰 Place Crates & Roulettes",
+    lore: ["§7Puts the 5 crates, the 2", "§7roulettes, the leaderboards", "§7and the signs on their places", "§7in the village again (no", "§7rebuild). Stand at the spawn.", "", "§eClick to place"],
+    onClick: (p) => {
+      replacePrizes(p);
+      reopen(p);
+    },
+  });
+  f.set(23, {
+    icon: icon("minecraft:glowstone"),
+    name: "§e§l💡 Add Hidden Light",
+    lore: ["§7For a village built with v3.43:", "§7puts the invisible light blocks", "§7in (no rebuild): the game spawns", "§7no monsters there at all = less", "§7work for the server.", "§7(A new build has them already.)", "", villageBusy() ? "§eWorking..." : "§eClick to add"],
+    onClick: (p) => {
+      const z = getZone();
+      if (!z?.arena) return fail(p, "Build the village spawn first.");
+      if (villageBusy()) return fail(p, "Busy: wait a moment.");
+      ok(p, "Adding the hidden light... (about a minute)");
+      log("ADMIN", p.name, "added the hidden light to the village");
+      buildVillage(p, z.dim, { x: z.x, y: z.y - 65, z: z.z }, null, () => saveArenaFloor(), true);
+    },
+  });
   const a = afkCfg();
   f.set(47, {
     icon: a.afkOn ? icon("minecraft:clock") : "textures/smp/pane_red",
@@ -368,6 +390,40 @@ function startVillage(admin, dimId, o, old) {
   ok(admin, "Building the village spawn... (a few minutes)");
   buildVillage(admin, dimId, o, old, (dim, at) => finishVillage(admin, dim, at));
 }
+/** the crates, the 2 roulettes, the leaderboards and the signs of the village (o = its offset) */
+function placePrizes(dim, o) {
+  const L = VILLAGE_LAYOUT;
+  const at = (p) => ({ x: o.x + p.x, y: o.y + p.y, z: o.z + p.z });
+  // every wheel around the square goes first (also old ones from an older layout)
+  try {
+    for (const e of dim.getEntities({ type: "smp:roulette", location: { x: o.x + 0.5, y: o.y + 68, z: o.z + 0.5 }, maxDistance: 40 })) e.remove();
+  } catch {}
+  try {
+    placeWheel("tools", dim, at(L.tools), L.tools.yaw);
+    placeWheel("armor", dim, at(L.armor), L.armor.yaw);
+  } catch {}
+  try {
+    clearCrateSpots();
+    for (const c of L.crates) placeCrate(dim, o.x + c.x, o.y + c.y, o.z + c.z, c.k);
+  } catch {}
+  clearBoards();
+  setBoards([...L.boards.map((b) => ({ dim: dim.id, ...at(b), kind: b.kind })), ...L.signs.map((b) => ({ dim: dim.id, ...at(b), kind: "text", text: b.text }))]);
+}
+/** /opr → Spawn: put the crates, roulettes and signs on their places again (no rebuild) */
+function replacePrizes(admin) {
+  const z = getZone();
+  if (!z?.arena) return fail(admin, "Build the village spawn first.");
+  const dim = world.getDimension(z.dim);
+  const o = { x: z.x, y: z.y - 65, z: z.z };
+  try {
+    if (!dim.getBlock({ x: o.x, y: o.y + 66, z: o.z })) return fail(admin, "Go to the spawn first (it must be loaded).");
+  } catch {
+    return fail(admin, "Go to the spawn first (it must be loaded).");
+  }
+  placePrizes(dim, o);
+  ok(admin, "Crates, roulettes, leaderboards and signs are on their places.");
+  log("ADMIN", admin.name, "placed the spawn crates + roulettes again");
+}
 /** after the village: spawn point, protection, crates, roulettes, leaderboards, arena */
 function finishVillage(admin, dim, o) {
   const L = VILLAGE_LAYOUT;
@@ -384,16 +440,7 @@ function finishVillage(admin, dim, o) {
     dim.runCommand(`setworldspawn ${Math.floor(sp.x)} ${Math.floor(sp.y)} ${Math.floor(sp.z)}`);
     dim.runCommand("gamerule spawnradius 0");
   } catch {}
-  try {
-    placeWheel("tools", dim, at(L.tools), L.tools.yaw);
-    placeWheel("armor", dim, at(L.armor), L.armor.yaw);
-  } catch {}
-  try {
-    clearCrateSpots();
-    for (const c of L.crates) placeCrate(dim, o.x + c.x, o.y + c.y, o.z + c.z, c.k);
-  } catch {}
-  clearBoards();
-  setBoards([...L.boards.map((b) => ({ dim: dim.id, ...at(b), kind: b.kind })), ...L.signs.map((b) => ({ dim: dim.id, ...at(b), kind: "text", text: b.text }))]);
+  placePrizes(dim, o);
   saveArenaFloor();
   for (const p of world.getAllPlayers()) {
     try {
@@ -401,7 +448,7 @@ function finishVillage(admin, dim, o) {
     } catch {}
   }
   try {
-    if (admin.isValid) admin.sendMessage("§a§l🏘 The village spawn is ready: §r§7spawn point, protection (200 x 200), 5 crates (south of the square), roulettes (east + west), leaderboards (north), the ⚔ Arena (south-west, §e/arena§7).");
+    if (admin.isValid) admin.sendMessage("§a§l🏘 The village spawn is ready: §r§7spawn point, protection (200 x 200), 5 crates + 2 roulettes (in an arc in front of the spawn), leaderboards (north), the ⚔ Arena (south-west, §e/arena§7).");
   } catch {}
   log("ADMIN", admin.name ?? "?", "village spawn setup done");
 }

@@ -198,7 +198,7 @@ world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
 // when he respawns: the dropped items are taken off the ground at once (nobody can pick
 // them up), saved like the death log does (a structure: enchantments, names, shulker
 // contents), and given back in the same slots (a list of what was where is kept every
-// half second for players in the arena circle, and when somebody is hurt at spawn).
+// 2 seconds for players in the arena circle, and when somebody is hurt at spawn).
 // The XP levels come back too. Works after a restart / when he leaves and comes back.
 const snaps = new Map(); // player id -> { inv: [typeId], eq: {slot: typeId}, lv }
 const EQ = [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs, EquipmentSlot.Feet, EquipmentSlot.Offhand];
@@ -215,7 +215,7 @@ function snapshot(p) {
 }
 system.runInterval(() => {
   for (const p of world.getAllPlayers()) if (entInPit(p)) snapshot(p);
-}, 10);
+}, 40); // (and right when hurt, below)
 world.afterEvents.entityHurt.subscribe(({ hurtEntity }) => {
   try {
     if (hurtEntity.isValid && inSpawn(hurtEntity.dimension.id, hurtEntity.location)) snapshot(hurtEntity);

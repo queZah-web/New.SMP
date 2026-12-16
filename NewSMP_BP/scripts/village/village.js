@@ -13,14 +13,17 @@ export const VILLAGE_LAYOUT = {
   spawn: { ...SPAWN_POINT, ry: 0 }, // looking south: the crates
   // the 5 crates in an arc on the south side of the square
   crates: [["common", 46], ["rare", 68], ["mythic", 90], ["epic", 112], ["legendary", 134]].map(([k, a]) => ({ k, x: Math.round(11.5 * Math.cos(rad(a))), y: 67, z: Math.round(11.5 * Math.sin(rad(a))) })),
-  tools: { x: 11.5, y: 67, z: 0.5, yaw: 90 },
-  armor: { x: -10.5, y: 67, z: 0.5, yaw: -90 },
+  // v3.44: the 2 roulettes close the arc of the crates (left + right), facing the spawn:
+  // everything to win is in one half circle ~10 blocks in front of the spawn point
+  tools: { x: 10.5, y: 67, z: 4.5, yaw: 112 },
+  armor: { x: -9.5, y: 67, z: 4.5, yaw: -112 },
   // the 4 leaderboards float over the north side of the square
   boards: [["money", 230], ["kills", 256], ["xp", 284], ["hearts", 310]].map(([kind, a]) => ({ kind, x: Math.round(13 * Math.cos(rad(a))) + 0.5, y: 70.5, z: Math.round(13 * Math.sin(rad(a))) + 0.5 })),
   // the arena (south-west): the fighting circle, the gate (east side), the signs
   arena: { x: -60, y: 64, z: 60, pit: 19.5, wall: 4 },
   gate: { x: -24.5, y: 65, z: 60.5, ry: 90 },
   signs: [
+    { x: 0.5, y: 71.5, z: 12.5, text: "§6§l✦ CRATES & ROULETTES ✦\n§7Click a crate or a wheel" },
     { x: -25.5, y: 71.5, z: 60.5, text: "§c§l⚔ ARENA ⚔\n§7PvP only in the circle\n§7You keep your items\n§e/arena" },
     { x: -1.5, y: 67.8, z: 58.5, text: "§c§l⚔ ARENA\n§7this way (west)" },
   ],
@@ -1292,4 +1295,20 @@ export function* generate(G) {
   groundDetails(G);
   forest(G);
   cover(G);
+  yield;
+  lights(G);
+}
+
+// ---------- hidden light (v3.44) ----------
+// Invisible light blocks on every floor, every 6 blocks: no dark place is left, so the
+// game itself never spawns monsters here (no script has to remove them = no lag).
+function lights(G) {
+  for (let x = -HALF + 3; x < HALF; x += 6)
+    for (let z = -HALF + 3; z < HALF; z += 6)
+      for (let y = YTOP - 1; y > Y0; y--) {
+        if (G.get(x, y, z) !== M.air) continue;
+        const below = G.get(x, y - 1, z);
+        if (below === M.air || below === M.water || below === M.lily || below === M.light) continue;
+        G.set(x, y, z, M.light);
+      }
 }

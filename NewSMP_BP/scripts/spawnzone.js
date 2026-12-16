@@ -213,15 +213,19 @@ world.afterEvents.entitySpawn.subscribe(({ entity }) => {
     if (isMonster(entity) && entIn(entity)) entity.remove();
   } catch {}
 });
-// once a second: monsters that walked in vanish; fire out, bad effects off for players
-const BAD = ["poison", "wither", "fatal_poison", "instant_damage", "hunger", "nausea", "blindness", "darkness", "levitation", "slowness", "mining_fatigue", "weakness"];
+// v3.44 — light on the server: the village has hidden light everywhere, so the game spawns
+// no monsters there at all; new ones are removed the moment they spawn (above). Only as a
+// backup, every 5 s: monsters that WALKED in vanish. Every 2 s: fire out, bad effects off.
+const BAD = new Set(["poison", "wither", "fatal_poison", "instant_damage", "hunger", "nausea", "blindness", "darkness", "levitation", "slowness", "mining_fatigue", "weakness"]);
+let beat = 0;
 system.runInterval(() => {
   const z = getZone();
   if (!z || !z.on) return;
+  beat++;
   const players = world.getAllPlayers();
   // monsters: only when somebody is there (the chunks are loaded)
   const h = z.sq ?? z.r;
-  if (players.some((p) => p.dimension.id === z.dim && Math.abs(p.location.x - z.x) < h + 64 && Math.abs(p.location.z - z.z) < h + 64)) {
+  if (beat % 5 === 0 && players.some((p) => p.dimension.id === z.dim && Math.abs(p.location.x - z.x) < h + 64 && Math.abs(p.location.z - z.z) < h + 64)) {
     try {
       const dim = world.getDimension(z.dim);
       for (const e of dim.getEntities({ families: ["monster"], location: { x: z.x - h, y: z.y - 45, z: z.z - h }, volume: { x: h * 2, y: 155, z: h * 2 } })) {
@@ -229,12 +233,12 @@ system.runInterval(() => {
       }
     } catch {}
   }
+  if (beat % 2) return;
   for (const p of players) {
-    if (!entIn(p) || inEvent(p)) continue;
-    const pit = entInPit(p);
+    if (!entIn(p) || inEvent(p) || entInPit(p)) continue;
     try {
-      if (!pit) p.extinguishFire();
-      if (!pit) for (const e of BAD) if (p.getEffect(e)) p.removeEffect(e);
+      p.extinguishFire();
+      for (const e of p.getEffects()) if (BAD.has(e.typeId.replace("minecraft:", ""))) p.removeEffect(e.typeId);
     } catch {}
   }
 }, 20);

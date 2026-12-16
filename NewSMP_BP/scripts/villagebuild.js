@@ -138,6 +138,8 @@ const BLOCKS = {
   mushroom_brown: ["minecraft:brown_mushroom"], mushroom_red: ["minecraft:red_mushroom"],
   log_x: ['minecraft:oak_log ["pillar_axis"="x"]'], log_z: ['minecraft:oak_log ["pillar_axis"="z"]'],
   reeds: ["minecraft:reeds", "minecraft:sugar_cane"], carved_pumpkin: ["minecraft:carved_pumpkin", "minecraft:pumpkin"],
+  // invisible light (no monsters spawn): the new id, the old one with a state, or nothing
+  light: ["minecraft:light_block_14", 'minecraft:light_block ["block_light_level"=14]', "minecraft:air"],
 };
 
 
@@ -147,7 +149,7 @@ const LATE = new Set(["water", "lily", "sand", "gravel", "flower_red", "flower_y
   "flower_blue", "flower_white", "flower_bluet", "flower_lily", "short_grass", "fern", "bush", "bush_flower",
   "lantern", "end_rod", "amethyst_cluster", "cluster_down", "moss_carpet", "lantern_hang", "red_carpet", "brown_carpet",
   "pressure_plate", "ladder_n", "ladder_s", "ladder_e", "ladder_w", "wheat", "campfire", "reeds", "leaf_litter", "wildflowers", "pink_petals", "firefly_bush",
-  "leafy_bush", "mushroom_brown", "mushroom_red"].map((n) => M[n]));
+  "leafy_bush", "mushroom_brown", "mushroom_red", "light"].map((n) => M[n]));
 const PASSES = [
   { include: (m) => m !== M.air && !LATE.has(m), topDown: false },
   { include: (m) => m === M.air, topDown: true },
@@ -232,7 +234,7 @@ export const inVillage = (o, x, z) => x >= o.x - HALF && x < o.x + HALF && z >= 
  * old: the old spawn zone (removed if it is not under the village).
  * onLoaded(dim, o): runs at the end while everything is still loaded (crates, wheels...).
  */
-export async function buildVillage(admin, dimId, o, old, onLoaded) {
+export async function buildVillage(admin, dimId, o, old, onLoaded, lightOnly = false) {
   if (busy) return false;
   busy = true;
   const dim = world.getDimension(dimId);
@@ -249,10 +251,10 @@ export async function buildVillage(admin, dimId, o, old, onLoaded) {
   };
   try {
     // 1) a glass platform high above, so nobody gets stuck in blocks
-    run(dim, `fill ${o.x - 2} ${viewY} ${o.z - 2} ${o.x + 2} ${viewY} ${o.z + 2} glass`);
+    if (!lightOnly) run(dim, `fill ${o.x - 2} ${viewY} ${o.z - 2} ${o.x + 2} ${viewY} ${o.z + 2} glass`);
     for (const p of world.getAllPlayers()) {
       try {
-        if (near(p)) p.teleport({ x: o.x + 0.5, y: viewY + 1, z: o.z + 0.5 }, { dimension: dim });
+        if (near(p) && !lightOnly) p.teleport({ x: o.x + 0.5, y: viewY + 1, z: o.z + 0.5 }, { dimension: dim });
       } catch {}
     }
     // 2) load the whole place
@@ -266,7 +268,7 @@ export async function buildVillage(admin, dimId, o, old, onLoaded) {
     const pal = resolvePalette();
     for (let i = 0; i < 600 && !allLoaded(dim, o); i += 10) await system.waitTicks(10);
     // the old roulette wheels / leaderboard texts in the place go
-    try {
+    if (!lightOnly) try {
       for (const e of dim.getEntities({ location: { x: o.x - HALF, y: Y0 + o.y - 10, z: o.z - HALF }, volume: { x: HALF * 2, y: YTOP - Y0 + 120, z: HALF * 2 } })) {
         if (e.typeId === "smp:roulette" || e.typeId === "smp:hologram" || e.typeId === "minecraft:item" || e.typeId === "minecraft:xp_orb") e.remove();
       }
@@ -277,7 +279,8 @@ export async function buildVillage(admin, dimId, o, old, onLoaded) {
     const layers = YTOP - Y0 + 2;
     let done = 0;
     await pump((function* () {
-      for (const pass of PASSES) {
+      // lightOnly (v3.44): only the hidden light, only into air (a village built before)
+      for (const pass of lightOnly ? [{ include: (m) => m === M.light, topDown: false }] : PASSES) {
         for (const b of boxes(G, -HALF, -HALF, HALF - 1, HALF - 1, pass.include, pass.topDown)) {
           if (!b) {
             done++;
@@ -285,7 +288,7 @@ export async function buildVillage(admin, dimId, o, old, onLoaded) {
             yield;
             continue;
           }
-          const cmd = `fill ${b.x1 + o.x} ${b.y1 + o.y} ${b.z1 + o.z} ${b.x2 + o.x} ${b.y2 + o.y} ${b.z2 + o.z} ${pal[b.m]}`;
+          const cmd = `fill ${b.x1 + o.x} ${b.y1 + o.y} ${b.z1 + o.z} ${b.x2 + o.x} ${b.y2 + o.y} ${b.z2 + o.z} ${pal[b.m]}${lightOnly ? " replace air" : ""}`;
           if (!run(dim, cmd)) failed.push(cmd);
           yield;
         }
@@ -304,9 +307,9 @@ export async function buildVillage(admin, dimId, o, old, onLoaded) {
     }
     run(dim, `fill ${o.x - 2} ${viewY} ${o.z - 2} ${o.x + 2} ${viewY} ${o.z + 2} air`);
     // 6) the sky over the village is cleared (old floating builds)
-    bar("§aClearing the sky...");
+    if (!lightOnly) bar("§aClearing the sky...");
     const top = Math.min((dim.heightRange?.max ?? 320) - 1, 250 + o.y);
-    await pump((function* () {
+    if (!lightOnly) await pump((function* () {
       for (let y = YTOP + o.y + 1; y <= top; y += 3)
         for (let tx = -HALF; tx < HALF; tx += 100)
           for (let tz = -HALF; tz < HALF; tz += 100) {
@@ -321,9 +324,10 @@ export async function buildVillage(admin, dimId, o, old, onLoaded) {
       console.warn(`[village] ${e}`);
     }
     // 8) the old spawn, if it was somewhere else: everything above its ground goes
-    if (old && old.dim === dimId && !inVillage(o, old.x, old.z)) await clearOld(dim, old, bar);
+    if (!lightOnly && old && old.dim === dimId && !inVillage(o, old.x, old.z)) await clearOld(dim, old, bar);
     const secs = Math.round((Date.now() - t0) / 1000);
-    say(`§aDone!§r The village spawn was built in ${secs}s${failed.length ? ` §c(${failed.length} parts failed: build it again)` : ""}.`);
+    if (lightOnly) say(`§aDone!§r The hidden light is in (${secs}s).`);
+    else say(`§aDone!§r The village spawn was built in ${secs}s${failed.length ? ` §c(${failed.length} parts failed: build it again)` : ""}.`);
     return true;
   } catch (e) {
     say(`§cThe build failed:§r ${e}`);

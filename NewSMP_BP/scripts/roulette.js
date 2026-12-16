@@ -442,6 +442,11 @@ export function openRouletteAdmin(admin, goBack) {
           e.nameTag = wheelTag(key);
           const yaw = Math.round(p.getRotation().y / 90) * 90 + 180;
           e.setRotation({ x: 0, y: yaw });
+          try {
+            const oe = anchors()[key]?.id && world.getEntity(anchors()[key].id);
+            if (oe?.isValid && oe.id !== e.id) oe.remove(); // one wheel of each kind
+          } catch {}
+          setAnchor(key, { dim: p.dimension.id, x: e.location.x, y: e.location.y, z: e.location.z, yaw, id: e.id });
           ok(p, `${w.short} placed. Step back to see it.`);
           log("ADMIN", p.name, `placed the ${w.short}`);
         } catch {
@@ -458,6 +463,7 @@ export function openRouletteAdmin(admin, goBack) {
         const e = p.dimension.getEntities({ type: "smp:roulette", location: p.location, maxDistance: 6 }).find((x) => x.getProperty("smp:kind") === w.kind);
         if (e) {
           e.remove();
+          if (anchors()[key]) setAnchor(key, null); // it does not come back
           ok(p, `${w.short} removed.`);
         } else fail(p, "No such wheel near you.");
         reopen(p);
@@ -657,22 +663,109 @@ function editPrize(admin, wheel, idx, page) {
 /** the spawn build puts a wheel here (yaw: the way it faces) */
 export function placeWheel(key, dim, loc, yaw) {
   const w = WHEELS[key];
+  // the old wheel of this kind goes (wherever it is), and any wheel on this spot
+  const old = anchors()[key];
+  try {
+    const oe = old?.id && world.getEntity(old.id);
+    if (oe?.isValid) oe.remove();
+  } catch {}
   for (const e of dim.getEntities({ type: "smp:roulette", location: loc, maxDistance: 3 })) e.remove();
   const e = dim.spawnEntity("smp:roulette", loc);
   e.setProperty("smp:kind", w.kind);
   e.nameTag = wheelTag(key);
   e.setRotation({ x: 0, y: yaw });
+  setAnchor(key, { dim: dim.id, x: loc.x, y: loc.y, z: loc.z, yaw, id: e.id });
 }
+
+// ---------------------------------------------------------------- the wheels can't be moved / lost
+// v3.44: every wheel has its spot saved. It can't be hurt (entities/roulette.json), but a
+// wind charge, a mace's Wind Burst, a fishing rod or an explosion could PUSH it — it has no
+// gravity, so it flew away. Now: 2x a second, only when a player is near, the wheel is
+// looked up by its id (no searching) and put straight back if it moved even a little; if it
+// is gone, a new one is made on the spot. Costs nothing when nobody is near.
+const AKEY = "smp:wheels";
+let anchorCache = null;
+function anchors() {
+  if (!anchorCache) {
+    try {
+      anchorCache = JSON.parse(world.getDynamicProperty(AKEY) ?? "{}");
+    } catch {
+      anchorCache = {};
+    }
+  }
+  return anchorCache;
+}
+function setAnchor(key, a) {
+  const all = { ...anchors() };
+  if (a) all[key] = a;
+  else delete all[key];
+  anchorCache = all;
+  world.setDynamicProperty(AKEY, JSON.stringify(all));
+}
+const nearAnchor = (p, a, d) => p.dimension.id === a.dim && Math.abs(p.location.x - a.x) < d && Math.abs(p.location.z - a.z) < d && Math.abs(p.location.y - a.y) < d;
+function wheelOf(key, a) {
+  try {
+    const e = a.id && world.getEntity(a.id);
+    if (e?.isValid) return e;
+  } catch {}
+  // lost the id (e.g. after a restart the id stays; this is only a backup): look on the spot
+  try {
+    const dim = world.getDimension(a.dim);
+    const list = dim.getEntities({ type: "smp:roulette", location: a, maxDistance: 6 }).filter((x) => x.getProperty("smp:kind") === WHEELS[key].kind);
+    for (const x of list.slice(1)) x.remove();
+    let e = list[0];
+    if (!e) {
+      if (!dim.getBlock(a)) return undefined; // not loaded
+      e = dim.spawnEntity("smp:roulette", { x: a.x, y: a.y, z: a.z });
+      e.setProperty("smp:kind", WHEELS[key].kind);
+      e.nameTag = wheelTag(key);
+      e.setRotation({ x: 0, y: a.yaw ?? 0 });
+    }
+    setAnchor(key, { ...a, id: e.id });
+    return e;
+  } catch {
+    return undefined;
+  }
+}
+system.runInterval(() => {
+  const all = anchors();
+  const keys = Object.keys(all);
+  if (!keys.length) return;
+  const players = world.getAllPlayers();
+  for (const key of keys) {
+    const a = all[key];
+    if (!WHEELS[key] || !players.some((p) => nearAnchor(p, a, 48))) continue;
+    const e = wheelOf(key, a);
+    if (!e) continue;
+    try {
+      const l = e.location;
+      if (e.dimension.id !== a.dim || Math.abs(l.x - a.x) > 0.25 || Math.abs(l.y - a.y) > 0.3 || Math.abs(l.z - a.z) > 0.25) {
+        e.teleport({ x: a.x, y: a.y, z: a.z }, { dimension: world.getDimension(a.dim), rotation: { x: 0, y: a.yaw ?? 0 } });
+        try {
+          e.clearVelocity();
+        } catch {}
+      }
+    } catch {}
+  }
+}, 10);
 
 // ---------------------------------------------------------------- over the wheel
 // the sign shows the rule for everybody; close to a wheel YOU see your own spins and the
 // time to your next one (above the hotbar, only for you), every second
 const wheelTag = (key) => `${WHEELS[key].name}\n§7${spinCap()} free spins every ${cfg().rlHours}h\n§eClick to spin!`;
 system.runInterval(() => {
+  const all = anchors();
+  const keys = Object.keys(all);
   for (const p of world.getAllPlayers()) {
     if (spinning.has(p.id)) continue;
     try {
-      const e = p.dimension.getEntities({ type: "smp:roulette", location: p.location, maxDistance: 7, closest: 1 })[0];
+      // v3.44: wheels with a saved spot: a distance check only (no entity search)
+      let e;
+      if (keys.length) {
+        const k = keys.find((kk) => nearAnchor(p, all[kk], 7));
+        if (!k) continue;
+        e = wheelOf(k, all[k]);
+      } else e = p.dimension.getEntities({ type: "smp:roulette", location: p.location, maxDistance: 7, closest: 1 })[0];
       if (!e) continue;
       const key = Object.keys(WHEELS).find((k) => WHEELS[k].kind === e.getProperty("smp:kind"));
       if (!key) continue;

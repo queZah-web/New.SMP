@@ -38,6 +38,7 @@ function removeAt(b) {
 }
 export function clearBoards() {
   for (const b of boards()) removeAt(b);
+  live.clear();
   world.setDynamicProperty(KEY, undefined);
 }
 
@@ -96,15 +97,35 @@ function update() {
     if (!players.some((p) => p.dimension.id === b.dim && Math.abs(p.location.x - b.x) < 64 && Math.abs(p.location.z - b.z) < 64)) continue;
     try {
       const dim = world.getDimension(b.dim);
-      let e = dim.getEntities({ type: "smp:hologram", tags: ["smp_lb"], location: b, maxDistance: 2 })[0];
+      let e = live.get(bkey(b));
+      if (!e?.isValid) e = dim.getEntities({ type: "smp:hologram", tags: ["smp_lb"], location: b, maxDistance: 2 })[0];
       if (!e) {
         e = dim.spawnEntity("smp:hologram", b);
         e.addTag("smp_lb");
       }
+      live.set(bkey(b), e);
       const text = b.text ?? lines(b.kind); // (b.text: a sign, e.g. over the arena gate)
       if (e.nameTag !== text) e.nameTag = text;
     } catch {}
   }
 }
 system.runInterval(update, 600);
+// v3.44: a text pushed away (wind charge, mace...) goes straight back to its place
+const live = new Map(); // "dim|x|y|z" -> entity
+const bkey = (b) => `${b.dim}|${b.x}|${b.y}|${b.z}`;
+system.runInterval(() => {
+  if (!live.size) return;
+  const list = boards();
+  for (const b of list) {
+    const e = live.get(bkey(b));
+    try {
+      if (!e?.isValid) continue;
+      const l = e.location;
+      if (Math.abs(l.x - b.x) > 0.3 || Math.abs(l.y - b.y) > 0.3 || Math.abs(l.z - b.z) > 0.3) {
+        e.teleport({ x: b.x, y: b.y, z: b.z }, { dimension: world.getDimension(b.dim) });
+        e.clearVelocity?.();
+      }
+    } catch {}
+  }
+}, 40);
 world.afterEvents.playerSpawn.subscribe(({ initialSpawn }) => initialSpawn && system.runTimeout(update, 60));

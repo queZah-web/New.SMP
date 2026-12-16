@@ -47,6 +47,7 @@ export const MAT_NAMES = [
   "ws_n", "ws_s", "ws_e", "ws_w", "ladder_n", "ladder_s", "ladder_e", "ladder_w", "furnace_n", "furnace_s", "furnace_e", "furnace_w",
   "red_carpet", "brown_carpet", "pressure_plate", "reeds", "carved_pumpkin",
   "leaf_litter", "wildflowers", "pink_petals", "firefly_bush", "leafy_bush", "mushroom_brown", "mushroom_red", "log_x", "log_z",
+  "light",
 ];
 export const M = Object.fromEntries(MAT_NAMES.map((n, i) => [n, i]));
 
@@ -101,7 +102,7 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Hidden blocks don't need variety: make fully enclosed blocks plain
 // stone/deepslate so the in-game build needs far fewer /fill commands.
-const SEE_THROUGH = new Set([M.air, M.water, M.lily]);
+const SEE_THROUGH = new Set([M.air, M.water, M.lily, M.light]);
 export function* simplifyInterior(G) {
   const d = G.d;
   for (let x = -HALF; x < HALF; x++) {
