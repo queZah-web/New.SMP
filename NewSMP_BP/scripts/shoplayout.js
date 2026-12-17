@@ -44,6 +44,7 @@ export const LAYOUT = [
   { id: "deco", group: "more", name: "§aDecoration", icon: "minecraft:flower_pot" },
   { id: "shulkers", group: "more", name: "§dShulker Boxes", icon: "minecraft:purple_shulker_box" },
   { id: "special", group: "more", name: "§6Rare Items", icon: "minecraft:nether_star" },
+  { id: "waystones", group: "more", name: "§d🗿 Waystones", icon: "wayst:waystone" },
   { id: "collect", group: "more", name: "§6Discs & Collectibles", icon: "minecraft:music_disc_cat" },
   { id: "eggs", group: "more", name: "§eSpawn Eggs", icon: "minecraft:villager_spawn_egg" },
   { id: "spawners", group: "more", special: true },
@@ -70,6 +71,7 @@ const EARTH = /^(dirt|coarse_dirt|grass_block|podzol|mycelium|mud|sand|red_sand|
 /** the category an item goes to (catalog category → shop category) */
 export function bucket(src, typeId) {
   const n = typeId.replace("minecraft:", "");
+  if (typeId.startsWith("wayst:")) return "waystones"; // v3.47: their own category
   if (src === "eggs") return src;
   if (GLASS.test(n)) return "glass";
   if (/shulker_box$/.test(n)) return "shulkers";
@@ -130,7 +132,7 @@ export const SHOP_SLOTS = {
   stone: 9, earth: 10, wood: 11, glass: 12, wool: 13, concrete: 14, colors: 15, nether: 16, lighting: 17,
   ores: 18, farming: 19, saplings: 20, plants: 21, ocean: 23, food: 24, mobs: 25, eggs: 26,
   weapons: 27, tools: 28, armor: 29, enchants: 30, pvp: 31, magic: 32, redstone: 33, transport: 34, utility: 35,
-  deco: 37, shulkers: 38, special: 39, collect: 41, spawners: 42, farms: 43,
+  deco: 37, shulkers: 38, special: 39, waystones: 40, collect: 41, spawners: 42, farms: 43,
 };
 export const SHOP_HEARTS = 40;
 export const SHOP_POTIONS = 22; // v3.31: the potions (potions.js)

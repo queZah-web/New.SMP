@@ -17,12 +17,14 @@ export const CATALOG_EXTRA = {
     ["minecraft:trial_key", 600, 40],
     ["minecraft:ominous_trial_key", 4000, 150],
     ["minecraft:dragon_egg", 300000, 0],
-    // v3.46 waystones: can't be crafted, only bought here or on /ah; never sold back to the shop
-    ["wayst:waystone", 25000, 0],
-    ["wayst:waystone_mossy", 25000, 0],
-    ["wayst:waystone_deepslate", 25000, 0],
-    ["wayst:waystone_sandstone", 25000, 0],
-    ["wayst:waystone_nether", 30000, 0],
-    ["wayst:waystone_end", 30000, 0],
+    // waystones (v3.47: their own shop category, $5,000): can't be crafted, only bought here or on /ah;
+    // never sold back to the shop. The Warp Stone opens your waystone list from anywhere.
+    ["wayst:waystone", 5000, 0],
+    ["wayst:waystone_mossy", 5000, 0],
+    ["wayst:waystone_deepslate", 5000, 0],
+    ["wayst:waystone_sandstone", 5000, 0],
+    ["wayst:waystone_nether", 5000, 0],
+    ["wayst:waystone_end", 5000, 0],
+    ["wayst:warp_stone", 5000, 0],
   ],
 };

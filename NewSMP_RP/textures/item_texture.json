@@ -46,6 +46,24 @@
   },
   "smp_box_mystery_x": {
    "textures": "textures/smp/blocks/red_shulker_box"
+  },
+  "wayst_warp_stone": {
+   "textures": "textures/items/wayst_warp_stone"
+  },
+  "meteor_stone_red": {
+   "textures": "textures/items/meteor_stone_red"
+  },
+  "meteor_stone_yellow": {
+   "textures": "textures/items/meteor_stone_yellow"
+  },
+  "meteor_stone_green": {
+   "textures": "textures/items/meteor_stone_green"
+  },
+  "meteor_stone_black": {
+   "textures": "textures/items/meteor_stone_black"
+  },
+  "meteor_stone_blue": {
+   "textures": "textures/items/meteor_stone_blue"
   }
  }
 }

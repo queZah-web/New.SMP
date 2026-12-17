@@ -30,6 +30,7 @@ const BOTTOMS = KEYS.map((k) => `wayst:ws_${k}`);
 export const WAYSTONE_ITEMS = KEYS.map((k) => (k === "stone" ? "wayst:waystone" : `wayst:waystone_${k}`));
 const NAMES = { stone: "Waystone", mossy: "Mossy Waystone", deepslate: "Deepslate Waystone", sandstone: "Sandstone Waystone", nether: "Nether Waystone", end: "End Waystone" };
 KEYS.forEach((k, i) => (CUSTOM_NAMES[WAYSTONE_ITEMS[i]] = NAMES[k]));
+CUSTOM_NAMES["wayst:warp_stone"] = "Warp Stone";
 const itemIdOf = (bottomId) => WAYSTONE_ITEMS[Math.max(0, BOTTOMS.indexOf(bottomId))];
 const isBottom = (id) => !!id && BOTTOMS.includes(id);
 const isTop = (id) => !!id && id.endsWith("_top") && BOTTOMS.includes(id.slice(0, -4));
@@ -148,10 +149,15 @@ function findSpot(w) {
   } catch {}
   return spot(1, 0);
 }
-function goTo(player, w) {
+const STONE_CD = 30; // seconds between Warp Stone teleports
+const stoneUsed = new Map();
+const stoneLeft = (p) => (isStaff(p) ? 0 : Math.max(0, Math.ceil((STONE_CD * 1000 - (Date.now() - (stoneUsed.get(p.id) ?? 0))) / 1000)));
+function goTo(player, w, viaStone = false) {
   if (w.dim === "minecraft:the_end" && !endOpen() && !isStaff(player)) return fail(player, "The End is closed.");
   if (blockedByCombat(player)) return;
+  if (viaStone && stoneLeft(player) > 0) return fail(player, `Warp Stone: wait §e${stoneLeft(player)}s`);
   afterCountdown(player, `§d§l${w.name}`, () => {
+    if (viaStone && stoneLeft(player) > 0) return fail(player, `Warp Stone: wait §e${stoneLeft(player)}s`);
     const now = loadAll().find((e) => e.id === w.id);
     if (!now) return fail(player, "That waystone is gone.");
     if (blockedByCombat(player)) return;
@@ -165,6 +171,7 @@ function goTo(player, w) {
       rememberBack(player, "teleport");
       const spot = findSpot(now);
       player.teleport(spot, { dimension: dim, facingLocation: { x: now.x + 0.5, y: now.y + 1.5, z: now.z + 0.5 } });
+      if (viaStone) stoneUsed.set(player.id, Date.now());
       player.addEffect("slow_falling", 60, { showParticles: false });
       player.addEffect("resistance", 60, { amplifier: 4, showParticles: false });
       player.playSound("mob.endermen.portal");
@@ -181,7 +188,8 @@ const DIM_NAME = { "minecraft:overworld": "Overworld", "minecraft:nether": "Neth
 
 function openMenu(player, hereId, page = 0) {
   const list = loadAll();
-  const here = list.find((e) => e.id === hereId);
+  // hereId null = opened with the Warp Stone (anywhere)
+  const here = hereId ? list.find((e) => e.id === hereId) : { id: "", name: "Warp Stone", stone: true };
   if (!here) return;
   const f0 = found(player);
   const pos = player.location, dimId = player.dimension.id;
@@ -195,7 +203,8 @@ function openMenu(player, hereId, page = 0) {
 
   const f = new ChestForm(`§8§l🗿 ${here.name}`);
   const info = [`§7Owner: §f${here.owner}`, `§7${DIM_NAME[here.dim] ?? here.dim}: §f${here.x} ${here.y} ${here.z}`, here.global || here.spawn ? "§6✦ Public: everyone sees it" : "§7Private: only who found it"];
-  if (here.spawn) {
+  if (here.stone) f.set(4, { icon: "textures/items/wayst_warp_stone", name: "§d§lWarp Stone", green: true, lore: ["§7Go to any waystone in your", "§7list from anywhere.", `§7Wait between uses: §f${STONE_CD}s`, "", "§7Random teleport: only at the", "§7spawn waystone."] });
+  else if (here.spawn) {
     const c = rtcfg();
     f.set(4, {
       icon: getIcon("minecraft:grass_block"),
@@ -214,16 +223,16 @@ function openMenu(player, hereId, page = 0) {
       name: `${w.spawn ? "§6" : w.ownerId === player.id ? "§a" : "§b"}§l${w.name}`,
       green: w.ownerId === player.id,
       lore: [`§7Owner: §f${w.owner}`, `§7${DIM_NAME[w.dim] ?? w.dim}${d !== Infinity ? ` §8| §f${d.toLocaleString()} §7blocks` : ""}`, ...(w.global || w.spawn ? ["§6✦ Public"] : []), "", "§eClick to teleport"],
-      onClick: (p) => goTo(p, w),
+      onClick: (p) => goTo(p, w, !!here.stone),
     });
   });
 
   f.set(45, balanceItem(player));
   if (page > 0) f.set(46, { icon: ICON.prev, name: "§e« Previous page", onClick: (p) => openMenu(p, hereId, page - 1) });
   f.set(47, { icon: "textures/ui/wayst_sort", name: `§e§lSort: ${byDist ? "Closest first" : "By name"}`, lore: ["§eClick to change"], onClick: (p) => { p.setDynamicProperty(SORT_KEY, byDist ? "name" : "dist"); openMenu(p, hereId, 0); } });
-  if (canManage(player, here) && !here.spawn) f.set(48, { icon: "textures/ui/wayst_pencil", name: "§b§lRename", lore: [`§7Now: §f${here.name}`, "", "§eClick"], onClick: (p) => rename(p, hereId) });
+  if (!here.stone && canManage(player, here) && !here.spawn) f.set(48, { icon: "textures/ui/wayst_pencil", name: "§b§lRename", lore: [`§7Now: §f${here.name}`, "", "§eClick"], onClick: (p) => rename(p, hereId) });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
-  if (isStaff(player) && !here.spawn)
+  if (isStaff(player) && !here.spawn && !here.stone)
     f.set(50, { icon: here.global ? "textures/ui/wayst_globe" : "textures/ui/wayst_lock", name: here.global ? "§6§lPublic §7(staff)" : "§7§lPrivate §7(staff)", lore: ["§7Public: every player sees it", "§7in their list.", "", "§eClick to switch"], onClick: (p) => { const w = loadAll().find((e) => e.id === hereId); if (w) { w.global = !w.global; saveAll(loadAll()); } openMenu(p, hereId, page); } });
   if (page < pages - 1) f.set(52, { icon: ICON.next, name: "§eNext page »", onClick: (p) => openMenu(p, hereId, page + 1) });
   f.set(53, { icon: "textures/ui/wayst_waystone", name: `§7Page §f${page + 1}/${pages}`, lore: [`§7${dests.length} waystone${dests.length === 1 ? "" : "s"} in your list`] });
@@ -336,3 +345,14 @@ system.runInterval(() => {
     } catch {}
   }
 }, 20);
+
+// ---------------------------------------------------------------- Warp Stone (hold to charge, then the list)
+world.afterEvents.itemCompleteUse.subscribe(({ itemStack, source }) => {
+  if (itemStack?.typeId !== "wayst:warp_stone" || source?.typeId !== "minecraft:player") return;
+  const left = stoneLeft(source);
+  if (left > 0) return fail(source, `Warp Stone: wait §e${left}s`);
+  try {
+    source.playSound("beacon.power");
+  } catch {}
+  openMenu(source, null);
+});

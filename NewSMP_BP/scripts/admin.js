@@ -41,6 +41,7 @@ import { GROUP_NAME } from "./shoplayout.js";
 import { openRewardsAdmin } from "./rewards.js";
 import { openToolsAdmin } from "./tools.js";
 import { openRtpAdmin } from "./rtp.js";
+import { openMeteors } from "./meteors.js";
 import { openClanAdmin } from "./clans.js";
 import { ccfg } from "./combat.js";
 import { RANKS, playerRank, setRank, takeRank, ownedRanks, setChatColorOk } from "./playerranks.js";
@@ -171,6 +172,12 @@ export function openAdmin(player) {
     name: "§b§l🛡 Protected Zones",
     lore: [`§7Zones: §f${getZones().length}`, "§7Pick point 1 + point 2: no", "§7breaking, no placing, no PvP,", "§7build height, auto clear...", "", "§eClick to open"],
     onClick: (p) => openZones(p, openAdmin),
+  });
+  f.set(31, {
+    icon: "textures/items/fireball",
+    name: "§6§l☄ Meteors",
+    lore: ["§7Call a meteor down with a", "§7meteor stone, random meteors,", "§7crater on / off, give stones", "", "§eClick to open"],
+    onClick: (p) => openMeteors(p, openAdmin),
   });
   f.set(32, {
     icon: icon("minecraft:target"),
