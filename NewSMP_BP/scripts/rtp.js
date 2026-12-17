@@ -47,34 +47,51 @@ const BAD = new Set(["minecraft:lava", "minecraft:flowing_lava", "minecraft:magm
 const WATER = new Set(["minecraft:water", "minecraft:flowing_water", "minecraft:seagrass", "minecraft:kelp", "minecraft:tall_seagrass", "minecraft:bubble_column"]);
 const isAirish = (b) => !!b && (b.isAir || ["minecraft:short_grass", "minecraft:tall_grass", "minecraft:fern", "minecraft:snow_layer", "minecraft:large_fern"].includes(b.typeId));
 
-/** step 1: how far? (a slider) — `center` is the spawn waystone */
-export async function openRtp(player, center, back) {
+const topDist = () => {
+  const c = rtcfg();
+  return Math.max(c.rtpFree + STEP, c.rtpTop);
+};
+const clampD = (d) => Math.max(STEP, Math.min(topDist(), Math.round(d / STEP) * STEP));
+const savedD = (p) => clampD(Number(p.getDynamicProperty("smp:rtpdist") ?? 1000));
+
+/** v3.48: the random teleport page opens straight away (like /rtp did): pick the
+ *  distance with the buttons (the page refreshes with the new price), then
+ *  Surface or Cave. `center` is the spawn waystone. */
+export function openRtp(player, center, back, dist) {
   const c = rtcfg();
   if (!c.rtpOn) return fail(player, "Random teleport is turned off.");
-  const top = Math.max(c.rtpFree + STEP, c.rtpTop);
-  const per = rtpPrice(c.rtpFree + 1000);
-  const res = await showForced(player, new ModalFormData().title("🌍 Random Teleport")
-    .slider(`§7The first §a${c.rtpFree} blocks are FREE§7, then about §e${fmt(per)}§7 more for every 1,000 blocks (§e${fmt(c.rtpTopPrice)}§7 at ${top.toLocaleString()}).\n\n§fHow far from the spawn? (blocks)`, STEP, top, { valueStep: STEP, defaultValue: Math.min(top, Number(player.getDynamicProperty("smp:rtpdist") ?? 1000)) }));
-  if (!res || res.canceled) return back?.(player);
-  const d = Math.max(STEP, Math.min(top, Number(res.formValues[0]) || STEP));
+  const d = clampD(dist ?? savedD(player));
   player.setDynamicProperty("smp:rtpdist", d);
-  confirmRtp(player, center, d, back);
-}
-
-/** step 2: surface or cave, with the price */
-function confirmRtp(player, center, d, back) {
-  const c = rtcfg();
+  const top = topDist();
   const f = new ChestForm("§8§l🌍 Random Teleport");
   for (let i = 0; i < 9; i++) f.set(i, { icon: "textures/smp/pane_lime", name: "" });
   for (let i = 45; i < 54; i++) f.set(i, { icon: "textures/smp/pane_lime", name: "" });
   const free = freeRtps(player);
   const base = rtpPrice(d), price = discounted(player, base);
   const priceLine = free > 0 ? `§a§lFREE §r§7(${free} free left)` : base > 0 ? `Price: ${priceFor(player, base)}` : "§a§lFREE";
-  f.set(4, { icon: getIcon("minecraft:compass"), name: `§a§l${d.toLocaleString()} blocks`, green: free > 0 || base === 0, lore: [`§7About §f${d.toLocaleString()}§7 blocks from the spawn,`, "§7in a random direction. Always safe.", "", priceLine, `§7Wait between teleports: §f${c.rtpCooldown}s`] });
-  const go = (cave) => (p) => startRtp(p, cave, d, center);
-  f.set(20, { icon: getIcon("minecraft:grass_block"), name: "§a§lSurface", lore: ["§7A random place on the ground,", "§7never in lava or a cactus.", "", priceLine, "§eClick to teleport"], onClick: go(false) });
-  f.set(24, { icon: getIcon("minecraft:deepslate_diamond_ore") ?? getIcon("minecraft:diamond_ore"), name: "§b§lCave", lore: ["§7A random safe cave underground:", "§7solid floor, room to stand,", "§7no lava next to you.", "", priceLine, "§eClick to teleport"], onClick: go(true) });
-  f.set(22, { icon: getIcon("minecraft:spyglass"), name: "§e§lChange the distance", lore: [`§7The first §a${c.rtpFree}§7 blocks are free.`, `§7${fmt(c.rtpTopPrice)} at ${Math.max(c.rtpFree + STEP, c.rtpTop).toLocaleString()} blocks.`, "", "§eClick"], onClick: (p) => openRtp(p, center, back) });
+  const go = (dd) => (p) => openRtp(p, center, back, dd);
+  f.set(4, { icon: getIcon("minecraft:compass"), name: `§a§l🌍 ${d.toLocaleString()} blocks`, green: free > 0 || base === 0, lore: [`§7About §f${d.toLocaleString()}§7 blocks from the spawn,`, "§7in a random direction. Always safe.", "", priceLine, "", `§7The first §a${c.rtpFree}§7 blocks are free,`, `§7then up to ${fmt(c.rtpTopPrice)} at ${top.toLocaleString()}.`, `§7Wait between teleports: §f${c.rtpCooldown}s`] });
+  // row 1: change the distance
+  const step = (slot, delta, label) => f.set(slot, { icon: delta < 0 ? "textures/smp/pane_red" : "textures/smp/pane_lime", name: `${delta < 0 ? "§c" : "§a"}§l${label}`, lore: [`§7→ §f${clampD(d + delta).toLocaleString()} §7blocks`, `§7${clampD(d + delta) <= c.rtpFree ? "§aFREE" : fmt(discounted(player, rtpPrice(clampD(d + delta))))}`], onClick: go(d + delta) });
+  step(10, -5000, "-5,000");
+  step(11, -1000, "-1,000");
+  step(12, -250, "-250");
+  f.set(13, { icon: getIcon("minecraft:spyglass"), name: "§e§lType the distance", lore: ["§7Pick it with a slider.", "", "§eClick"], onClick: async (p) => {
+    const res = await showForced(p, new ModalFormData().title("🌍 Random Teleport").slider("How far from the spawn? (blocks)", STEP, top, { valueStep: STEP, defaultValue: d }));
+    openRtp(p, center, back, res && !res.canceled ? Number(res.formValues[0]) : d);
+  } });
+  step(14, 250, "+250");
+  step(15, 1000, "+1,000");
+  step(16, 5000, "+5,000");
+  // row 2: quick picks
+  [250, 1000, 2500, 5000, 10000, top].filter((v, i, a) => v <= top && a.indexOf(v) === i).forEach((v, i, arr) => {
+    const slots = [19, 20, 21, 22, 23, 24, 25].slice(0, arr.length);
+    f.set(slots[i] + Math.floor((7 - arr.length) / 2), { icon: getIcon(v === d ? "minecraft:lime_dye" : "minecraft:map") ?? "textures/items/map_empty", green: v === d, name: `§f§l${v.toLocaleString()}`, lore: [v <= c.rtpFree ? "§aFREE" : fmt(discounted(player, rtpPrice(v)))], onClick: go(v) });
+  });
+  // row 3-4: go
+  const tp = (cave) => (p) => startRtp(p, cave, d, center);
+  f.set(29, { icon: getIcon("minecraft:grass_block"), name: "§a§lSurface", lore: ["§7A random place on the ground,", "§7never in lava or a cactus.", "", priceLine, "§eClick to teleport"], onClick: tp(false) });
+  f.set(33, { icon: getIcon("minecraft:deepslate_diamond_ore") ?? getIcon("minecraft:diamond_ore"), name: "§b§lCave", lore: ["§7A random safe cave underground:", "§7solid floor, room to stand,", "§7no lava next to you.", "", priceLine, "§eClick to teleport"], onClick: tp(true) });
   if (price > 0 && free <= 0 && getMoney(player) < price) f.set(31, { icon: "textures/smp/pane_red", name: "§c§lNot enough money", lore: [`§7You need ${fmt(price)}`] });
   f.set(45, balanceItem(player));
   if (back) f.set(48, { icon: ICON.back, name: "§eBack", onClick: (p) => back(p) });

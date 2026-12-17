@@ -186,8 +186,10 @@ function goTo(player, w, viaStone = false) {
 const DIM_ICON = { "minecraft:overworld": "textures/ui/wayst_overworld", "minecraft:nether": "textures/ui/wayst_nether", "minecraft:the_end": "textures/ui/wayst_end" };
 const DIM_NAME = { "minecraft:overworld": "Overworld", "minecraft:nether": "Nether", "minecraft:the_end": "The End" };
 
+const editMode = new Set(); // staff: clicking a waystone switches public / private instead of teleporting
 function openMenu(player, hereId, page = 0) {
   const list = loadAll();
+  const edit = isStaff(player) && editMode.has(player.id);
   // hereId null = opened with the Warp Stone (anywhere)
   const here = hereId ? list.find((e) => e.id === hereId) : { id: "", name: "Warp Stone", stone: true };
   if (!here) return;
@@ -212,6 +214,7 @@ function openMenu(player, hereId, page = 0) {
       green: true,
       lore: c.rtpOn ? [`§7Pick how far you go (up to §f${c.rtpTop.toLocaleString()}§7).`, `§aThe first ${c.rtpFree} blocks are FREE.`, `§7Farther costs more (§e$${c.rtpTopPrice.toLocaleString()}§7 at the farthest).`, "", "§eClick"] : ["§cTurned off by the staff"],
       onClick: (p) => openRtp(p, { x: here.x, z: here.z }, (q) => openMenu(q, hereId)),
+      // (v3.48: opens the random teleport page straight away)
     });
   } else f.set(4, { icon: "textures/ui/wayst_waystone", name: `§d§l${here.name}`, lore: info });
 
@@ -219,11 +222,21 @@ function openMenu(player, hereId, page = 0) {
   dests.slice(page * INNER_SLOTS.length, (page + 1) * INNER_SLOTS.length).forEach((w, i) => {
     const d = dist(w);
     f.set(INNER_SLOTS[i], {
-      icon: w.spawn ? getIcon("minecraft:beacon") : w.global ? "textures/ui/wayst_globe" : DIM_ICON[w.dim] ?? "textures/ui/wayst_waystone",
+      icon: w.spawn ? getIcon("minecraft:beacon") : edit ? (w.global ? "textures/ui/wayst_globe" : "textures/ui/wayst_lock") : w.global ? "textures/ui/wayst_globe" : DIM_ICON[w.dim] ?? "textures/ui/wayst_waystone",
       name: `${w.spawn ? "§6" : w.ownerId === player.id ? "§a" : "§b"}§l${w.name}`,
       green: w.ownerId === player.id,
-      lore: [`§7Owner: §f${w.owner}`, `§7${DIM_NAME[w.dim] ?? w.dim}${d !== Infinity ? ` §8| §f${d.toLocaleString()} §7blocks` : ""}`, ...(w.global || w.spawn ? ["§6✦ Public"] : []), "", "§eClick to teleport"],
-      onClick: (p) => goTo(p, w, !!here.stone),
+      lore: [`§7Owner: §f${w.owner}`, `§7${DIM_NAME[w.dim] ?? w.dim}${d !== Infinity ? ` §8| §f${d.toLocaleString()} §7blocks` : ""}`, ...(w.global || w.spawn ? ["§6✦ Public"] : ["§7🔒 Private"]), "", edit ? (w.spawn ? "§7The spawn one is always public" : w.global ? "§eClick: make it PRIVATE" : "§eClick: make it PUBLIC") : "§eClick to teleport"],
+      onClick: edit
+        ? (p) => {
+          const x = loadAll().find((e) => e.id === w.id);
+          if (x && !x.spawn) {
+            x.global = !x.global;
+            saveAll(loadAll());
+            ok(p, `§e${x.name}§r is now ${x.global ? "§6PUBLIC" : "§7PRIVATE"}`);
+          }
+          openMenu(p, hereId, page);
+        }
+        : (p) => goTo(p, w, !!here.stone),
     });
   });
 
@@ -233,7 +246,9 @@ function openMenu(player, hereId, page = 0) {
   if (!here.stone && canManage(player, here) && !here.spawn) f.set(48, { icon: "textures/ui/wayst_pencil", name: "§b§lRename", lore: [`§7Now: §f${here.name}`, "", "§eClick"], onClick: (p) => rename(p, hereId) });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   if (isStaff(player) && !here.spawn && !here.stone)
-    f.set(50, { icon: here.global ? "textures/ui/wayst_globe" : "textures/ui/wayst_lock", name: here.global ? "§6§lPublic §7(staff)" : "§7§lPrivate §7(staff)", lore: ["§7Public: every player sees it", "§7in their list.", "", "§eClick to switch"], onClick: (p) => { const w = loadAll().find((e) => e.id === hereId); if (w) { w.global = !w.global; saveAll(loadAll()); } openMenu(p, hereId, page); } });
+    f.set(50, { icon: here.global ? "textures/ui/wayst_globe" : "textures/ui/wayst_lock", name: here.global ? "§6§lThis one: Public" : "§7§lThis one: 🔒 Private", lore: ["§7Public: every player sees it", "§7in their list.", "", here.global ? "§eClick: make it PRIVATE" : "§eClick: make it PUBLIC"], onClick: (p) => { const w = loadAll().find((e) => e.id === hereId); if (w) { w.global = !w.global; saveAll(loadAll()); } openMenu(p, hereId, page); } });
+  if (isStaff(player))
+    f.set(51, { icon: edit ? "textures/ui/wayst_lock" : "textures/ui/wayst_globe", green: edit, name: edit ? "§6§l🔒 Public / Private: ON" : "§7§l🔒 Public / Private", lore: edit ? ["§7Now: click a waystone to make", "§7it public or private (no", "§7teleport).", "", "§eClick to go back to teleporting"] : ["§7Turn on, then click a waystone", "§7to make it public or private", "§7(staff).", "", "§eClick to turn on"], onClick: (p) => { if (editMode.has(p.id)) editMode.delete(p.id); else editMode.add(p.id); openMenu(p, hereId, page); } });
   if (page < pages - 1) f.set(52, { icon: ICON.next, name: "§eNext page »", onClick: (p) => openMenu(p, hereId, page + 1) });
   f.set(53, { icon: "textures/ui/wayst_waystone", name: `§7Page §f${page + 1}/${pages}`, lore: [`§7${dests.length} waystone${dests.length === 1 ? "" : "s"} in your list`] });
   f.show(player);
@@ -346,8 +361,8 @@ system.runInterval(() => {
   }
 }, 20);
 
-// ---------------------------------------------------------------- Warp Stone (hold to charge, then the list)
-world.afterEvents.itemCompleteUse.subscribe(({ itemStack, source }) => {
+// ---------------------------------------------------------------- Warp Stone (v3.48: just tap / right-click it)
+world.afterEvents.itemUse.subscribe(({ itemStack, source }) => {
   if (itemStack?.typeId !== "wayst:warp_stone" || source?.typeId !== "minecraft:player") return;
   const left = stoneLeft(source);
   if (left > 0) return fail(source, `Warp Stone: wait §e${left}s`);
