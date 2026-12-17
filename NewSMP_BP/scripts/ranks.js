@@ -155,6 +155,9 @@ function chatStyle(p) {
 let step = 0; // shine animation of the badges above the head
 let tagExtra = () => "";
 export const setTagExtra = (fn) => (tagExtra = fn);
+// v3.56: a line right above the name (☮ Peaceful)
+let tagTop = () => "";
+export const setTagTop = (fn) => (tagTop = fn);
 // the health bar line (hpbar.js) — hoisted (works whatever loads first: hpbar.js is imported early)
 var tagHealth;
 export function setTagHealth(fn) {
@@ -169,7 +172,8 @@ function updateTag(p, fast = false) {
   const b = badges(p, "head", step);
   const color = shownColor(p, "head") ?? "§f"; // the name in the colour of the rank
   const name = clanTagFor(p) + color + p.name; // [TAG] of the clan before the name
-  let tag = b ? `${b}§r\n${name}` : name;
+  const top = tagTop(p);
+  let tag = (b ? `${b}§r\n` : "") + (top ? `${top}§r\n` : "") + name;
   const hp = tagHealth ? tagHealth(p) : ""; // ▬▬▬▬▬▬▬▬ 80%
   if (hp) tag += "\n" + hp;
   if (c.moneyTag) tag += "\n" + moneyLine(getMoney(p)); // the player's money under the name

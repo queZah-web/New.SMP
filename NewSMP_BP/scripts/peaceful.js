@@ -7,6 +7,7 @@ import { entInPit } from "./spawnzone.js";
 import { inEvent } from "./events.js";
 import { inSumo } from "./sumo.js";
 import { log } from "./logs.js";
+import { setTagTop, retag } from "./ranks.js";
 
 // ======================================================================
 //  ☮ PEACEFUL MODE (v3.51) — NETHERITE rank and above (/settings)
@@ -64,9 +65,17 @@ function refresh(p) {
       if (entInPit(p) || inEvent(p) || inSumo(p)) on = false;
     } catch {}
   }
+  const was = active.has(p.id);
   if (on) active.add(p.id);
   else active.delete(p.id);
+  if (was !== on)
+    try {
+      retag(p); // the line above the name shows / goes at once
+    } catch {}
 }
+// v3.56: "✦ PEACEFUL · مسالم ✦" above the name (only while it really protects:
+// not in the arena, the Sumo or Death Fight)
+setTagTop((p) => (active.has(p.id) ? "§a§l✦ PEACEFUL §r§2· §aمسالم §l✦" : ""));
 export const isPeaceful = (p) => active.has(p.id);
 
 // ---------------------------------------------------------------- the clock (once a second)
