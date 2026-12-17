@@ -148,6 +148,7 @@ world.beforeEvents.playerBreakBlock.subscribe((ev) => {
 world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
   const b = ev.block;
   if (!inSpawn(b.dimension.id, b.location) || isStaff(ev.player)) return;
+  if (b.typeId.startsWith("wayst:ws_") && !ev.player.isSneaking) return; // the spawn waystone opens its menu
   // the arena circle: placing simple blocks is fine
   const f = FACE[ev.blockFace];
   if (f && pitPlaceable(ev.itemStack?.typeId) && !b.getComponent?.("minecraft:inventory")) {

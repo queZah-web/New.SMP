@@ -218,5 +218,59 @@
  },
  "smp:sp_zombie_pigman": {
   "sound": "metal"
+ },
+ "wayst:waystone": {
+  "sound": "stone"
+ },
+ "wayst:ws_stone": {
+  "sound": "stone"
+ },
+ "wayst:ws_stone_top": {
+  "sound": "stone"
+ },
+ "wayst:waystone_mossy": {
+  "sound": "stone"
+ },
+ "wayst:ws_mossy": {
+  "sound": "stone"
+ },
+ "wayst:ws_mossy_top": {
+  "sound": "stone"
+ },
+ "wayst:waystone_deepslate": {
+  "sound": "stone"
+ },
+ "wayst:ws_deepslate": {
+  "sound": "stone"
+ },
+ "wayst:ws_deepslate_top": {
+  "sound": "stone"
+ },
+ "wayst:waystone_sandstone": {
+  "sound": "stone"
+ },
+ "wayst:ws_sandstone": {
+  "sound": "stone"
+ },
+ "wayst:ws_sandstone_top": {
+  "sound": "stone"
+ },
+ "wayst:waystone_nether": {
+  "sound": "stone"
+ },
+ "wayst:ws_nether": {
+  "sound": "stone"
+ },
+ "wayst:ws_nether_top": {
+  "sound": "stone"
+ },
+ "wayst:waystone_end": {
+  "sound": "stone"
+ },
+ "wayst:ws_end": {
+  "sound": "stone"
+ },
+ "wayst:ws_end_top": {
+  "sound": "stone"
  }
 }

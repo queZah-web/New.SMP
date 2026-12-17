@@ -1,5 +1,5 @@
 import { notify } from "./notify.js";
-import { system, world } from "@minecraft/server";
+import { system, world, BlockTypes } from "@minecraft/server";
 import { ChestForm, showForced } from "./chestui.js";
 import { ModalFormData } from "./i18n.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
@@ -12,6 +12,8 @@ import { log } from "./logs.js";
 import { afterCountdown, tpWaitSecs } from "./tpwait.js";
 import { buildVillage, villageBusy, villageOffset } from "./villagebuild.js";
 import { VILLAGE_LAYOUT } from "./village/village.js";
+import { terraceOps, TERRACE_PALETTE } from "./village/terrace.js";
+import { placeSpawnWaystone } from "./waystones.js";
 import { placeCrate, clearCrateSpots } from "./crates.js";
 import { getZone, setZone } from "./spawnzone.js";
 import { setBoards, clearBoards } from "./leaderboards.js";
@@ -300,8 +302,8 @@ export function openSpawnAdmin(player, goBack) {
   });
   f.set(25, {
     icon: icon("minecraft:chest"),
-    name: "§6§l🎰 Place Crates & Roulettes",
-    lore: ["§7Puts the 5 crates, the 2", "§7roulettes, the leaderboards", "§7and the signs on their places", "§7in the village again (no", "§7rebuild). Stand at the spawn.", "", "§eClick to place"],
+    name: "§6§l🎰 Prize Terrace + Waystone",
+    lore: ["§7Builds the prize terrace (a", "§7second floor in front of the", "§7spawn) and puts the 5 crates,", "§7the 2 roulettes, the leader-", "§7boards, the signs and the", "§7spawn waystone (RTP) on their", "§7places (no rebuild).", "§7Stand at the spawn.", "", "§eClick to place"],
     onClick: (p) => {
       replacePrizes(p);
       reopen(p);
@@ -391,7 +393,26 @@ function startVillage(admin, dimId, o, old) {
   buildVillage(admin, dimId, o, old, (dim, at) => finishVillage(admin, dim, at));
 }
 /** the crates, the 2 roulettes, the leaderboards and the signs of the village (o = its offset) */
+/** v3.46: the prize terrace (second floor) — a few hundred small /fill, ~40 a tick */
+function buildTerrace(dim, o, done) {
+  const pal = {};
+  for (const [k, list] of Object.entries(TERRACE_PALETTE)) pal[k] = list.find((id) => BlockTypes.get(id.split(" ")[0])) ?? "minecraft:air";
+  const ops = terraceOps();
+  system.runJob((function* () {
+    let n = 0;
+    for (const [x1, y1, z1, x2, y2, z2, m] of ops) {
+      try {
+        dim.runCommand(`fill ${o.x + x1} ${o.y + y1} ${o.z + z1} ${o.x + x2} ${o.y + y2} ${o.z + z2} ${pal[m]}`);
+      } catch {}
+      if (++n % 40 === 0) yield;
+    }
+    done();
+  })());
+}
 function placePrizes(dim, o) {
+  buildTerrace(dim, o, () => placePrizesNow(dim, o));
+}
+function placePrizesNow(dim, o) {
   const L = VILLAGE_LAYOUT;
   const at = (p) => ({ x: o.x + p.x, y: o.y + p.y, z: o.z + p.z });
   // every wheel around the square goes first (also old ones from an older layout)
@@ -405,6 +426,9 @@ function placePrizes(dim, o) {
   try {
     clearCrateSpots();
     for (const c of L.crates) placeCrate(dim, o.x + c.x, o.y + c.y, o.z + c.z, c.k);
+  } catch {}
+  try {
+    placeSpawnWaystone(dim, at(L.waystone));
   } catch {}
   clearBoards();
   setBoards([...L.boards.map((b) => ({ dim: dim.id, ...at(b), kind: b.kind })), ...L.signs.map((b) => ({ dim: dim.id, ...at(b), kind: "text", text: b.text }))]);
@@ -421,7 +445,7 @@ function replacePrizes(admin) {
     return fail(admin, "Go to the spawn first (it must be loaded).");
   }
   placePrizes(dim, o);
-  ok(admin, "Crates, roulettes, leaderboards and signs are on their places.");
+  ok(admin, "Building the prize terrace… the crates, roulettes, leaderboards, signs and the spawn waystone go on it in a moment.");
   log("ADMIN", admin.name, "placed the spawn crates + roulettes again");
 }
 /** after the village: spawn point, protection, crates, roulettes, leaderboards, arena */
@@ -448,7 +472,7 @@ function finishVillage(admin, dim, o) {
     } catch {}
   }
   try {
-    if (admin.isValid) admin.sendMessage("§a§l🏘 The village spawn is ready: §r§7spawn point, protection (200 x 200), 5 crates + 2 roulettes (in an arc in front of the spawn), leaderboards (north), the ⚔ Arena (south-west, §e/arena§7).");
+    if (admin.isValid) admin.sendMessage("§a§l🏘 The village spawn is ready: §r§7spawn point, protection (200 x 200), the prize terrace (crates, roulettes, leaderboards — up the stairs in front of the spawn), the 🗿 spawn waystone (random teleport), the ⚔ Arena (south-west, §e/arena§7).");
   } catch {}
   log("ADMIN", admin.name ?? "?", "village spawn setup done");
 }

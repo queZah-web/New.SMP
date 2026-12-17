@@ -44,7 +44,6 @@ import "./combat.js";
 import "./iteminfo.js";
 import { openDaily, openKits } from "./rewards.js";
 import { openTools, toolCommand, cycleOutline } from "./tools.js";
-import { openRtp, startRtp } from "./rtp.js";
 import { openClan, clanChat } from "./clans.js";
 import { openUpgrade } from "./upgrade.js";
 import { openSettings, setSettingsLinks } from "./prefs.js";
@@ -64,6 +63,7 @@ import "./mobcap.js";
 import "./windfix.js";
 import "./zones.js";
 import "./newbie.js";
+import "./waystones.js";
 import { crownOff, toggleCrown } from "./crowns.js";
 
 /** an online player from a typed name (exact, else the only one that starts with / contains it) */
@@ -98,7 +98,6 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   reg.registerEnum("smp:eventaction", ["join", "leave", "info"]);
   reg.registerEnum("smp:tool", ["timber", "vein", "hammer", "chestsell", "smelter", "magnet"]);
   reg.registerEnum("smp:autoword", ["sell", "on", "off"]);
-  reg.registerEnum("smp:rtpmode", ["surface", "cave"]);
   reg.registerEnum("smp:sumoaction", ["join", "leave"]);
   reg.registerEnum("smp:rankid", [...RANKS.map((r) => r.id), "none"]);
 
@@ -201,9 +200,6 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
     optional: [{ type: CustomCommandParamType.Enum, name: "smp:autoword" }],
   });
   cmd("as", "Auto sell menu", forPlayer((p) => autoSellCommand(p), true));
-  cmd("rtp", "Random teleport (surface / cave)", forPlayer((p, m) => (m ? startRtp(p, m === "cave") : openRtp(p)), true), {
-    optional: [{ type: CustomCommandParamType.Enum, name: "smp:rtpmode" }],
-  });
   cmd("clan", "Your clan", forPlayer(openClan, true));
   cmd("upgrade", "Upgrade the tool in your hand (5 stars of speed)", forPlayer(openUpgrade, true));
   cmd("settings", "Your settings: teleport requests, block a player, payments...", forPlayer(openSettings, true));

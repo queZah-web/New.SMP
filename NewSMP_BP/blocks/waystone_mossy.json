@@ -1,0 +1,27 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "wayst:waystone_mossy",
+      "menu_category": {
+        "category": "construction"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "geometry.wayst_waystone_item",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "wayst_mossy_item",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 4
+      },
+      "minecraft:destructible_by_explosion": false,
+      "minecraft:light_emission": 5,
+      "minecraft:map_color": "#7f9a78",
+      "minecraft:loot": "loot_tables/blocks/wayst_empty.json"
+    }
+  }
+}

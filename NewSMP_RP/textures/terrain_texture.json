@@ -272,6 +272,60 @@
    "textures": [
     "textures/blocks/grass_path_top"
    ]
+  },
+  "wayst_stone_bottom": {
+   "textures": "textures/blocks/wayst_stone_bottom"
+  },
+  "wayst_stone_top": {
+   "textures": "textures/blocks/wayst_stone_top"
+  },
+  "wayst_stone_item": {
+   "textures": "textures/blocks/wayst_stone_item"
+  },
+  "wayst_mossy_bottom": {
+   "textures": "textures/blocks/wayst_mossy_bottom"
+  },
+  "wayst_mossy_top": {
+   "textures": "textures/blocks/wayst_mossy_top"
+  },
+  "wayst_mossy_item": {
+   "textures": "textures/blocks/wayst_mossy_item"
+  },
+  "wayst_deepslate_bottom": {
+   "textures": "textures/blocks/wayst_deepslate_bottom"
+  },
+  "wayst_deepslate_top": {
+   "textures": "textures/blocks/wayst_deepslate_top"
+  },
+  "wayst_deepslate_item": {
+   "textures": "textures/blocks/wayst_deepslate_item"
+  },
+  "wayst_sandstone_bottom": {
+   "textures": "textures/blocks/wayst_sandstone_bottom"
+  },
+  "wayst_sandstone_top": {
+   "textures": "textures/blocks/wayst_sandstone_top"
+  },
+  "wayst_sandstone_item": {
+   "textures": "textures/blocks/wayst_sandstone_item"
+  },
+  "wayst_nether_bottom": {
+   "textures": "textures/blocks/wayst_nether_bottom"
+  },
+  "wayst_nether_top": {
+   "textures": "textures/blocks/wayst_nether_top"
+  },
+  "wayst_nether_item": {
+   "textures": "textures/blocks/wayst_nether_item"
+  },
+  "wayst_end_bottom": {
+   "textures": "textures/blocks/wayst_end_bottom"
+  },
+  "wayst_end_top": {
+   "textures": "textures/blocks/wayst_end_top"
+  },
+  "wayst_end_item": {
+   "textures": "textures/blocks/wayst_end_item"
   }
  }
 }

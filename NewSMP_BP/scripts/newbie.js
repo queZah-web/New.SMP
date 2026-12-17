@@ -58,7 +58,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
       player.addEffect("night_vision", 600, { amplifier: 0, showParticles: false });
       player.sendMessage([
         "§6§l✦ Welcome to the server! §r§7A gift for you:",
-        `§a • ${NEW_RTP} free random teleports §7(§e/rtp§7)`,
+        `§a • ${NEW_RTP} free random teleports §7(the §dwaystone§7 at §e/spawn§7)`,
         `§a • ${NEW_NV_MIN} minutes of Night Vision §7(§e/nv§7 to pause)`,
         "§a • the Daily Kit now §7— the 3-day kits after 1 hour of play, the weekly kit after 2 hours (§e/kit§7)",
       ].join("\n"));

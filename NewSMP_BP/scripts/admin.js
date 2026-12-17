@@ -1260,7 +1260,7 @@ function openEdit(admin) {
   f.set(28, {
     icon: icon("minecraft:compass"),
     name: "§a§lRandom Teleport",
-    lore: ["/rtp prices, wait time,", "water chance", "", "§eClick to edit"],
+    lore: ["Spawn waystone: free blocks,", "prices, wait, water chance", "", "§eClick to edit"],
     onClick: (p) => guard(p) && openRtpAdmin(p, openEdit),
   });
   f.set(34, {

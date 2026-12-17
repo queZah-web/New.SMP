@@ -5,25 +5,27 @@
 //  runs from the mountain pool down to a lake in the south.
 // =============================================================
 import { M, HALF, SIZE, Y0, YTOP, hash, fbm, simplifyInterior } from "./generator.js";
+import { TERRACE } from "./terrace.js";
 
 export const SPAWN_POINT = { x: 0.5, y: 68, z: 4.5 };
 // ---- where the SMP things go (grid coordinates; spawn.js adds the offset) ----
 const rad = (a) => (a * Math.PI) / 180;
 export const VILLAGE_LAYOUT = {
   spawn: { ...SPAWN_POINT, ry: 0 }, // looking south: the crates
-  // the 5 crates in an arc on the south side of the square
-  crates: [["common", 46], ["rare", 68], ["mythic", 90], ["epic", 112], ["legendary", 134]].map(([k, a]) => ({ k, x: Math.round(11.5 * Math.cos(rad(a))), y: 67, z: Math.round(11.5 * Math.sin(rad(a))) })),
-  // v3.44: the 2 roulettes close the arc of the crates (left + right), facing the spawn:
-  // everything to win is in one half circle ~10 blocks in front of the spawn point
-  tools: { x: 10.5, y: 67, z: 4.5, yaw: 112 },
-  armor: { x: -9.5, y: 67, z: 4.5, yaw: -112 },
-  // the 4 leaderboards float over the north side of the square
-  boards: [["money", 230], ["kills", 256], ["xp", 284], ["hearts", 310]].map(([kind, a]) => ({ kind, x: Math.round(13 * Math.cos(rad(a))) + 0.5, y: 70.5, z: Math.round(13 * Math.sin(rad(a))) + 0.5 })),
+  // v3.46: crates, roulettes and leaderboards on the PRIZE TERRACE (a second floor
+  // on the south half of the square, stairs right in front of the spawn) — terrace.js
+  crates: TERRACE.crates,
+  tools: TERRACE.tools,
+  armor: TERRACE.armor,
+  boards: TERRACE.boards,
+  // the spawn waystone (random teleport) on the dais, front-left of the spawn point
+  waystone: { x: -3, y: 68, z: 3 },
   // the arena (south-west): the fighting circle, the gate (east side), the signs
   arena: { x: -60, y: 64, z: 60, pit: 19.5, wall: 4 },
   gate: { x: -24.5, y: 65, z: 60.5, ry: 90 },
   signs: [
-    { x: 0.5, y: 71.5, z: 12.5, text: "§6§l✦ CRATES & ROULETTES ✦\n§7Click a crate or a wheel" },
+    TERRACE.sign,
+    { x: -2.5, y: 70.6, z: 3.5, text: "§d§l🗿 WAYSTONE\n§aRandom Teleport\n§7click the stone" },
     { x: -25.5, y: 71.5, z: 60.5, text: "§c§l⚔ ARENA ⚔\n§7PvP only in the circle\n§7You keep your items\n§e/arena" },
     { x: -1.5, y: 67.8, z: 58.5, text: "§c§l⚔ ARENA\n§7this way (west)" },
   ],

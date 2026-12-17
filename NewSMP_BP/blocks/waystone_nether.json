@@ -1,0 +1,27 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "wayst:waystone_nether",
+      "menu_category": {
+        "category": "construction"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "geometry.wayst_waystone_item",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "wayst_nether_item",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 4
+      },
+      "minecraft:destructible_by_explosion": false,
+      "minecraft:light_emission": 5,
+      "minecraft:map_color": "#3a1c1c",
+      "minecraft:loot": "loot_tables/blocks/wayst_empty.json"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "wayst:ws_end",
+      "menu_category": {
+        "category": "none"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "geometry.wayst_waystone_bottom",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "wayst_end_bottom",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 4
+      },
+      "minecraft:destructible_by_explosion": false,
+      "minecraft:light_emission": 5,
+      "minecraft:map_color": "#cfd29a",
+      "minecraft:loot": "loot_tables/blocks/wayst_ws_end.json"
+    }
+  }
+}

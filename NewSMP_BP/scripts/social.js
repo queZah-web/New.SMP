@@ -18,7 +18,6 @@ import { blockedByCombat } from "./combat.js";
 import { openDaily, openKits } from "./rewards.js";
 import { goArena } from "./spawnarena.js";
 import { openTools } from "./tools.js";
-import { openRtp } from "./rtp.js";
 import { openClan } from "./clans.js";
 import { openUpgrade } from "./upgrade.js";
 import { pref, isBlocked, openSettings } from "./prefs.js";
@@ -432,7 +431,7 @@ export function openMenu(player) {
       { icon: "textures/items/bed_red", name: "§b§lHomes", lore: ["Teleport to your homes", "", "§e/home"], onClick: (p) => openHomes(p) },
       { icon: I("minecraft:beacon"), name: "§d§l✦ Spawn", lore: ["Teleport to the server spawn", `§7${spawnText()}`, `§7Wait: §f${tpWaitSecs()}s §7(don't move)`, "", "§e/spawn"], onClick: goSpawn },
       { icon: I("minecraft:compass"), name: "§b§l✦ Warps", lore: ["Places of the server", "", "§e/warp"], onClick: (p) => openWarps(p, openMenu) },
-      { icon: I("minecraft:grass_block"), name: "§a§lRandom Teleport", lore: ["A random safe place", "(surface or cave)", "", "§e/rtp"], onClick: (p) => openRtp(p) },
+      { icon: "textures/ui/wayst_waystone", name: "§a§l🗿 Waystones & RTP", lore: ["Random teleport: click the", "waystone at the spawn", "(pick how far you go)", "", "Buy waystones: §e/shop", "", "§eClick: go to the spawn"], onClick: goSpawn },
       { icon: I("minecraft:ender_pearl"), name: "§5§lTeleport Request", lore: ["Go to a player, or bring", "a player to you", "", "§e/tpa"], onClick: (p) => openTpa(p) },
       { icon: I("minecraft:recovery_compass"), name: "§e§lBack", lore: ["Go back to where you", "died or last teleported", "", "§e/back"], onClick: (p) => goBack(p) },
       { icon: I("minecraft:netherite_sword"), name: "§c§l⚔ Arena", lore: ["The arena at spawn: PvP only", "in its circle. You keep your", "items if you die there.", "", "§e/arena"], onClick: (p) => goArena(p) },
@@ -504,7 +503,7 @@ export function showCommands(p) {
     "§6§l✦ Commands ✦",
     "§b§lMenus: §r§e/menu §7· §e/settings §7· §e/dashboard §7· §e/commands",
     "§a§lMoney: §r§e/shop §7· §e/sell §7(§e/sell all§7) · §e/ah §7· §e/autosell §7(§e/as§7) · §e/pay §7· §e/money §7(§e/bal§7) · §e/baltop",
-    "§d§lTeleport: §r§e/spawn §7· §e/home §7/ §e/sethome §7/ §e/dhome §7· §e/warp §7· §e/rtp §7· §e/back",
+    "§d§lTeleport: §r§e/spawn §7· §e/home §7/ §e/sethome §7/ §e/dhome §7· §e/warp §7· §e/back §7· §dRTP: the waystone at /spawn",
     "§5§lTPA: §r§e/tpa §7(menu) · §e/tpa <player> §7· §e/tphere <player> §7· §e/tpaccept §7· §e/tpdeny",
     "§6§lRewards: §r§e/daily §7· §e/kit §7· §e/crates §7· §e/bounty §7· §e/crowns §7· §e/ranks",
     "§3§lTools: §r§e/mining §7· §e/upgrade §7· §e/nv §7· §e/healthbar §7· §e/outline",

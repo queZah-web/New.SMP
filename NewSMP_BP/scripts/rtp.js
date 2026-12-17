@@ -15,8 +15,10 @@ import { blockedByCombat } from "./combat.js";
 import { rememberBack } from "./extras.js";
 
 // ======================================================================
-//  /rtp — RANDOM TELEPORT (Overworld)
-//   * a truly random place up to rtpMax blocks from 0, 0 (v3.42: no world border)
+//  RANDOM TELEPORT (Overworld) — v3.46: only at the SPAWN WAYSTONE (no /rtp)
+//   * the player picks how far (slider, up to rtpTop blocks from the waystone)
+//   * the first rtpFree blocks are free, then the price grows evenly up to
+//     rtpTopPrice at rtpTop (default: 250 free … $20,000 at 20,000 blocks)
 //   * SURFACE: always on safe solid ground (no lava, cactus, fire, powder
 //     snow…). Water only rarely (5% of the time).
 //   * CAVE: a safe cave pocket underground: solid floor, room to stand,
@@ -25,8 +27,17 @@ import { rememberBack } from "./extras.js";
 //     safe place is found you go back where you were and get your money back.
 //  Admin: /opr → Edit → World Rules → RTP
 // ======================================================================
-export const rtpDefaults = { rtpOn: true, rtpPrice: 300, rtpCavePrice: 500, rtpCooldown: 60, rtpMax: 10000, rtpWater: 5 };
+export const rtpDefaults = { rtpOn: true, rtpCooldown: 60, rtpWater: 5, rtpFree: 250, rtpTop: 20000, rtpTopPrice: 20000 };
 export const rtcfg = () => ({ ...rtpDefaults, ...getSettings() });
+const STEP = 250;
+
+/** the price (before rank discounts) for a teleport `d` blocks away */
+export function rtpPrice(d) {
+  const c = rtcfg();
+  const free = Math.max(0, c.rtpFree), top = Math.max(free + STEP, c.rtpTop);
+  if (d <= free) return 0;
+  return Math.round((Math.min(d, top) - free) / (top - free) * Math.max(0, c.rtpTopPrice));
+}
 
 const last = new Map();
 const busy = new Set();
@@ -36,75 +47,76 @@ const BAD = new Set(["minecraft:lava", "minecraft:flowing_lava", "minecraft:magm
 const WATER = new Set(["minecraft:water", "minecraft:flowing_water", "minecraft:seagrass", "minecraft:kelp", "minecraft:tall_seagrass", "minecraft:bubble_column"]);
 const isAirish = (b) => !!b && (b.isAir || ["minecraft:short_grass", "minecraft:tall_grass", "minecraft:fern", "minecraft:snow_layer", "minecraft:large_fern"].includes(b.typeId));
 
-export function openRtp(player) {
+/** step 1: how far? (a slider) — `center` is the spawn waystone */
+export async function openRtp(player, center, back) {
   const c = rtcfg();
-  if (!c.rtpOn) return fail(player, "/rtp is turned off.");
+  if (!c.rtpOn) return fail(player, "Random teleport is turned off.");
+  const top = Math.max(c.rtpFree + STEP, c.rtpTop);
+  const per = rtpPrice(c.rtpFree + 1000);
+  const res = await showForced(player, new ModalFormData().title("🌍 Random Teleport")
+    .slider(`§7The first §a${c.rtpFree} blocks are FREE§7, then about §e${fmt(per)}§7 more for every 1,000 blocks (§e${fmt(c.rtpTopPrice)}§7 at ${top.toLocaleString()}).\n\n§fHow far from the spawn? (blocks)`, STEP, top, { valueStep: STEP, defaultValue: Math.min(top, Number(player.getDynamicProperty("smp:rtpdist") ?? 1000)) }));
+  if (!res || res.canceled) return back?.(player);
+  const d = Math.max(STEP, Math.min(top, Number(res.formValues[0]) || STEP));
+  player.setDynamicProperty("smp:rtpdist", d);
+  confirmRtp(player, center, d, back);
+}
+
+/** step 2: surface or cave, with the price */
+function confirmRtp(player, center, d, back) {
+  const c = rtcfg();
   const f = new ChestForm("§8§l🌍 Random Teleport");
   for (let i = 0; i < 9; i++) f.set(i, { icon: "textures/smp/pane_lime", name: "" });
   for (let i = 45; i < 54; i++) f.set(i, { icon: "textures/smp/pane_lime", name: "" });
-  const r = range();
   const free = freeRtps(player);
-  f.set(4, { icon: getIcon("minecraft:compass"), name: "§a§lRandom Teleport", green: free > 0, lore: [`§7Anywhere up to §f${r.toLocaleString()}§7 blocks`, "§7from the center of the world.", "§7Always a safe place.", "", `§7Wait between teleports: §f${c.rtpCooldown}s`, ...(free > 0 ? ["", `§a§l🎁 ${free} FREE teleport${free > 1 ? "s" : ""} left!`] : [])] });
-  const priceLine = (pr) => (free > 0 ? `§a§lFREE §r§7(${free} left)` : pr > 0 ? `Price: ${priceFor(player, pr)}` : "§aFree");
-  f.set(20, {
-    icon: getIcon("minecraft:grass_block"),
-    name: "§a§lSurface",
-    lore: ["§7A random place on the ground,", "§7never in lava or a cactus.", "§7Water only sometimes.", "", priceLine(c.rtpPrice), "§eClick to teleport"],
-    onClick: (p) => startRtp(p, false),
-  });
-  f.set(24, {
-    icon: getIcon("minecraft:deepslate_diamond_ore") ?? getIcon("minecraft:diamond_ore"),
-    name: "§b§lCave",
-    lore: ["§7A random safe cave underground:", "§7solid floor, room to stand,", "§7no lava next to you.", "", priceLine(c.rtpCavePrice), "§eClick to teleport"],
-    onClick: (p) => startRtp(p, true),
-  });
-  f.set(22, { icon: getIcon("minecraft:ender_pearl"), name: "§7§lHow it works", lore: ["§7You float high in the air for", "§7a moment while the place loads.", "§7If nothing safe is found you", "§7go back and get your money back."] });
+  const base = rtpPrice(d), price = discounted(player, base);
+  const priceLine = free > 0 ? `§a§lFREE §r§7(${free} free left)` : base > 0 ? `Price: ${priceFor(player, base)}` : "§a§lFREE";
+  f.set(4, { icon: getIcon("minecraft:compass"), name: `§a§l${d.toLocaleString()} blocks`, green: free > 0 || base === 0, lore: [`§7About §f${d.toLocaleString()}§7 blocks from the spawn,`, "§7in a random direction. Always safe.", "", priceLine, `§7Wait between teleports: §f${c.rtpCooldown}s`] });
+  const go = (cave) => (p) => startRtp(p, cave, d, center);
+  f.set(20, { icon: getIcon("minecraft:grass_block"), name: "§a§lSurface", lore: ["§7A random place on the ground,", "§7never in lava or a cactus.", "", priceLine, "§eClick to teleport"], onClick: go(false) });
+  f.set(24, { icon: getIcon("minecraft:deepslate_diamond_ore") ?? getIcon("minecraft:diamond_ore"), name: "§b§lCave", lore: ["§7A random safe cave underground:", "§7solid floor, room to stand,", "§7no lava next to you.", "", priceLine, "§eClick to teleport"], onClick: go(true) });
+  f.set(22, { icon: getIcon("minecraft:spyglass"), name: "§e§lChange the distance", lore: [`§7The first §a${c.rtpFree}§7 blocks are free.`, `§7${fmt(c.rtpTopPrice)} at ${Math.max(c.rtpFree + STEP, c.rtpTop).toLocaleString()} blocks.`, "", "§eClick"], onClick: (p) => openRtp(p, center, back) });
+  if (price > 0 && free <= 0 && getMoney(player) < price) f.set(31, { icon: "textures/smp/pane_red", name: "§c§lNot enough money", lore: [`§7You need ${fmt(price)}`] });
   f.set(45, balanceItem(player));
+  if (back) f.set(48, { icon: ICON.back, name: "§eBack", onClick: (p) => back(p) });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);
 }
 
-function range() {
-  return Math.max(200, rtcfg().rtpMax - 64);
-}
-function randomPoint() {
-  const R = range();
-  const cx = 0, cz = 0;
-  // uniform over the whole square, but not right at the center (spawn)
-  for (;;) {
-    const x = Math.floor(cx + (Math.random() * 2 - 1) * R), z = Math.floor(cz + (Math.random() * 2 - 1) * R);
-    if (Math.abs(x - cx) > 150 || Math.abs(z - cz) > 150) return { x, z };
-  }
+/** a random point about `d` blocks from the center */
+function randomPoint(center, d) {
+  const a = Math.random() * Math.PI * 2;
+  const r = Math.max(130, d * (0.85 + Math.random() * 0.15));
+  return { x: Math.floor(center.x + Math.cos(a) * r), z: Math.floor(center.z + Math.sin(a) * r) };
 }
 
-export function startRtp(player, cave) {
+export function startRtp(player, cave, d, center) {
   // quick checks, the countdown, then the search
   const c = rtcfg();
-  if (!c.rtpOn) return fail(player, "/rtp is turned off.");
+  if (!c.rtpOn) return fail(player, "Random teleport is turned off.");
   if (busy.has(player.id)) return fail(player, "Already looking for a place...");
   if (blockedByCombat(player)) return;
   const wait = c.rtpCooldown * 1000 - (Date.now() - (last.get(player.id) ?? 0));
-  if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before the next /rtp.`);
-  const price = freeRtps(player) > 0 ? 0 : discounted(player, cave ? c.rtpCavePrice : c.rtpPrice);
-  if (price > 0 && getMoney(player) < price) return fail(player, `/rtp costs ${fmt(price)}`);
-  afterCountdown(player, cave ? "a §a§lrandom cave" : "a §a§lrandom place", () => doRtp(player, cave));
+  if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before the next random teleport.`);
+  const price = freeRtps(player) > 0 ? 0 : discounted(player, rtpPrice(d));
+  if (price > 0 && getMoney(player) < price) return fail(player, `This random teleport costs ${fmt(price)}`);
+  afterCountdown(player, cave ? "a §a§lrandom cave" : "a §a§lrandom place", () => doRtp(player, cave, d, center));
 }
-function doRtp(player, cave) {
+function doRtp(player, cave, d, center) {
   const c = rtcfg();
-  if (!c.rtpOn) return fail(player, "/rtp is turned off.");
+  if (!c.rtpOn) return fail(player, "Random teleport is turned off.");
   if (busy.has(player.id)) return fail(player, "Already looking for a place...");
   if (blockedByCombat(player)) return;
   const wait = c.rtpCooldown * 1000 - (Date.now() - (last.get(player.id) ?? 0));
-  if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before the next /rtp.`);
+  if (wait > 0) return fail(player, `Wait §e${Math.ceil(wait / 1000)}s§r before the next random teleport.`);
   const isFree = freeRtps(player) > 0; // new players: the first ones are free
-  const price = isFree ? 0 : discounted(player, cave ? c.rtpCavePrice : c.rtpPrice);
-  if (price > 0 && !takeMoney(player, price)) return fail(player, `/rtp costs ${fmt(price)}`);
+  const price = isFree ? 0 : discounted(player, rtpPrice(d));
+  if (price > 0 && !takeMoney(player, price)) return fail(player, `This random teleport costs ${fmt(price)}`);
   busy.add(player.id);
   const from = { ...player.location }, fromDim = player.dimension;
   rememberBack(player, "teleport");
   const allowWater = !cave && Math.random() * 100 < c.rtpWater;
   const ow = world.getDimension("overworld");
-  let tries = 0, ticks = 0, pt = randomPoint(), scan = null;
+  let tries = 0, ticks = 0, pt = randomPoint(center, d), scan = null;
   const hover = () => {
     try {
       player.teleport({ x: pt.x + 0.5, y: 300, z: pt.z + 0.5 }, { dimension: ow });
@@ -156,7 +168,7 @@ function doRtp(player, cave) {
     }
     if (!spot) {
       if (++tries >= (cave ? 8 : 6)) return giveUp(`No safe ${cave ? "cave" : "place"} found. You got your money back.`);
-      pt = randomPoint();
+      pt = randomPoint(center, d);
       ticks = 0;
       hover();
       return;
@@ -172,7 +184,7 @@ function doRtp(player, cave) {
     player.playSound("mob.endermen.portal");
     const freeLeft = isFree ? useFreeRtp(player) : -1; // used only when it worked
     ok(player, `🌍 Teleported to §e${Math.floor(spot.x)} ${Math.floor(spot.y)} ${Math.floor(spot.z)}${price > 0 ? `§r for ${fmt(price)}` : ""}${isFree ? `§r §a(free — ${freeLeft > 0 ? `${freeLeft} free left` : "that was your last free one"})` : ""}`);
-    log("PAY", player.name, `rtp${cave ? " cave" : ""} to ${Math.floor(spot.x)} ${Math.floor(spot.y)} ${Math.floor(spot.z)}${price > 0 ? ` for $${price}` : ""}`);
+    log("PAY", player.name, `rtp ${d}${cave ? " cave" : ""} to ${Math.floor(spot.x)} ${Math.floor(spot.y)} ${Math.floor(spot.z)}${price > 0 ? ` for $${price}` : ""}`);
   }, 10);
 }
 
@@ -263,7 +275,7 @@ export function openRtpAdmin(admin, goBack) {
   const f = new ChestForm("§8§lEdit » Random Teleport");
   f.set(20, {
     icon: c.rtpOn ? "textures/smp/pane_lime" : "textures/smp/pane_red",
-    name: `§a§l/rtp: ${c.rtpOn ? "ON" : "§cOFF"}`,
+    name: `§a§lRandom Teleport: ${c.rtpOn ? "ON" : "§cOFF"}`,
     lore: ["§eClick to switch"],
     onClick: (p) => {
       saveSettings({ ...getSettings(), rtpOn: !c.rtpOn });
@@ -273,18 +285,17 @@ export function openRtpAdmin(admin, goBack) {
   f.set(22, {
     icon: getIcon("minecraft:compass"),
     name: "§e§lSettings",
-    lore: [`Surface price: ${fmt(c.rtpPrice)}`, `Cave price: ${fmt(c.rtpCavePrice)}`, `Wait: §f${c.rtpCooldown}s`, `Water chance: §f${c.rtpWater}%`,
-      `Range: §f${range().toLocaleString()} §7(${"max: " + c.rtpMax}`, "", "§eClick to edit"],
+    lore: ["§7Only at the spawn waystone.", `Free blocks: §f${c.rtpFree}`, `Farthest: §f${c.rtpTop.toLocaleString()} §7blocks`, `Price at the farthest: ${fmt(c.rtpTopPrice)}`, `Wait: §f${c.rtpCooldown}s`, `Water chance: §f${c.rtpWater}%`, "", "§eClick to edit"],
     onClick: async (p) => {
       const res = await showForced(p, new ModalFormData().title("Random Teleport")
-        .textField("Surface price ($)", String(c.rtpPrice), { defaultValue: String(c.rtpPrice) })
-        .textField("Cave price ($)", String(c.rtpCavePrice), { defaultValue: String(c.rtpCavePrice) })
+        .slider("Free blocks (no price)", 0, 2000, { valueStep: 250, defaultValue: Math.min(2000, c.rtpFree) })
+        .slider("Farthest a player can pick (blocks)", 1000, 30000, { valueStep: 1000, defaultValue: Math.min(30000, Math.max(1000, c.rtpTop)) })
+        .textField("Price at the farthest ($)", String(c.rtpTopPrice), { defaultValue: String(c.rtpTopPrice) })
         .slider("Wait between teleports (seconds)", 0, 600, { valueStep: 10, defaultValue: c.rtpCooldown })
-        .slider("Chance to land in water (%)", 0, 50, { valueStep: 1, defaultValue: c.rtpWater })
-        .slider("Range (blocks from 0, 0)", 1000, 30000, { valueStep: 1000, defaultValue: Math.min(30000, c.rtpMax) }));
+        .slider("Chance to land in water (%)", 0, 50, { valueStep: 1, defaultValue: c.rtpWater }));
       if (res && !res.canceled) {
-        const [a, b, cd, w, mx] = res.formValues;
-        saveSettings({ ...getSettings(), rtpPrice: Math.max(0, Math.floor(Number(a)) || 0), rtpCavePrice: Math.max(0, Math.floor(Number(b)) || 0), rtpCooldown: Number(cd), rtpWater: Number(w), rtpMax: Number(mx) });
+        const [fr, top, tp, cd, w] = res.formValues;
+        saveSettings({ ...getSettings(), rtpFree: Number(fr), rtpTop: Number(top), rtpTopPrice: Math.max(0, Math.floor(Number(tp)) || 0), rtpCooldown: Number(cd), rtpWater: Number(w) });
         log("ADMIN", p.name, "rtp settings changed");
       }
       openRtpAdmin(p, goBack);
