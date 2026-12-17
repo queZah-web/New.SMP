@@ -8,6 +8,7 @@ import { rememberBack } from "./extras.js";
 import { afterCountdown } from "./tpwait.js";
 import { fail } from "./utils.js";
 import { log } from "./logs.js";
+import { PIT_MID } from "./village/village.js";
 
 // ======================================================================
 //  ⚔ THE SPAWN ARENA + 💤 AFK MONEY (v3.43)
@@ -44,8 +45,9 @@ export function goArena(player) {
 }
 
 // ---------------------------------------------------------------- the circle is cleared
-const SID = "smpspawn:pit";
-const box = (a) => ({ from: { x: a.x - 21, y: a.y + 1, z: a.z - 21 }, to: { x: a.x + 21, y: a.y + (a.h ?? 4) + 3, z: a.z + 21 } });
+// v3.49: the saved circle has the floor too (grass that turned to dirt under a block comes back)
+const SID = "smpspawn:pit2";
+const box = (a) => ({ from: { x: a.x - 21, y: a.y, z: a.z - 21 }, to: { x: a.x + 21, y: a.y + (a.h ?? 4) + 3, z: a.z + 21 } });
 /** saves the empty circle (called by spawn.js right after the village is built) */
 export function saveArenaFloor() {
   const z = getZone();
@@ -123,6 +125,47 @@ system.runInterval(() => {
   world.setDynamicProperty("smp:pit_blocks", undefined);
   for (const p of world.getAllPlayers()) if (entInPit(p)) notify(p, "§7The arena blocks were cleared", "w");
 }, 20);
+
+// ---------------------------------------------------------------- 🌱 grass floor (v3.49)
+// a village built before v3.49: its circle floor turns to grass once, by
+// itself (only the middle stays), then the circle is saved again
+let grassBusy = false;
+export function grassArenaFloor(done) {
+  const z = getZone();
+  const a = z?.arena;
+  if (!a || grassBusy) return false;
+  const dim = world.getDimension(z.dim);
+  try {
+    if (!dim.getBlock({ x: a.x, y: a.y, z: a.z })) return false; // not loaded yet
+  } catch {
+    return false;
+  }
+  grassBusy = true;
+  const R = Math.floor(a.r);
+  function* job() {
+    let n = 0;
+    for (let x = a.x - R; x <= a.x + R; x++)
+      for (let zz = a.z - R; zz <= a.z + R; zz++) {
+        const r = Math.hypot(x - a.x, zz - a.z);
+        if (r <= PIT_MID || r > a.r) continue;
+        try {
+          const b = dim.getBlock({ x, y: a.y, z: zz });
+          if (b && b.typeId !== "minecraft:grass_block") b.setType("minecraft:grass_block");
+        } catch {}
+        if (++n % 60 === 0) yield;
+      }
+    world.setDynamicProperty("smp:pitgrass", true);
+    saveArenaFloor();
+    grassBusy = false;
+    done?.();
+  }
+  system.runJob(job());
+  return true;
+}
+system.runInterval(() => {
+  if (world.getDynamicProperty("smp:pitgrass") || !getZone()?.arena) return;
+  if (world.getAllPlayers().length) grassArenaFloor(() => log("SYSTEM", "server", "the arena floor is grass now"));
+}, 200);
 
 // ---------------------------------------------------------------- AFK money at spawn
 const afk = new Map(); // player id -> seconds in the spawn

@@ -8,6 +8,7 @@ import { headIcon, ICON, ok, ownName } from "./utils.js";
 import { getSettings } from "./settings.js";
 import { rankLabel } from "./ranks.js";
 import { pref as prefOf } from "./prefs.js";
+import { entInPit } from "./spawnzone.js";
 const HIDE_HEARTS = "§u§q§u"; // = tools/gen_hud.py
 
 // ======================================================================
@@ -34,6 +35,7 @@ export const PALETTES = {
   white: ["§f"],
 };
 export const LINES = {
+  arena: "Players in the arena",
   player: "Player name",
   rank: "Rank",
   money: "Money",
@@ -47,16 +49,23 @@ export const LINES = {
   coords: "Coordinates",
 };
 export const dashDefaults = {
-  dbName: "『Zyther SMP²』",
+  dbName: "✦『Zyther Media』✦",
   dbPalette: "zyther",
   dbBold: true,
   dbLabel: "§7",
   dbValue: "auto",
   dbFooter: "§8/menu §7• §8/shop",
-  dbLines: { player: true, rank: true, money: true, kills: true, deaths: true, kd: true, streak: false, mobs: false, playtime: true, online: true, coords: false },
+  dbLines: { arena: true, player: true, rank: true, money: true, kills: true, deaths: true, kd: true, streak: false, mobs: false, playtime: true, online: true, coords: false },
   dbDeathMsgs: true,
 };
-const cfg = () => ({ ...dashDefaults, ...getSettings(), dbLines: { ...dashDefaults.dbLines, ...(getSettings().dbLines ?? {}) } });
+// v3.49: the server is "Zyther Media" (a world that still has the old name saved gets the new one)
+const OLD_NAMES = ["『Zyther SMP²』", "『Zyther SMP』", "Zyther SMP"];
+const cfg = () => {
+  const g = getSettings();
+  const c = { ...dashDefaults, ...g, dbLines: { ...dashDefaults.dbLines, ...(g.dbLines ?? {}) } };
+  if (OLD_NAMES.includes(c.dbName)) c.dbName = dashDefaults.dbName;
+  return c;
+};
 
 // ---------------------------------------------------------------- stats (saved)
 // world "smp:stats#n/#i" = { playerId: { n: name, k: kills, d: deaths, m: mob kills, p: playtime ms, s: streak } }
@@ -175,6 +184,7 @@ function body(player, c) {
   const lab = c.dbLabel || "§7";
   const val = (auto) => (c.dbValue && c.dbValue !== "auto" ? c.dbValue : auto);
   const out = [];
+  if (L.arena) out.push(`§c⚔ ${val("§f")}${inArena} ${lab}${inArena === 1 ? "Player" : "Players"} in arena`);
   if (L.player) out.push(`§8» §f${player.name}`);
   if (L.rank) out.push(`${lab}Rank: ${rankLabel(player)}`);
   // (no empty lines: the panel stays compact)
@@ -221,10 +231,14 @@ setNoteRedraw((player) => draw(player, cfg(), true));
 world.afterEvents.playerLeave.subscribe(({ playerId }) => lastBody.delete(playerId));
 
 let ticks = 0;
+let inArena = 0;
 system.runInterval(() => {
   const c = cfg();
   ticks++;
-  for (const player of world.getAllPlayers()) {
+  const all = world.getAllPlayers();
+  // ⚔ how many players stand in the arena circle right now (counted once a second, for everybody)
+  inArena = c.dbLines.arena ? all.filter((p) => entInPit(p)).length : 0;
+  for (const player of all) {
     const r = rec(player);
     r.p = (r.p ?? 0) + 1000; // +1 second of playtime
     statsDirty = true;

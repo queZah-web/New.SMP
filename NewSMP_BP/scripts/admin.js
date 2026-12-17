@@ -1828,9 +1828,10 @@ const COLORS = [["§7", "Gray"], ["§f", "White"], ["§8", "Dark gray"], ["§e",
 async function editDashboard(admin) {
   if (!guard(admin)) return;
   const s = { ...dashDefaults, ...getSettings() };
+  if (/^『?Zyther SMP²?』?$/.test(s.dbName)) s.dbName = dashDefaults.dbName;
   const lines = { ...dashDefaults.dbLines, ...(s.dbLines ?? {}) };
   const form = new ModalFormData().title("Dashboard")
-    .textField(`Server name (now: ${gradient(s.dbName, s.dbPalette, s.dbBold)}§r)`, "『Zyther SMP²』", { defaultValue: s.dbName })
+    .textField(`Server name (now: ${gradient(s.dbName, s.dbPalette, s.dbBold)}§r)`, "✦『Zyther Media』✦", { defaultValue: s.dbName })
     .dropdown("Name colors", PAL_KEYS.map((k) => gradient(k[0].toUpperCase() + k.slice(1), k, false)), { defaultValueIndex: Math.max(0, PAL_KEYS.indexOf(s.dbPalette)) })
     .toggle("Bold name", { defaultValue: !!s.dbBold })
     .dropdown("Label color", COLORS.map(([c, n]) => c + n), { defaultValueIndex: Math.max(0, COLORS.findIndex(([c]) => c === s.dbLabel)) })

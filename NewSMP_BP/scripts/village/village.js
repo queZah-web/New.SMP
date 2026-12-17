@@ -771,6 +771,7 @@ function portalGate(G) {
 }
 
 // ---------- arena ----------
+export const PIT_MID = 5.5; // the arena middle (kept), grass outside it
 function arena(G) {
   const { x: cx, z: cz, y, R } = ARENA;
   const PIT = 19.5, STAND = 28.5, WALL = 29.5;
@@ -782,7 +783,8 @@ function arena(G) {
       if (r > R + 0.5) continue;
       const h = hash(x, 0, z, 65);
       if (r <= PIT) { // fighting pit
-        G.set(x, y, z, r < 1.5 ? M.gold_block : r < 3.5 ? M.chiseled_stone_bricks : r > 4.5 && r < 5.5 ? M.stone_bricks : r > 18.5 ? M.stone_bricks : h < 0.6 ? M.sand : M.coarse_dirt);
+        // v3.49: grass everywhere, only the middle (gold + ring) stays
+        G.set(x, y, z, r > PIT_MID ? M.grass : r < 1.5 ? M.gold_block : r < 3.5 ? M.chiseled_stone_bricks : r > 4.5 ? M.stone_bricks : h < 0.6 ? M.sand : M.coarse_dirt);
         G.set(x, y - 1, z, M.stone);
       } else if (r <= PIT + 1) { // high pit wall: fighters can't climb out
         for (let yy = y; yy <= y + 4; yy++) G.set(x, yy, z, yy === y + 4 ? M.chiseled_stone_bricks : stone(x, yy, z));

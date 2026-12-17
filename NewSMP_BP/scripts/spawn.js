@@ -465,6 +465,7 @@ function finishVillage(admin, dim, o) {
     dim.runCommand("gamerule spawnradius 0");
   } catch {}
   placePrizes(dim, o);
+  world.setDynamicProperty("smp:pitgrass", true); // a new build has the grass floor already
   saveArenaFloor();
   for (const p of world.getAllPlayers()) {
     try {

@@ -45,6 +45,7 @@ function baseLocOf(block) {
 const DATA_KEY = "wayst:data";
 const FOUND_KEY = "wayst:found";
 const SORT_KEY = "wayst:sort";
+const TAB_KEY = "wayst:tab"; // v3.49: "mine" | "public"
 const PAGE_SIZE = 80;
 const MAX_NAME = 24;
 const idOf = (dim, x, y, z) => `${dim}|${x},${y},${z}`;
@@ -197,8 +198,18 @@ function openMenu(player, hereId, page = 0) {
   const pos = player.location, dimId = player.dimension.id;
   const dist = (w) => (w.dim === dimId ? Math.round(Math.hypot(w.x - pos.x, w.z - pos.z)) : Infinity);
   const byDist = player.getDynamicProperty(SORT_KEY) === "dist";
-  const dests = list
-    .filter((w) => w.id !== here.id && visible(player, w, f0))
+  // v3.49: two tabs — 🏠 My Waystones (mine + the private ones I found) / 🌐 Public Waystones
+  const isPub = (w) => !!(w.global || w.spawn);
+  const isMine = (w) => w.ownerId === player.id || !isPub(w);
+  const all = list.filter((w) => w.id !== here.id && visible(player, w, f0));
+  const nMine = all.filter(isMine).length, nPub = all.filter(isPub).length;
+  const tab = player.getDynamicProperty(TAB_KEY) === "public" ? "public" : "mine";
+  const setTab = (p, t) => {
+    p.setDynamicProperty(TAB_KEY, t);
+    openMenu(p, hereId, 0);
+  };
+  const dests = all
+    .filter(tab === "public" ? isPub : isMine)
     .sort((a, b) => Number(!!b.spawn) - Number(!!a.spawn) || (byDist ? dist(a) - dist(b) : Number(b.ownerId === player.id) - Number(a.ownerId === player.id) || Number(!!b.global) - Number(!!a.global) || a.name.localeCompare(b.name)));
   const pages = Math.max(1, Math.ceil(dests.length / INNER_SLOTS.length));
   page = Math.max(0, Math.min(pages - 1, page));
@@ -218,7 +229,26 @@ function openMenu(player, hereId, page = 0) {
     });
   } else f.set(4, { icon: "textures/ui/wayst_waystone", name: `§d§l${here.name}`, lore: info });
 
-  if (dests.length === 0) f.set(22, { icon: "textures/ui/wayst_waystone", name: "§7§lNo other waystones yet", lore: ["§7Click a waystone in the world", "§7once to add it to your list.", "", "§7Buy one in §e/shop§7 (Rare Items)."] });
+  f.set(2, {
+    icon: "textures/items/bed_red",
+    name: `§a§l🏠 My Waystones §r§7(${nMine})`,
+    green: tab === "mine",
+    amount: Math.max(1, Math.min(64, nMine)),
+    lore: ["§7Yours, and the private ones", "§7you found in the world.", "", tab === "mine" ? "§a▶ Open now" : "§eClick to open"],
+    onClick: (p) => setTab(p, "mine"),
+  });
+  f.set(6, {
+    icon: "textures/ui/wayst_globe",
+    name: `§6§l🌐 Public Waystones §r§7(${nPub})`,
+    green: tab === "public",
+    amount: Math.max(1, Math.min(64, nPub)),
+    lore: ["§7Every player sees these:", "§7the spawn and the ones the", "§7staff made public.", "", tab === "public" ? "§a▶ Open now" : "§eClick to open"],
+    onClick: (p) => setTab(p, "public"),
+  });
+  if (dests.length === 0)
+    f.set(22, tab === "public"
+      ? { icon: "textures/ui/wayst_globe", name: "§7§lNo public waystones yet", lore: ["§7The staff can make a waystone", "§7public for everybody."] }
+      : { icon: "textures/ui/wayst_waystone", name: "§7§lNo waystones of yours yet", lore: ["§7Buy one in §e/shop§7 (🗿 Waystones)", "§7and place it, or click a", "§7waystone in the world once", "§7to add it here."] });
   dests.slice(page * INNER_SLOTS.length, (page + 1) * INNER_SLOTS.length).forEach((w, i) => {
     const d = dist(w);
     f.set(INNER_SLOTS[i], {
@@ -250,7 +280,7 @@ function openMenu(player, hereId, page = 0) {
   if (isStaff(player))
     f.set(51, { icon: edit ? "textures/ui/wayst_lock" : "textures/ui/wayst_globe", green: edit, name: edit ? "§6§l🔒 Public / Private: ON" : "§7§l🔒 Public / Private", lore: edit ? ["§7Now: click a waystone to make", "§7it public or private (no", "§7teleport).", "", "§eClick to go back to teleporting"] : ["§7Turn on, then click a waystone", "§7to make it public or private", "§7(staff).", "", "§eClick to turn on"], onClick: (p) => { if (editMode.has(p.id)) editMode.delete(p.id); else editMode.add(p.id); openMenu(p, hereId, page); } });
   if (page < pages - 1) f.set(52, { icon: ICON.next, name: "§eNext page »", onClick: (p) => openMenu(p, hereId, page + 1) });
-  f.set(53, { icon: "textures/ui/wayst_waystone", name: `§7Page §f${page + 1}/${pages}`, lore: [`§7${dests.length} waystone${dests.length === 1 ? "" : "s"} in your list`] });
+  f.set(53, { icon: "textures/ui/wayst_waystone", name: `§7Page §f${page + 1}/${pages}`, lore: [`§7${dests.length} waystone${dests.length === 1 ? "" : "s"} in ${tab === "public" ? "Public" : "My Waystones"}`] });
   f.show(player);
 }
 
