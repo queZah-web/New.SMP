@@ -1,4 +1,4 @@
-import { isStaff } from "./ranks.js";
+import { isStaff, isOwner } from "./ranks.js";
 import { moneyFx } from "./notify.js";
 import { actionBar } from "./regen.js";
 import { discounted, priceFor, was } from "./playerranks.js";
@@ -24,8 +24,8 @@ function mayBreak(player, b) {
   try {
     const d = b.dimension.id, l = b.location;
     if (!mayBreakClaim(player, d, l, b.typeId)) return false;
+    if (inSpawn(d, l)) return isOwner(player); // v3.60: only the owner breaks at spawn
     if (isStaff(player)) return true;
-    if (inSpawn(d, l)) return false;
     return !zonesAt(d, l).some((z) => z.rules?.brk);
   } catch {
     return false;

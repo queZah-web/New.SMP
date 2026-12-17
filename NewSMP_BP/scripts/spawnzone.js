@@ -1,5 +1,5 @@
 import { system, world, BlockTypes, ItemStack } from "@minecraft/server";
-import { isStaff } from "./ranks.js";
+import { isStaff, isOwner } from "./ranks.js";
 import { notify } from "./notify.js";
 import { inSumo } from "./sumo.js";
 
@@ -141,13 +141,13 @@ const FACE = { Up: [0, 1, 0], Down: [0, -1, 0], North: [0, 0, -1], South: [0, 0,
 const tell = (p, m) => system.run(() => notify(p, m, "r"));
 
 world.beforeEvents.playerBreakBlock.subscribe((ev) => {
-  if (!inSpawn(ev.block.dimension.id, ev.block.location) || isStaff(ev.player)) return;
+  if (!inSpawn(ev.block.dimension.id, ev.block.location) || isOwner(ev.player)) return; // v3.60: only the OWNER builds at spawn
   ev.cancel = true;
   tell(ev.player, "§cYou can't break blocks at spawn");
 });
 world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
   const b = ev.block;
-  if (!inSpawn(b.dimension.id, b.location) || isStaff(ev.player)) return;
+  if (!inSpawn(b.dimension.id, b.location) || isOwner(ev.player)) return;
   if (b.typeId.startsWith("wayst:ws_") && !ev.player.isSneaking) return; // the spawn waystone opens its menu
   // the arena circle: placing simple blocks is fine
   const f = FACE[ev.blockFace];
@@ -164,7 +164,7 @@ world.beforeEvents.itemUse.subscribe((ev) => {
   const id = ev.itemStack?.typeId;
   if (!id || !NO_USE.test(id) || id === "minecraft:milk_bucket") return;
   const p = ev.source;
-  if (!isPlayer(p) || isStaff(p) || inEvent(p) || !entIn(p)) return;
+  if (!isPlayer(p) || isOwner(p) || inEvent(p) || !entIn(p)) return;
   if (id === "minecraft:wind_charge" && entInPit(p)) return; // in the circle: ok
   ev.cancel = true;
   tell(p, "§cNot at spawn");
@@ -172,7 +172,7 @@ world.beforeEvents.itemUse.subscribe((ev) => {
 // AFTER: a block that got placed anyway (any way at all) is taken away and given back
 world.afterEvents.playerPlaceBlock.subscribe(({ player, block }) => {
   try {
-    if (!inSpawn(block.dimension.id, block.location) || isStaff(player)) return;
+    if (!inSpawn(block.dimension.id, block.location) || isOwner(player)) return;
     if (pitBuildable(block.dimension.id, block.location)) return pitPlaced(block);
     const id = block.typeId;
     block.setType("minecraft:air");
