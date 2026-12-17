@@ -47,7 +47,26 @@ export function ownerInfo() {
     return null;
   }
 }
-export const isOwner = (p) => ownerInfo()?.id === p.id;
+// v3.61: more owners by NAME (ZahraaBelle always, unless the console removes
+// her). The console manages them: /scriptevent zy:owner add|remove|set|list <name>
+const EXTRA = "smp:owners"; // ["zahraabelle", ...] (lower case)
+const key = (n) => String(n ?? "").trim().toLowerCase();
+export function ownerNames() {
+  try {
+    const v = world.getDynamicProperty(EXTRA);
+    return v === undefined ? ["zahraabelle"] : JSON.parse(v);
+  } catch {
+    return ["zahraabelle"];
+  }
+}
+const saveOwnerNames = (l) => world.setDynamicProperty(EXTRA, JSON.stringify([...new Set(l.map(key).filter(Boolean))]));
+export const isOwner = (p) => {
+  try {
+    return (!!ownerInfo()?.id && ownerInfo().id === p.id) || ownerNames().includes(key(p.name));
+  } catch {
+    return false;
+  }
+};
 export function isOp(p) {
   try {
     if (p.playerPermissionLevel >= 2) return true;
@@ -104,6 +123,72 @@ export function transferOwner(target) {
   for (const p of world.getAllPlayers()) if (p.id === old?.id) try { p.removeTag("smp_owner"); } catch {}
   setOwner(target);
 }
+// ---------------------------------------------------------------- the console (v3.61)
+//   scriptevent zy:owner list
+//   scriptevent zy:owner add <name>      another owner (by name, also offline)
+//   scriptevent zy:owner remove <name>   not an owner any more (also the first one)
+//   scriptevent zy:owner set <name>      the MAIN owner (online player)
+function ownerTags() {
+  for (const p of world.getAllPlayers())
+    try {
+      if (isOwner(p)) {
+        p.addTag("smp_admin");
+        p.addTag("smp_owner");
+      } else if (p.hasTag("smp_owner")) p.removeTag("smp_owner");
+    } catch {}
+  try {
+    refreshTags();
+  } catch {}
+}
+system.afterEvents.scriptEventReceive.subscribe((ev) => {
+  if (ev.id !== "zy:owner") return;
+  // only the server console (or a command block / the owner typing it in-game)
+  const src = ev.sourceType;
+  const from = ev.sourceEntity;
+  if (src !== "Server" && src !== "Block" && !(from?.typeId === "minecraft:player" && isOwner(from))) {
+    try {
+      from?.sendMessage?.("§cOnly the server console can change the owners.");
+    } catch {}
+    return;
+  }
+  const [cmd = "list", ...rest] = String(ev.message ?? "").trim().split(/\s+/);
+  const name = rest.join(" ").replace(/^"|"$/g, "");
+  const say = (m) => {
+    console.warn(`[owner] ${m.replace(/§./g, "")}`);
+    try {
+      if (from?.typeId === "minecraft:player") from.sendMessage(m);
+    } catch {}
+  };
+  const main = ownerInfo();
+  const list = () => {
+    const m = ownerInfo();
+    return [m?.name && m.id ? `${m.name} (main)` : null, ...ownerNames().filter((n) => n !== key(m?.id ? m.name : ""))].filter(Boolean).join(", ") || "nobody";
+  };
+  const c = cmd.toLowerCase();
+  if (c === "list") return say(`§6Owners: §f${list()}`);
+  if (!name) return say("§cUse: zy:owner add|remove|set <name>");
+  if (c === "add") {
+    saveOwnerNames([...ownerNames(), name]);
+    log("ADMIN", "console", `owner added: ${name}`);
+    ownerTags();
+    return say(`§a${name} is an owner now. §7Owners: §f${list()}`);
+  }
+  if (c === "remove" || c === "del") {
+    saveOwnerNames(ownerNames().filter((n) => n !== key(name)));
+    if (main?.id && key(main.name) === key(name)) world.setDynamicProperty("smp:owner", JSON.stringify({ id: null, name: "", since: Date.now(), crown: true }));
+    log("ADMIN", "console", `owner removed: ${name}`);
+    ownerTags();
+    return say(`§e${name} is not an owner any more. §7Owners: §f${list()}`);
+  }
+  if (c === "set") {
+    const t = world.getAllPlayers().find((p) => key(p.name) === key(name));
+    if (!t) return say(`§c${name} must be online for "set" (use "add" for offline players).`);
+    transferOwner(t);
+    ownerTags();
+    return say(`§a${t.name} is the main owner now. §7Owners: §f${list()}`);
+  }
+  say("§cUse: zy:owner list | add <name> | remove <name> | set <name>");
+});
 /** owner crown handed out once (crowns.js gives it) */
 export function ownerCrownGiven() {
   const o = ownerInfo();
@@ -116,7 +201,16 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (!initialSpawn) return;
   system.runTimeout(() => {
     if (!ownerInfo()) setOwner(player); // the very first player is the owner
-    else if (isOwner(player)) {
+    else if (isOwner(player))
+      try {
+        player.addTag("smp_admin");
+        player.addTag("smp_owner");
+      } catch {}
+    else if (player.hasTag("smp_owner"))
+      try {
+        player.removeTag("smp_owner"); // not an owner any more
+      } catch {}
+    if (ownerInfo()?.id === player.id) {
       const o = ownerInfo();
       if (o.name !== player.name) world.setDynamicProperty("smp:owner", JSON.stringify({ ...o, name: player.name }));
     }
