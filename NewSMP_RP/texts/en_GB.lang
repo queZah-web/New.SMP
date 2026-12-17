@@ -35,3 +35,5 @@ item.modjs5h:meteor_stone_yellow=Yellow Meteor Stone
 item.modjs5h:meteor_stone_green=Green Meteor Stone
 item.modjs5h:meteor_stone_black=Black Meteor Stone
 item.modjs5h:meteor_stone_blue=Blue Meteor Stone
+tile.claim:rod.name=Claim Rod
+item.claim:rod.name=Claim Rod

@@ -7,6 +7,7 @@ import { getSettings, saveSettings } from "./settings.js";
 import { actionBar } from "./regen.js";
 import { inSpawn, getZone } from "./spawnzone.js";
 import { zonesAt } from "./zones.js";
+import { claimNear, isClaimed } from "./claims.js";
 import { inSumo } from "./sumo.js";
 import { log } from "./logs.js";
 
@@ -156,6 +157,8 @@ function blockedAt(dim, t) {
     const z = getZone();
     if (z?.on && z.dim === dim.id && Math.hypot(t.x - z.x, t.z - z.z) < (z.sq ?? z.r ?? 60) + 20) return "near the spawn";
     for (const [dx, dz] of [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]]) if (zonesAt(dim.id, { x: t.x + dx, y: t.y, z: t.z + dz }).length) return "a protected zone";
+    const cl = claimNear(dim.id, t, 12); // v3.50: never on (or next to) a player's land
+    if (cl) return `${cl.owner}'s land`;
   } catch {}
   return "";
 }
@@ -177,7 +180,7 @@ function crater(dim, t) {
     for (const [dx, dy, dz, d] of cells) {
       const l = { x: cx + dx, y: cy + dy, z: cz + dz };
       try {
-        if (dim.getBlock(l)?.typeId === "minecraft:bedrock") continue;
+        if (dim.getBlock(l)?.typeId === "minecraft:bedrock" || isClaimed(dim.id, l)) continue;
       } catch {}
       if (d <= 2.4) setB(dim, l, "minecraft:air");
       else if (Math.random() < 0.75) setB(dim, l, DEBRIS[Math.floor(Math.random() * DEBRIS.length)]);

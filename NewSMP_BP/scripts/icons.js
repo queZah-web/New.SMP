@@ -22,6 +22,7 @@ export function getIcon(typeId) {
   if (typeId?.startsWith("smp:crown_")) return `textures/smp/crowns/${typeId.slice(10)}_icon`;
   if (typeId?.startsWith("smp:box_")) return `textures/smp/blocks/${BOX_COLORS[typeId.slice(8)] ?? "purple"}_shulker_box`;
   if (typeId === "wayst:warp_stone") return "textures/items/wayst_warp_stone";
+  if (typeId === "claim:rod") return "textures/blocks/end_rod";
   if (typeId?.startsWith("wayst:")) return "textures/ui/wayst_waystone";
   if (!typeId || !typeId.startsWith("minecraft:")) return undefined;
   const n = typeId.slice(10);

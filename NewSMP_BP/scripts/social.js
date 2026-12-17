@@ -503,7 +503,7 @@ export function showCommands(p) {
     "§6§l✦ Commands ✦",
     "§b§lMenus: §r§e/menu §7· §e/settings §7· §e/dashboard §7· §e/commands",
     "§a§lMoney: §r§e/shop §7· §e/sell §7(§e/sell all§7) · §e/ah §7· §e/autosell §7(§e/as§7) · §e/pay §7· §e/money §7(§e/bal§7) · §e/baltop",
-    "§d§lTeleport: §r§e/spawn §7· §e/home §7/ §e/sethome §7/ §e/dhome §7· §e/warp §7· §e/back §7· §dRTP: the waystone at /spawn",
+    "§d§lTeleport: §r§e/spawn §7· §e/home §7/ §e/sethome §7/ §e/dhome §7· §e/warp §7· §e/back §7· §dRTP: the waystone at /spawn §7· §b/claim §7(land protection)",
     "§5§lTPA: §r§e/tpa §7(menu) · §e/tpa <player> §7· §e/tphere <player> §7· §e/tpaccept §7· §e/tpdeny",
     "§6§lRewards: §r§e/daily §7· §e/kit §7· §e/crates §7· §e/bounty §7· §e/crowns §7· §e/ranks",
     "§3§lTools: §r§e/mining §7· §e/upgrade §7· §e/nv §7· §e/healthbar §7· §e/outline",

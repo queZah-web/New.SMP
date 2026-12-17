@@ -10,8 +10,9 @@ import { CATALOG_EXTRA } from "./catalog_extra.js";
 import { openPotions, setPotionDiscount, EFFECTS as POTION_EFFECTS } from "./potions.js";
 import { ITEM_ORDER } from "./shoporder.js";
 import { recordSale } from "./valuables.js";
-import { LAYOUT, PVP_ITEMS, GROUPS, SHOP_SLOTS, SHOP_HEARTS, SHOP_POTIONS, SHOP_KITS, SHOP_FREE, bucket, rankIn } from "./shoplayout.js";
+import { LAYOUT, PVP_ITEMS, GROUPS, SHOP_SLOTS, SHOP_HEARTS, SHOP_POTIONS, SHOP_KITS, SHOP_CLAIMS, SHOP_FREE, bucket, rankIn } from "./shoplayout.js";
 import { openKits } from "./armorkits.js";
+import { openClaimShop } from "./claims.js";
 import { OVERRIDES, DISABLED } from "./prices.js";
 import { getIcon, UNKNOWN_ICON } from "./icons.js";
 import { openAutoSell } from "./autosell.js";
@@ -397,6 +398,12 @@ export function openShop(player) {
     name: "§b§l🛡 Armor Kits",
     lore: ["§7Maxed §bDiamond§7 & §8Netherite§7 kits", "§7or pieces, and §dcolored", "§darmor§7 in any color", "", "§eClick to browse"],
     onClick: (p) => openKits(p, openShop),
+  });
+  f.set(SHOP_CLAIMS, {
+    icon: "textures/blocks/end_rod",
+    name: "§b§l🛡 Land Claims",
+    lore: ["§72 Claim Rods: protect your", "§7land from breaking and", "§7building", "", "§eClick to browse"],
+    onClick: (p) => openClaimShop(p, openShop),
   });
   // every category has its own place (shoplayout.js): PVP in the middle, the rest around it
   const btn = (cat) => ({

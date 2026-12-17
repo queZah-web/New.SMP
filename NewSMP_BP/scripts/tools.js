@@ -14,6 +14,23 @@ import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
 import { inEvent } from "./events.js";
 import { recordSale } from "./valuables.js";
+import { mayBreakClaim } from "./claims.js";
+import { inSpawn } from "./spawnzone.js";
+import { zonesAt } from "./zones.js";
+
+/** v3.50: the extra blocks of the 3x3 hammer, the vein miner and timber follow the same
+ *  rules as a normal break (land claims + their rods, the spawn, protected zones) */
+function mayBreak(player, b) {
+  try {
+    const d = b.dimension.id, l = b.location;
+    if (!mayBreakClaim(player, d, l, b.typeId)) return false;
+    if (isStaff(player)) return true;
+    if (inSpawn(d, l)) return false;
+    return !zonesAt(d, l).some((z) => z.rules?.brk);
+  } catch {
+    return false;
+  }
+}
 
 // ======================================================================
 //  MINING TOOLS (/mining)
@@ -320,7 +337,7 @@ function treeLogs(dim, at, logId, max) {
 function timber(player, block, logId) {
   const dim = block.dimension, at = block.location;
   // only real trees: there must be leaves touching the logs (player builds are left alone)
-  const logs = treeLogs(dim, at, logId, tcfg().tMax);
+  const logs = treeLogs(dim, at, logId, tcfg().tMax).filter((b) => mayBreak(player, b));
   if (!logs.length) return;
   const n = useTool(player, logs.length);
   const counts = new Map();
@@ -363,7 +380,7 @@ const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
 function vein(player, block, family, firstId) {
   const dim = block.dimension, at = block.location;
-  const ores = flood(dim, at, (b) => oreFamily(b.typeId) === family, Math.min(64, tcfg().tMax), N26);
+  const ores = flood(dim, at, (b) => oreFamily(b.typeId) === family, Math.min(64, tcfg().tMax), N26).filter((b) => mayBreak(player, b));
   if (!ores.length) return;
   const { it } = handTool(player);
   const silk = enchLevel(it, "silk_touch") > 0;
@@ -529,7 +546,7 @@ function hammer(player, block, tool) {
   const { it } = handTool(player);
   const silk = enchLevel(it, "silk_touch") > 0;
   const fortune = enchLevel(it, "fortune");
-  const targets = hammerTargets(dim, at, face, tool, player.getViewDirection());
+  const targets = hammerTargets(dim, at, face, tool, player.getViewDirection()).filter((b) => mayBreak(player, b));
   if (isOn(player, "smelter")) smeltZone(dim.id, targets);
   gather.push({ dim: dim.id, c: { x: at.x + 0.5, y: at.y + 0.4, z: at.z + 0.5 }, until: Date.now() + 300,
     keys: new Set(targets.map((b) => `${b.location.x},${b.location.y},${b.location.z}`)) });

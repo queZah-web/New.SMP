@@ -23,3 +23,5 @@ item.modjs5h:meteor_stone_yellow=حجر النيزك الأصفر
 item.modjs5h:meteor_stone_green=حجر النيزك الأخضر
 item.modjs5h:meteor_stone_black=حجر النيزك الأسود
 item.modjs5h:meteor_stone_blue=حجر النيزك الأزرق
+tile.claim:rod.name=عصا الحماية
+item.claim:rod.name=عصا الحماية

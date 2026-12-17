@@ -137,4 +137,5 @@ export const SHOP_SLOTS = {
 export const SHOP_HEARTS = 40;
 export const SHOP_POTIONS = 22; // v3.31: the potions (potions.js)
 export const SHOP_KITS = 36; // v3.40: the armor kits (armorkits.js)
-export const SHOP_FREE = [44, 0, 1, 2, 3, 5, 6, 7, 8]; // a new category without a place goes here
+export const SHOP_CLAIMS = 44; // v3.50: 🛡 Land Claims (claims.js)
+export const SHOP_FREE = [0, 1, 2, 3, 5, 6, 7, 8]; // a new category without a place goes here

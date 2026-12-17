@@ -272,5 +272,8 @@
  },
  "wayst:ws_end_top": {
   "sound": "stone"
+ },
+ "claim:rod": {
+  "sound": "glass"
  }
 }

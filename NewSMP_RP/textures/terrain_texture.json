@@ -326,6 +326,9 @@
   },
   "wayst_end_item": {
    "textures": "textures/blocks/wayst_end_item"
+  },
+  "claim_rod": {
+   "textures": "textures/blocks/claim_rod"
   }
  }
 }

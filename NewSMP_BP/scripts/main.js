@@ -64,6 +64,7 @@ import "./windfix.js";
 import "./zones.js";
 import "./newbie.js";
 import "./waystones.js";
+import { openClaims } from "./claims.js";
 import { crownOff, toggleCrown } from "./crowns.js";
 
 /** an online player from a typed name (exact, else the only one that starts with / contains it) */
@@ -242,6 +243,8 @@ system.beforeEvents.startup.subscribe(({ customCommandRegistry: reg }) => {
   cmd("homes", "Open homes menu", forPlayer((p) => openHomes(p), true));
   cmd("dhome", "Delete a home: /dhome <name>", forPlayer((p, name) => delHome(p, name), true), { optional: [S("name")] });
   cmd("delhome", "Delete a home (= /dhome)", forPlayer((p, name) => delHome(p, name), true), { optional: [S("name")] });
+  cmd("claim", "Your protected lands (buy Claim Rods in /shop)", forPlayer((p) => openClaims(p), true));
+  cmd("claims", "Your protected lands (= /claim)", forPlayer((p) => openClaims(p), true));
   cmd("spawn", "Teleport to spawn", forPlayer(goSpawn));
   cmd("arena", "Teleport to the arena at spawn", forPlayer(goArena));
   cmd("warp", "Warps: /warp (menu) or /warp <name>", forPlayer((p, name) => (name ? goWarp(p, name) : openWarps(p)), true), { optional: [S("name")] });
