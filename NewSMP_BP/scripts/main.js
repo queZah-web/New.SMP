@@ -64,6 +64,7 @@ import "./windfix.js";
 import "./zones.js";
 import "./newbie.js";
 import "./waystones.js";
+import "./ownertools.js";
 import { openClaims } from "./claims.js";
 import { peaceItem, canPeace, peaceOn, openPeace } from "./peaceful.js";
 import { crownOff, toggleCrown } from "./crowns.js";

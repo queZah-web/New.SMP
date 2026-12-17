@@ -1,0 +1,26 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "zy:remover_point",
+      "menu_category": {
+        "category": "none"
+      }
+    },
+    "components": {
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "zy_remover_point",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 0.1
+      },
+      "minecraft:destructible_by_explosion": false,
+      "minecraft:light_emission": 10,
+      "minecraft:map_color": "#ff2020",
+      "minecraft:loot": "loot_tables/blocks/wayst_empty.json"
+    }
+  }
+}

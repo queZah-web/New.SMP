@@ -329,6 +329,9 @@
   },
   "claim_rod": {
    "textures": "textures/blocks/claim_rod"
+  },
+  "zy_remover_point": {
+   "textures": "textures/blocks/zy_remover_point"
   }
  }
 }

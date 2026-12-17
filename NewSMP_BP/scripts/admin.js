@@ -47,6 +47,7 @@ import { ccfg } from "./combat.js";
 import { RANKS, playerRank, setRank, takeRank, ownedRanks, setChatColorOk } from "./playerranks.js";
 import { openSpawnAdmin, spawnText } from "./spawn.js";
 import { isOp, isOwner, ownerInfo, transferOwner, rankDefaults, refreshTags } from "./ranks.js";
+import { openOwnerTools } from "./ownertools.js";
 import { dcfg, dfDefaults, eventState, openLobby, closeLobby, adminAdd, adminAddAll, adminRemove, startEvent, endEvent, saveKitFromView } from "./events.js";
 import { EFFECTS, TITLE_TEXT, crownCfg, crownKeys, saveCrown, holders, crownLore, giveAdminCrown, resetHolder, setHolder, adminTag } from "./crowns.js";
 
@@ -185,6 +186,14 @@ export function openAdmin(player) {
     lore: ["§7On / off, lowest bounty,", "§7tax, remove a bounty", "", "§eClick to open"],
     onClick: (p) => openBountyAdmin(p, openAdmin),
   });
+  // v3.52: 👑 Owner Tools (only the owner sees it)
+  if (isOwner(player))
+    f.set(40, {
+      icon: icon("minecraft:nether_star"),
+      name: "§6§l👑 Owner Tools",
+      lore: ["§7Barrier blocks, Air Place,", "§7the Remover", "§8(only you see this)", "", "§eClick to open"],
+      onClick: (p) => openOwnerTools(p, openAdmin),
+    });
   f.set(49, close());
   f.border().show(player);
 }

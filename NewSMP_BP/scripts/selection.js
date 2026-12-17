@@ -193,3 +193,16 @@ export function openSelection(player, goBack) {
   f.fillGlass();
   f.show(player);
 }
+
+/** v3.52: a frame around any box (owner tools: air place, the remover box), only `p` sees it.
+ *  12 edges = 24 particles, each stretched to the edge's length. */
+export function drawBox(p, x0, y0, z0, x1, y1, z1, rgb, t = 0.03) {
+  const vars = new MolangVariableMap();
+  vars.setColorRGBA("variable.color", { red: rgb[0], green: rgb[1], blue: rgb[2], alpha: 1 });
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, mz = (z0 + z1) / 2;
+  try {
+    for (const y of [y0, y1]) for (const z of [z0, z1]) edge(p, "x", mx, y, z, (x1 - x0) / 2, t, vars);
+    for (const x of [x0, x1]) for (const z of [z0, z1]) edge(p, "y", x, my, z, (y1 - y0) / 2, t, vars);
+    for (const x of [x0, x1]) for (const y of [y0, y1]) edge(p, "z", x, y, mz, (z1 - z0) / 2, t, vars);
+  } catch {}
+}
