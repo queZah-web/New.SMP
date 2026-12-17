@@ -18,7 +18,7 @@ import { keepOnGround, clKeep } from "./clearitems.js";
 // ======================================================================
 export const wrDefaults = {
   noGoldFarms: false, noPowderSnow: false,
-  clOn: false, clMinutes: 10, clArrows: true, clXp: false, clWarn: true,
+  clOn: false, clMinutes: 10, clArrows: true, clXp: false, clWarn: true, clItems: true, clMobs: false, clAnimals: false,
   mlOn: true, mlRadius: 50, mlPerType: 50, mlTotal: 0,
   javaRegen: true,
   noCanePiston: false,
@@ -128,16 +128,42 @@ function clearLagSay(msg) {
     } catch {}
   }
 }
+// v3.54: Clear Lag can also remove monsters and/or animals. Never removed:
+// named, tamed, leashed or ridden ones, villagers, golems, bosses, and the
+// server's own entities (holograms, roulettes... they all carry tags).
+const CL_ANIMALS = new Set(
+  "cow mooshroom pig sheep chicken rabbit goat horse donkey mule llama trader_llama camel armadillo frog tadpole turtle fox panda polar_bear ocelot cat wolf parrot bee axolotl cod salmon tropicalfish pufferfish squid glow_squid dolphin bat strider sniffer"
+    .split(" ")
+    .map((t) => "minecraft:" + t)
+);
+const CL_NEVER = new Set(["minecraft:wither", "minecraft:ender_dragon", "minecraft:elder_guardian", "minecraft:warden", "minecraft:villager_v2", "minecraft:villager", "minecraft:wandering_trader", "minecraft:iron_golem", "minecraft:snow_golem", "minecraft:shulker", "minecraft:creaking"]);
+function clSafe(e) {
+  try {
+    if (CL_NEVER.has(e.typeId) || e.nameTag || e.getTags().length) return false;
+    if (e.getComponent("minecraft:is_tamed")) return false;
+    if (e.getComponent("minecraft:leashable")?.isLeashed) return false;
+    if (e.getComponent("minecraft:riding") || e.getComponent("minecraft:rideable")?.getRiders?.().length) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
 export function clearLagNow() {
   const c = wcfg();
   const keep = clKeep(), ids = getSettings().clKeepIds ?? [];
-  let n = 0;
+  let items = 0, mobs = 0, animals = 0;
   for (const d of ["overworld", "nether", "the_end"]) {
+    let dim;
+    try {
+      dim = world.getDimension(d);
+    } catch {
+      continue;
+    }
     let list = [];
     try {
-      list = world.getDimension(d).getEntities({ type: "minecraft:item" });
-      if (c.clArrows) list = list.concat(world.getDimension(d).getEntities({ type: "minecraft:arrow" }));
-      if (c.clXp) list = list.concat(world.getDimension(d).getEntities({ type: "minecraft:xp_orb" }));
+      if (c.clItems !== false) list = dim.getEntities({ type: "minecraft:item" });
+      if (c.clArrows) list = list.concat(dim.getEntities({ type: "minecraft:arrow" }));
+      if (c.clXp) list = list.concat(dim.getEntities({ type: "minecraft:xp_orb" }));
     } catch {}
     for (const e of list) {
       try {
@@ -145,13 +171,42 @@ export function clearLagNow() {
         // ores, tools, armor, valuables... stay (the admin chooses: What to Clear)
         if (e.typeId === "minecraft:item" && keepOnGround(e.getComponent("minecraft:item")?.itemStack, keep, ids)) continue;
         e.remove();
-        n++;
+        items++;
       } catch {}
     }
+    if (c.clMobs)
+      try {
+        for (const e of dim.getEntities({ families: ["monster"] }))
+          if (clSafe(e))
+            try {
+              e.remove();
+              mobs++;
+            } catch {}
+      } catch {}
+    if (c.clAnimals)
+      try {
+        for (const e of dim.getEntities({ excludeTypes: ["minecraft:player", "minecraft:item"], excludeFamilies: ["monster"] }))
+          if (CL_ANIMALS.has(e.typeId) && clSafe(e))
+            try {
+              e.remove();
+              animals++;
+            } catch {}
+      } catch {}
   }
-  clearLagSay(`§e🧹 Clear Lag: §fremoved §e${n}§f items from the ground.`);
-  return n;
+  const parts = [];
+  if (c.clItems !== false || c.clArrows || c.clXp) parts.push(`§e${items}§f items`);
+  if (c.clMobs) parts.push(`§c${mobs}§f monsters`);
+  if (c.clAnimals) parts.push(`§a${animals}§f animals`);
+  clearLagSay(`§e🧹 Clear Lag: §fremoved ${parts.join("§f, ") || "§7nothing (all off)"}§f.`);
+  return items + mobs + animals;
 }
+export const clearLagWhat = () => {
+  const c = wcfg(), w = [];
+  if (c.clItems !== false) w.push("items");
+  if (c.clMobs) w.push("monsters");
+  if (c.clAnimals) w.push("animals");
+  return w.length ? w.join(", ") : "items";
+};
 
 let next = 0;
 system.runInterval(() => {
@@ -161,7 +216,7 @@ system.runInterval(() => {
   if (!next) next = now + c.clMinutes * 60000;
   const left = Math.ceil((next - now) / 1000);
   if (c.clWarn && (left === 60 || left === 30 || left === 10 || (left <= 5 && left > 0)))
-    clearLagSay(`§e🧹 Clear Lag in §c${left}s§e — blocks and cheap items on the ground will be removed.`);
+    clearLagSay(`§e🧹 Clear Lag in §c${left}s§e — ${clearLagWhat()} will be removed.`);
   if (now >= next) {
     clearLagNow();
     next = now + c.clMinutes * 60000;

@@ -94,7 +94,7 @@ system.runInterval(() => {
         log("ITEM", p.name, `peaceful ${s.to ? "on" : "off"}`);
       } else {
         try {
-          p.onScreenDisplay.setActionBar(`§${s.to ? "a" : "c"}☮ Peaceful ${s.to ? "ON" : "OFF"} in §f${left}s`);
+          notify(p, `§${s.to ? "a" : "c"}Peaceful ${s.to ? "ON" : "OFF"} in ${left}s`);
         } catch {}
       }
     }
@@ -136,7 +136,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     ev.cancel = true;
     system.run(() => {
       try {
-        a.onScreenDisplay.setActionBar("§a☮ You are Peaceful: you can't hit players");
+        notify(a, "§aYou are Peaceful: no hitting players");
       } catch {}
     });
     return;
@@ -157,7 +157,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
         t.extinguishFire();
       } catch {}
       try {
-        if (a?.typeId === "minecraft:player" && a.isValid) a.onScreenDisplay.setActionBar(`§a☮ ${t.name} is Peaceful: you can't hurt them`);
+        if (a?.typeId === "minecraft:player" && a.isValid) notify(a, `§a${t.name} is Peaceful`);
       } catch {}
     });
   }

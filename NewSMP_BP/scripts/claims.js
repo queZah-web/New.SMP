@@ -370,10 +370,8 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
       if (r?.claim && canEdit(p, r.claim)) return openClaim(p, r.claim.id);
       if (r?.pending && r.pending.ownerId === p.id) return notify(p, "§ePlace the second rod on the opposite corner", "y");
       if (r?.claim) {
-        try {
-          p.onScreenDisplay.setActionBar(`§b§l🛡 ${r.claim.name}§r §7· Owner: §f${r.claim.owner}${r.claim.clan ? ` §7· Clan: ${r.claim.clan}` : ""}`);
-        } catch {}
-        return;
+        p.sendMessage(`§b§l🛡 ${r.claim.name}§r §7· Owner: §f${r.claim.owner}${r.claim.clan ? ` §7· Clan: ${r.claim.clan}` : ""}`);
+        return notify(p, `§bOwner: ${r.claim.owner}`, "b");
       }
       notify(p, r ? `§b🛡 ${r.pending.owner}'s claim rod` : "§7A claim rod", "b");
     });
@@ -454,14 +452,15 @@ system.runInterval(() => {
     if ((c?.id ?? "") === (was ?? "")) continue;
     where.set(p.id, c?.id ?? "");
     if (c) {
-      notify(p, c.ownerId === p.id ? `§a🛡 Your land: ${c.name}` : `§b🛡 ${c.name}`, c.ownerId === p.id ? "g" : "b");
-      // v3.51: the full line (name, owner, clan) for 3 seconds
-      const line = `§b§l🛡 ${c.name}§r §7· Owner: §f${c.owner}${c.clan ? ` §7· Clan: ${c.clan}` : ""}`;
-      for (const d of [0, 20, 40]) system.runTimeout(() => {
-        try {
-          if (p.isValid && where.get(p.id) === c.id) p.onScreenDisplay.setActionBar(line);
-        } catch {}
-      }, d);
+      const nm = /[A-Za-z0-9]/.test(c.name) ? c.name : `${c.owner}'s land`; // (the line is ASCII only)
+      notify(p, c.ownerId === p.id ? `§aYour land: ${nm}` : `§bLand: ${nm}`, c.ownerId === p.id ? "g" : "b");
+      // v3.54: then the owner and the clan (the actionbar is never drawn — notifications)
+      if (c.ownerId !== p.id)
+        system.runTimeout(() => {
+          try {
+            if (p.isValid && where.get(p.id) === c.id) notify(p, `§bOwner: ${c.owner}${c.clan ? ` - Clan ${c.clan}` : ""}`, "b");
+          } catch {}
+        }, 50);
     } else if (was) notify(p, "§7🛡 You left the land", "w");
   }
 }, 20);

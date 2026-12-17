@@ -430,9 +430,32 @@ function placePrizesNow(dim, o) {
   try {
     placeSpawnWaystone(dim, at(L.waystone));
   } catch {}
+  placeBoardsNow(dim, o);
+}
+function placeBoardsNow(dim, o) {
+  const L = VILLAGE_LAYOUT;
+  const at = (p) => ({ x: o.x + p.x, y: o.y + p.y, z: o.z + p.z });
   clearBoards();
   setBoards([...L.boards.map((b) => ({ dim: dim.id, ...at(b), kind: b.kind })), ...L.signs.map((b) => ({ dim: dim.id, ...at(b), kind: "text", text: b.text }))]);
 }
+// v3.54: a spawn that is built already gets the tidier signs / boards once
+// (as soon as the spawn is loaded), no rebuild needed
+const TIDY = "smp:tidy54";
+const tidyRun = system.runInterval(() => {
+  if (world.getDynamicProperty(TIDY)) return system.clearRun(tidyRun);
+  const z = getZone();
+  if (!z?.arena) return;
+  try {
+    const dim = world.getDimension(z.dim);
+    const o = { x: z.x, y: z.y - 65, z: z.z };
+    if (!dim.getBlock({ x: o.x, y: o.y + 66, z: o.z }) || !dim.getBlock({ x: o.x, y: o.y + 70, z: o.z + 18 })) return;
+    // the old big sign over the stairs + the old waystone sign
+    for (const e of dim.getEntities({ type: "smp:hologram", location: { x: o.x, y: o.y + 70, z: o.z + 6 }, maxDistance: 26 }))
+      if (e.hasTag("smp_lb")) e.remove();
+    placeBoardsNow(dim, o);
+    world.setDynamicProperty(TIDY, true);
+  } catch {}
+}, 200);
 /** /opr → Spawn: put the crates, roulettes and signs on their places again (no rebuild) */
 function replacePrizes(admin) {
   const z = getZone();
@@ -466,6 +489,7 @@ function finishVillage(admin, dim, o) {
   } catch {}
   placePrizes(dim, o);
   world.setDynamicProperty("smp:pitgrass", true); // a new build has the grass floor already
+  world.setDynamicProperty(TIDY, true);
   saveArenaFloor();
   for (const p of world.getAllPlayers()) {
     try {

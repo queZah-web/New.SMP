@@ -1,4 +1,5 @@
 import { world, system, ItemStack, GameMode } from "@minecraft/server";
+import { notify } from "./notify.js";
 import { ChestForm, INNER_SLOTS, showForced } from "./chestui.js";
 import { ModalFormData } from "./i18n.js";
 import { isStaff } from "./ranks.js";
@@ -386,7 +387,7 @@ system.runInterval(() => {
       if (!b || (!isBottom(b.typeId) && !isTop(b.typeId))) continue;
       const base = baseLocOf(b);
       const w = list.find((e) => e.id === idOf(d, base.x, base.y, base.z));
-      if (w) p.onScreenDisplay.setActionBar(w.spawn ? "§l§6🗿 Spawn Waystone§r  §7click: §aRandom Teleport§7 + your waystones" : `§l§d🗿 ${w.name}§r  §7click to open`);
+      if (w) notify(p, w.spawn ? "§6Spawn Waystone - click: RTP" : `§d${w.name} - click to open`);
     } catch {}
   }
 }, 20);

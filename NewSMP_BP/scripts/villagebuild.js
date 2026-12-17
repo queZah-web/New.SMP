@@ -1,4 +1,5 @@
 import { system, world, BlockTypes } from "@minecraft/server";
+import { notify } from "./notify.js";
 import { Grid, M, HALF, Y0, YTOP, MAT_NAMES } from "./village/generator.js";
 import { generate } from "./village/village.js";
 import { boxes } from "./village/boxes.js";
@@ -169,7 +170,7 @@ export const villageBusy = () => busy;
 const bar = (msg) => {
   for (const p of world.getAllPlayers()) {
     try {
-      p.onScreenDisplay.setActionBar(msg);
+      notify(p, msg);
     } catch {}
   }
 };

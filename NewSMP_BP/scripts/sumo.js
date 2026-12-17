@@ -428,7 +428,7 @@ system.runInterval(() => {
       if (left <= 5) {
         p.onScreenDisplay.setTitle(`§e§l${left}`, { subtitle: "§7the Sumo starts", fadeInDuration: 0, stayDuration: 20, fadeOutDuration: 4 });
         p.playSound("note.pling", { pitch: 1 + (5 - left) * 0.1 });
-      } else p.onScreenDisplay.setActionBar(`§b⏳ Sumo starts in §e${clockText(left)}`);
+      } else notify(p, `§bSumo starts in ${clockText(left)}`, "b");
     } catch {}
   }
 }, 20);

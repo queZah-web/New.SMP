@@ -611,21 +611,48 @@ world.afterEvents.playerBreakBlock.subscribe(({ player, block, brokenBlockPermut
 });
 
 // ---------------------------------------------------------------- magnet
-const thrown = new Map(); // item entity id -> time (items a player threw away are not pulled back)
+// v3.54: items a player THROWS (Q / drop) are left alone for 30 s, then the
+// magnet picks them up like anything else. A thrown item appears at the
+// player's head and flies the way they look; mined / dropped-by-mobs ones don't.
+const THROW_WAIT = 30000;
+const thrown = new Map(); // item entity id -> time it was thrown
 world.afterEvents.entitySpawn.subscribe(({ entity }) => {
   try {
     if (entity.typeId !== "minecraft:item") return;
     const l = entity.location;
     for (const p of entity.dimension.getPlayers({ location: l, maxDistance: 2.5 })) {
       const h = p.getHeadLocation();
-      if (Math.abs(h.x - l.x) < 1.2 && Math.abs(h.y - 0.3 - l.y) < 0.9 && Math.abs(h.z - l.z) < 1.2) {
-        thrown.set(entity.id, Date.now());
+      const dx = l.x - h.x, dy = l.y - (h.y - 0.3), dz = l.z - h.z;
+      const d = Math.hypot(dx, dy, dz);
+      if (d > 1.6) continue;
+      if (d < 0.6) {
+        thrown.set(entity.id, Date.now()); // right at the head: thrown
         break;
       }
+      // a bit further: thrown only if it flies the way the player looks
+      const id = entity.id, view = p.getViewDirection();
+      system.run(() => {
+        try {
+          if (!entity.isValid) return;
+          const v = entity.getVelocity();
+          if (v.x * view.x + v.z * view.z + v.y * view.y > 0.15) thrown.set(id, Date.now());
+        } catch {}
+      });
+      break;
     }
-    if (thrown.size > 2000) thrown.clear();
+    if (thrown.size > 500) {
+      const old = Date.now() - THROW_WAIT;
+      for (const [k, t] of thrown) if (t < old) thrown.delete(k);
+    }
   } catch {}
 });
+const justThrown = (id) => {
+  const t = thrown.get(id);
+  if (t === undefined) return false;
+  if (Date.now() - t < THROW_WAIT) return true;
+  thrown.delete(id);
+  return false;
+};
 
 system.runInterval(() => {
   if (!tcfg().tMagnetOn) return;
@@ -634,7 +661,7 @@ system.runInterval(() => {
       if (!isOn(p, "magnet") || inEvent(p) || p.getGameMode() === GameMode.Spectator) continue;
       const loc = p.location;
       for (const e of p.dimension.getEntities({ type: "minecraft:item", location: loc, maxDistance: 6 })) {
-        if (thrown.has(e.id)) continue;
+        if (justThrown(e.id)) continue;
         const l = e.location;
         const dx = loc.x - l.x, dy = loc.y + 0.3 - l.y, dz = loc.z - l.z;
         const d = Math.sqrt(dx * dx + dy * dy + dz * dz);

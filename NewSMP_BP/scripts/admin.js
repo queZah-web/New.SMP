@@ -33,7 +33,7 @@ import { wfOn, wfMace, wfMult, WF_STEPS } from "./windfix.js";
 import { openZones, getZones } from "./zones.js";
 import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRule } from "./dashboard.js";
 import { xcfg, nvName } from "./extras.js";
-import { wcfg, clearLagNow, resetClearLagTimer } from "./worldrules.js";
+import { wcfg, clearLagNow, resetClearLagTimer, clearLagWhat } from "./worldrules.js";
 import { openClearItems, clKeep, CL_GROUPS } from "./clearitems.js";
 import { openEnchantAdmin } from "./enchants.js";
 import { openValuables } from "./valuables.js";
@@ -186,6 +186,17 @@ export function openAdmin(player) {
     lore: ["§7On / off, lowest bounty,", "§7tax, remove a bounty", "", "§eClick to open"],
     onClick: (p) => openBountyAdmin(p, openAdmin),
   });
+  // v3.54: 🧹 Clear Lag (its own page)
+  {
+    const cl = wcfg();
+    f.set(38, {
+      icon: icon("minecraft:lava_bucket"),
+      green: !!cl.clOn,
+      name: `§e§l🧹 Clear Lag: ${cl.clOn ? "§aON" : "§cOFF"}`,
+      lore: [`§7Every §f${cl.clMinutes}§7 min`, `§7Removes: §f${clearLagWhat()}`, "", "§eClick to open"],
+      onClick: (p) => openClearLag(p, openAdmin),
+    });
+  }
   // v3.52: 👑 Owner Tools (only the owner sees it)
   if (isOwner(player))
     f.set(40, {
@@ -1443,6 +1454,83 @@ async function editItem(admin, id, goBack) {
 }
 
 // ---------------------------------------------------------------- world rules & clear lag
+// ---------------------------------------------------------------- 🧹 Clear Lag (v3.54)
+export function openClearLag(admin, back) {
+  if (!guard(admin)) return;
+  const c = wcfg();
+  const reopen = (p) => openClearLag(p, back);
+  const f = new ChestForm("§e§l🧹 Clear Lag");
+  const sw = (slot, key, iconId, name, lore, def = false) => {
+    const on = c[key] ?? def;
+    f.set(slot, {
+      icon: iconId,
+      green: on,
+      name: `${on ? "§a" : "§c"}§l${name}: ${on ? "ON" : "OFF"}`,
+      lore: [...lore, "", "§eClick to switch"],
+      onClick: (p) => {
+        saveSettings({ ...getSettings(), [key]: !on });
+        if (key === "clOn") resetClearLagTimer();
+        ok(p, `${name}: ${!on ? "§aON" : "§cOFF"}`);
+        log("ADMIN", p.name, `clear lag ${name} ${!on ? "on" : "off"}`);
+        reopen(p);
+      },
+    });
+  };
+  f.set(4, {
+    icon: icon("minecraft:lava_bucket"),
+    name: "§e§l🧹 Clear Lag",
+    lore: ["§7Removes what you choose here", "§7every few minutes (less lag).", "", "§aNever removed: §7death loot, named,", "§7tamed or leashed mobs, villagers,", "§7golems, bosses, server entities."],
+  });
+  // row 1: the switch, time, warnings
+  sw(11, "clOn", icon("minecraft:lever"), "Clear Lag", ["§7Runs by itself every", `§f${c.clMinutes}§7 minutes.`]);
+  f.set(13, {
+    icon: icon("minecraft:clock"),
+    amount: Math.min(64, c.clMinutes),
+    name: `§e§l⏱ Every ${c.clMinutes} min`,
+    lore: ["§7How often it runs.", "", "§eClick to change"],
+    onClick: async (p) => {
+      const res = await showForced(p, new ModalFormData().title("Clear Lag")
+        .slider("Every (minutes)", 1, 60, { valueStep: 1, defaultValue: Math.min(60, Math.max(1, c.clMinutes)) }));
+      if (res && !res.canceled) {
+        saveSettings({ ...getSettings(), clMinutes: Number(res.formValues[0]) });
+        resetClearLagTimer();
+        log("ADMIN", p.name, `clear lag every ${res.formValues[0]} min`);
+      }
+      reopen(p);
+    },
+  });
+  sw(15, "clWarn", icon("minecraft:bell"), "Warnings", ["§7Chat warning 60, 30, 10", "§7and 5..1 seconds before."]);
+  // row 2: WHAT is removed
+  sw(28, "clItems", icon("minecraft:dirt"), "Items on the Ground", ["§7Dropped blocks and items.", "§7(What to Clear decides which", "§7ones stay.)"], true);
+  {
+    const k = clKeep();
+    f.set(29, {
+      icon: icon("minecraft:hopper"),
+      name: "§e§l📦 What to Clear",
+      lore: [...CL_GROUPS.map((g) => `${k[g.k] ? "§a✔ KEEP " : "§c✘ CLEAR"} §7${g.name}`), "", "§eClick to choose"],
+      onClick: (p) => openClearItems(p, reopen),
+    });
+  }
+  sw(30, "clArrows", icon("minecraft:arrow"), "Arrows", ["§7Arrows stuck in the ground."]);
+  sw(31, "clXp", icon("minecraft:experience_bottle"), "XP Orbs", ["§7XP orbs lying around."]);
+  sw(33, "clMobs", icon("minecraft:rotten_flesh"), "Monsters", ["§7Zombies, skeletons, creepers...", "§7(not named ones or bosses)"]);
+  sw(34, "clAnimals", icon("minecraft:leather"), "Animals", ["§7Cows, pigs, sheep, chickens...", "§c§lCareful:§r§7 farms too!", "§7(not named, tamed or leashed)"]);
+  f.set(40, {
+    icon: icon("minecraft:tnt"),
+    name: "§c§l🧹 Clear Now",
+    lore: [`§7Removes now: §f${clearLagWhat()}`, "", "§eClick to clear"],
+    onClick: (p) => {
+      const n = clearLagNow();
+      ok(p, `Removed §e${n}§r.`);
+      log("ADMIN", p.name, `clear lag now (${n})`);
+      reopen(p);
+    },
+  });
+  if (back) f.set(45, { icon: ICON.back, name: "§eBack", onClick: back });
+  f.set(49, close());
+  f.border().show(admin);
+}
+
 function editWorldRules(admin) {
   if (!guard(admin)) return;
   const c = wcfg();
@@ -1464,35 +1552,13 @@ function editWorldRules(admin) {
   toggle(11, "noGoldFarms", icon("minecraft:gold_ingot"), "No Gold Farms", ["Zombified piglins can't come", "out of nether portals in the", "Overworld (stops portal gold farms).", "§7Piglins in the Nether stay normal."]);
   toggle(15, "noPowderSnow", icon("minecraft:powder_snow_bucket"), "No Powder Snow in Dispensers", ["Powder snow buckets are taken", "out of dispensers (given back", "as an empty bucket)."]);
   toggle(13, "javaRegen", icon("minecraft:golden_apple"), "Java Health Regen", ["Healing like Minecraft Java:", "§aFull food bar: fast healing", "§a(½ heart every 0.5 s)", "§7Food 18+: ½ heart every 4 s", "§7OFF = normal Bedrock healing"]);
-  toggle(29, "clOn", icon("minecraft:lava_bucket"), "Clear Lag", ["Removes blocks and cheap items", "lying on the ground every few", "minutes. §aOres, tools, armor and", "§avaluables stay §7(What to Clear).", "§aDeath loot is never removed."]);
-  {
-    const k = clKeep();
-    f.set(34, {
-      icon: icon("minecraft:hopper"),
-      name: "§e§l🧹 What to Clear",
-      lore: [...CL_GROUPS.map((g) => `${k[g.k] ? "§a✔ KEEP " : "§c✘ CLEAR"} §7${g.name}`), "", "§eClick to choose"],
-      onClick: (p) => openClearItems(p, editWorldRules),
-    });
-  }
-  f.set(30, {
-    icon: icon("minecraft:clock"),
-    amount: Math.min(64, c.clMinutes),
-    name: `§e§lEvery ${c.clMinutes} minutes`,
-    lore: ["How often Clear Lag runs", "", "§eClick to change"],
-    onClick: async (p) => {
-      const res = await showForced(p, new ModalFormData().title("Clear Lag")
-        .slider("Clear items every (minutes)", 1, 60, { valueStep: 1, defaultValue: Math.min(60, Math.max(1, c.clMinutes)) }));
-      if (res && !res.canceled) {
-        saveSettings({ ...getSettings(), clMinutes: Number(res.formValues[0]) });
-        resetClearLagTimer();
-        log("ADMIN", p.name, `clear lag every ${res.formValues[0]} min`);
-      }
-      editWorldRules(p);
-    },
+  f.set(31, {
+    icon: icon("minecraft:lava_bucket"),
+    green: !!c.clOn,
+    name: `§e§l🧹 Clear Lag: ${c.clOn ? "§aON" : "§cOFF"}`,
+    lore: [`§7Every §f${c.clMinutes}§7 min · ${clearLagWhat()}`, "", "§eClick to open"],
+    onClick: (p) => openClearLag(p, editWorldRules),
   });
-  toggle(31, "clWarn", icon("minecraft:bell"), "Warnings", ["Chat warning 60, 30, 10", "and 5..1 seconds before"]);
-  toggle(32, "clArrows", icon("minecraft:arrow"), "Also Arrows", ["Remove arrows stuck in", "the ground too"]);
-  toggle(33, "clXp", icon("minecraft:experience_bottle"), "Also XP Orbs", ["Remove XP orbs too"]);
   {
     const cc = ccfg();
     f.set(24, {
@@ -1570,16 +1636,6 @@ function editWorldRules(admin) {
       },
     });
   }
-  f.set(40, {
-    icon: icon("minecraft:tnt"),
-    name: "§c§lClear Now",
-    lore: ["Clear Lag right now", "(what you chose in What to Clear;", "death loot stays)", "", "§eClick to clear"],
-    onClick: (p) => {
-      const n = clearLagNow();
-      ok(p, `Removed §e${n}§r items.`);
-      editWorldRules(p);
-    },
-  });
   f.set(45, back(openEdit));
   f.set(49, close());
   f.border().show(admin);

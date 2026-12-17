@@ -1,4 +1,5 @@
 import { system, world, ItemStack, BlockTypes, GameMode, EquipmentSlot } from "@minecraft/server";
+import { notify } from "./notify.js";
 import { ModalFormData } from "./i18n.js";
 import { ChestForm, showForced } from "./chestui.js";
 import { ICON, ok, fail, getContainer, CUSTOM_NAMES } from "./utils.js";
@@ -180,7 +181,44 @@ system.runInterval(() => {
 }, 4);
 
 let busy = false;
-/** removes everything in the box: one piece (up to 32x32x32) every tick */
+// v3.54: parts that are far away (not loaded) are loaded for a moment with a
+// temporary ticking area (8×8 chunks at a time). Whatever still can't load
+// waits in a saved queue and is removed by itself when somebody comes near
+// (flies over it) — a few cheap checks a second, nothing when it's empty.
+const QUEUE_KEY = "zy:remover_queue"; // [[dim, x1, y1, z1, x2, y2, z2], ...]
+const AREA = "zy_rm";
+const GROUP = 128; // blocks (8×8 = 64 chunks, the limit is 100)
+const isLoaded = (dim, x1, y1, z1, x2, y2, z2) => {
+  try {
+    return !!dim.getBlock({ x: x1, y: y1, z: z1 }) && !!dim.getBlock({ x: x2, y: y2, z: z2 });
+  } catch {
+    return false;
+  }
+};
+const clearPart = (dim, [x1, y1, z1, x2, y2, z2]) => {
+  try {
+    dim.runCommand(`fill ${x1} ${y1} ${z1} ${x2} ${y2} ${z2} air`);
+  } catch {} // "0 blocks" (it was air already) is fine
+};
+function readQueue() {
+  try {
+    return JSON.parse(world.getDynamicProperty(QUEUE_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+function saveQueue(q) {
+  try {
+    world.setDynamicProperty(QUEUE_KEY, q.length ? JSON.stringify(q.slice(0, 4000)) : undefined);
+  } catch {}
+}
+export const removerQueueSize = () => readQueue().length;
+const dropArea = (dim) => {
+  try {
+    dim.runCommand(`tickingarea remove ${AREA}`);
+  } catch {}
+};
+
 function runRemove(owner, b) {
   if (busy) return fail(owner, "A removal is running: wait for it.");
   const dim = world.getDimension(b.dim);
@@ -191,41 +229,117 @@ function runRemove(owner, b) {
     for (let z = box.z1; z <= box.z2; z += 32)
       for (let y = box.y1; y <= box.y2; y += 32) parts.push([x, y, z, Math.min(box.x2, x + 31), Math.min(box.y2, y + 31), Math.min(box.z2, z + 31)]);
   busy = true;
-  let i = 0, missed = 0;
+  let i = 0;
+  const far = []; // parts that weren't loaded in the first pass
+  let groups = null, g = 0, wait = 0, areaOn = false;
+  const total = parts.length;
   log("ADMIN", owner.name, `remover: ${sizeText(box)} at ${box.x1} ${box.y1} ${box.z1} → ${box.x2} ${box.y2} ${box.z2} (${box.dim})`);
+  let lastBar = "";
+  const bar = (txt) => {
+    if (txt === lastBar) return;
+    lastBar = txt;
+    try {
+      if (owner.isValid) notify(owner, txt, "r");
+    } catch {}
+  };
+  const finish = () => {
+    system.clearRun(run);
+    if (areaOn) dropArea(dim);
+    busy = false;
+    const left = groups ? groups.flatMap((gr) => gr.parts) : far;
+    if (left.length) saveQueue(readQueue().concat(left.map((pt) => [b.dim, ...pt])));
+    try {
+      if (!owner.isValid) return;
+      if (left.length) ok(owner, `§a🧨 Removed most of it.§r §e${left.length}§r far part(s) couldn't load: they'll be removed §eby themselves§r when you fly near them.`);
+      else ok(owner, `§a🧨 Removed:§r §f${sizeText(box)}§r (${volume(box).toLocaleString("en-US")} blocks).`);
+      owner.playSound("random.explode", { volume: 0.5 });
+    } catch {}
+  };
   const run = system.runInterval(() => {
     const t = Date.now();
-    // as many pieces as fit in ~8 ms of this tick (no lag spike)
-    while (i < parts.length && Date.now() - t < 8) {
-      const [x1, y1, z1, x2, y2, z2] = parts[i++];
-      let loaded = false;
-      try {
-        loaded = !!dim.getBlock({ x: x1, y: y1, z: z1 }) && !!dim.getBlock({ x: x2, y: y2, z: z2 });
-      } catch {}
-      if (!loaded) {
-        missed++;
-        continue;
+    // 1) the loaded parts: as many as fit in ~8 ms of this tick (no lag spike)
+    if (i < total) {
+      while (i < total && Date.now() - t < 8) {
+        const pt = parts[i++];
+        if (isLoaded(dim, ...pt)) clearPart(dim, pt);
+        else far.push(pt);
       }
-      try {
-        dim.runCommand(`fill ${x1} ${y1} ${z1} ${x2} ${y2} ${z2} air`);
-      } catch {} // "0 blocks" (it was air already) is fine
+      bar(`§c🧨 Removing... §f${Math.floor((i / total) * 100)}%`);
+      return;
     }
-    try {
-      if (owner.isValid) owner.onScreenDisplay.setActionBar(`§c🧨 Removing... §f${Math.floor((i / parts.length) * 100)}%`);
-    } catch {}
-    if (i >= parts.length) {
-      system.clearRun(run);
-      busy = false;
+    if (!far.length) return finish();
+    // 2) the far parts: load 128×128 blocks at a time with a temporary ticking area
+    if (!groups) {
+      const m = new Map();
+      for (const pt of far) {
+        const k = `${Math.floor(pt[0] / GROUP)},${Math.floor(pt[2] / GROUP)}`;
+        if (!m.has(k)) m.set(k, []);
+        m.get(k).push(pt);
+      }
+      groups = [...m.values()].map((ps) => ({ parts: ps }));
+    }
+    if (g >= groups.length) return finish();
+    const gr = groups[g];
+    if (!areaOn) {
+      const xs = gr.parts.flatMap((p) => [p[0], p[3]]), zs = gr.parts.flatMap((p) => [p[2], p[5]]);
       try {
-        if (owner.isValid) {
-          if (missed) fail(owner, `Done, but §e${missed}§r part(s) were not loaded (too far from you). Stand closer and run it again.`);
-          else ok(owner, `§a🧨 Removed:§r §f${sizeText(box)}§r (${volume(box).toLocaleString("en-US")} blocks).`);
-          owner.playSound("random.explode", { volume: 0.5 });
-        }
-      } catch {}
+        dim.runCommand(`tickingarea add ${Math.min(...xs)} ${box.y1} ${Math.min(...zs)} ${Math.max(...xs)} ${box.y2} ${Math.max(...zs)} ${AREA}`);
+        areaOn = true;
+        wait = 0;
+      } catch {
+        return finish(); // no free ticking area: the rest waits in the queue
+      }
+      return;
+    }
+    wait++;
+    gr.parts = gr.parts.filter((pt) => {
+      if (Date.now() - t > 8 || !isLoaded(dim, ...pt)) return true;
+      clearPart(dim, pt);
+      return false;
+    });
+    bar(`§c🧨 Loading far parts... §f${g + 1}/${groups.length}`);
+    if (!gr.parts.length || wait > 200) {
+      dropArea(dim);
+      areaOn = false;
+      if (!gr.parts.length) groups.splice(g, 1);
+      else g++;
     }
   }, 1);
 }
+
+// the saved queue: a few parts a second, removed as soon as they're loaded
+let qi = 0;
+system.runInterval(() => {
+  if (busy) return;
+  const q = readQueue();
+  if (!q.length) return;
+  let changed = false, done = 0;
+  for (let n = 0; n < Math.min(48, q.length); n++) {
+    qi = (qi + 1) % q.length;
+    const [d, ...pt] = q[qi];
+    let dim;
+    try {
+      dim = world.getDimension(d);
+    } catch {
+      continue;
+    }
+    if (!isLoaded(dim, ...pt)) continue;
+    clearPart(dim, pt);
+    q.splice(qi, 1);
+    qi--;
+    changed = true;
+    done++;
+    if (!q.length) break;
+  }
+  if (!changed) return;
+  saveQueue(q);
+  for (const p of world.getPlayers()) {
+    if (!isOwner(p)) continue;
+    try {
+      notify(p, q.length ? `§cRemoved ${done} far parts - ${q.length} left` : "§aAll far parts removed!");
+    } catch {}
+  }
+}, 20);
 
 // ---------------------------------------------------------------- the pages
 export function openOwnerTools(player, back) {
@@ -337,6 +451,18 @@ function openRemover(player, back) {
       onClick: big ? undefined : (p) => confirmRemove(p, b, reopen),
     });
   }
+  const qn = readQueue().length;
+  if (qn)
+    f.set(40, {
+      icon: "textures/items/elytra",
+      name: `§e§l⏳ Far Parts Waiting: §f${qn}`,
+      lore: ["§7These were too far to load.", "§7They're removed §eby themselves§7", "§7when you (or anybody) fly near.", "", "§cClick: forget them (keep the blocks)"],
+      onClick: (p) => {
+        saveQueue([]);
+        ok(p, "The waiting far parts are forgotten.");
+        reopen(p);
+      },
+    });
   if (back) f.set(45, { icon: ICON.back, name: "§eBack", onClick: back });
   f.set(49, { icon: ICON.close, name: "§cClose", close: true });
   f.show(player);

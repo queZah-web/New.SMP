@@ -25,8 +25,8 @@ export const TERRACE = {
   crates: [["common", 50], ["rare", 70], ["mythic", 90], ["epic", 110], ["legendary", 130]].map(([k, a]) => ({ k, x: Math.round(12.5 * Math.cos(rad(a))), y: T_FLOOR + 1, z: Math.round(12.5 * Math.sin(rad(a))) })),
   tools: { x: 12.5, y: T_FLOOR + 1, z: 5.5, yaw: 115 },
   armor: { x: -11.5, y: T_FLOOR + 1, z: 5.5, yaw: -115 },
-  boards: [["money", 128], ["kills", 104], ["xp", 76], ["hearts", 52]].map(([kind, a]) => ({ kind, x: Math.round(17.5 * Math.cos(rad(a))) + 0.5, y: T_FLOOR + 5.5, z: Math.round(17.5 * Math.sin(rad(a))) + 0.5 })),
-  sign: { x: 0.5, y: T_FLOOR + 3.2, z: 9.5, text: "§6§l✦ CRATES · ROULETTES · TOP ✦\n§7Up the stairs" },
+  boards: [["money", 128], ["kills", 104], ["xp", 76], ["hearts", 52]].map(([kind, a]) => ({ kind, x: Math.round(17.5 * Math.cos(rad(a))) + 0.5, y: T_FLOOR + 6.5, z: Math.round(17.5 * Math.sin(rad(a))) + 0.5 })),
+  // v3.54: no big sign over the stairs any more (it covered the crates)
 };
 
 /** the /fill jobs, in order: [x1, y1, z1, x2, y2, z2, material] (grid coordinates).

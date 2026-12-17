@@ -59,11 +59,12 @@ export const dashDefaults = {
   dbDeathMsgs: true,
 };
 // v3.49: the server is "Zyther Media" (a world that still has the old name saved gets the new one)
-const OLD_NAMES = ["『Zyther SMP²』", "『Zyther SMP』", "Zyther SMP"];
+// v3.54: any saved old name (with colors, ², ✦...) becomes the new one
+const OLD_NAME = /zyther\s*smp/i;
 const cfg = () => {
   const g = getSettings();
   const c = { ...dashDefaults, ...g, dbLines: { ...dashDefaults.dbLines, ...(g.dbLines ?? {}) } };
-  if (OLD_NAMES.includes(c.dbName)) c.dbName = dashDefaults.dbName;
+  if (typeof c.dbName === "string" && OLD_NAME.test(c.dbName.replace(/§./g, ""))) c.dbName = dashDefaults.dbName;
   return c;
 };
 

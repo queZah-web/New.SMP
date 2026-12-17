@@ -24,8 +24,8 @@ export const VILLAGE_LAYOUT = {
   arena: { x: -60, y: 64, z: 60, pit: 19.5, wall: 4 },
   gate: { x: -24.5, y: 65, z: 60.5, ry: 90 },
   signs: [
-    TERRACE.sign,
-    { x: -2.5, y: 70.6, z: 3.5, text: "§d§l🗿 WAYSTONE\n§aRandom Teleport\n§7click the stone" },
+    // v3.54: one short line, low, right over the stone (it covered the terrace)
+    { x: -2.5, y: 70.2, z: 3.5, text: "§d§l🗿 Waystone §r§7· §aRTP" },
     { x: -25.5, y: 71.5, z: 60.5, text: "§c§l⚔ ARENA ⚔\n§7PvP only in the circle\n§7You keep your items\n§e/arena" },
     { x: -1.5, y: 67.8, z: 58.5, text: "§c§l⚔ ARENA\n§7this way (west)" },
   ],
