@@ -6,7 +6,7 @@ import { getSettings } from "./settings.js";
 import { addMoney } from "./economy.js";
 import { notify } from "./notify.js";
 import { log } from "./logs.js";
-import { shopCategories, shopItem, sellCeiling, gearValue } from "./shop.js";
+import { shopItem, sellCeiling, gearValue } from "./shop.js";
 import { defaultPrizes } from "./roulette.js";
 import { enchList } from "./enchants.js";
 
@@ -27,8 +27,10 @@ import { enchList } from "./enchants.js";
 //     ~89%) and the bots ask the full price or more
 //   • "value" = the most anybody can sell the items for (best rank + crown),
 //     enchanted gear = its /sell price: selling the loot never beats it
-//   • no hearts, spawners, generators, elytras, netherite armor,
-//     crowns, nothing an admin hid in the shop
+//   • v3.59: a hand-picked loot list in themes (blocks, ores, food, useful,
+//     farming + enchanted gear / books) — no heads, skulls, Wither / boss
+//     items, spawners, eggs, elytras, netherite armor, crowns
+//   • v3.59: the loot comes in a REAL shulker box (its value counts too)
 //   • the box is taken and the result SAVED before the show: leaving the
 //     game gives it on the next join; two boxes at the same time: no
 //   • players can resell unopened boxes on /ah to each other
@@ -107,31 +109,40 @@ function roll(table) {
 }
 
 // ---------------------------------------------------------------- what can be inside
-const BAN = /spawner|spawn_egg|elytra|netherite_(helmet|chestplate|leggings|boots)|shulker_box|bundle|command|barrier|bedrock|structure|light_block|crown|^smp:/;
+// v3.59: a hand-picked loot list in themes (no heads / skulls, nothing for a
+// Wither or other boss farms, no spawners, eggs, elytras, netherite armor).
+// An item is only used if the /shop has a sell price for it (its value).
+const LOOT = {
+  blocks: { w: 30, name: "Blocks", ids: ["stone_bricks", "deepslate_bricks", "deepslate_tiles", "polished_andesite", "polished_diorite", "polished_granite", "smooth_stone", "bricks", "mud_bricks", "tuff_bricks", "polished_tuff", "quartz_block", "quartz_bricks", "smooth_quartz", "sandstone", "cut_sandstone", "red_sandstone", "prismarine", "prismarine_bricks", "dark_prismarine", "sea_lantern", "glowstone", "glass", "tinted_glass", "oak_log", "spruce_log", "birch_log", "dark_oak_log", "jungle_log", "acacia_log", "cherry_log", "mangrove_log", "oak_planks", "spruce_planks", "cherry_planks", "bamboo_planks", "white_concrete", "light_gray_concrete", "black_concrete", "red_concrete", "blue_concrete", "lime_concrete", "white_wool", "terracotta", "white_terracotta", "copper_block", "cut_copper", "blackstone", "polished_blackstone_bricks", "end_stone_bricks", "purpur_block", "packed_mud", "moss_block", "calcite", "amethyst_block", "bookshelf", "lantern", "chain", "obsidian", "crying_obsidian", "honeycomb_block", "ochre_froglight", "pearl_froglight", "verdant_froglight", "shroomlight"] },
+  ores: { w: 24, name: "Ores", ids: ["coal", "iron_ingot", "gold_ingot", "copper_ingot", "redstone", "lapis_lazuli", "quartz", "amethyst_shard", "emerald", "diamond", "raw_iron", "raw_gold", "iron_block", "gold_block", "redstone_block", "lapis_block", "coal_block", "emerald_block", "diamond_block", "netherite_scrap"] },
+  food: { w: 14, name: "Food", ids: ["bread", "cooked_beef", "cooked_porkchop", "cooked_chicken", "cooked_mutton", "cooked_salmon", "baked_potato", "pumpkin_pie", "golden_carrot", "golden_apple", "enchanted_golden_apple", "honey_bottle", "cake", "cookie"] },
+  utility: { w: 18, name: "Useful", ids: ["ender_pearl", "experience_bottle", "arrow", "spectral_arrow", "firework_rocket", "totem_of_undying", "name_tag", "saddle", "lead", "torch", "ladder", "scaffolding", "slime_ball", "string", "leather", "book", "paper", "bone", "gunpowder", "blaze_rod", "ender_eye", "glow_ink_sac", "nautilus_shell", "heart_of_the_sea", "breeze_rod", "trident", "shield", "bucket", "water_bucket", "lava_bucket", "cobweb", "hay_block"] },
+  farm: { w: 8, name: "Farming", ids: ["wheat_seeds", "melon_seeds", "pumpkin_seeds", "beetroot_seeds", "carrot", "potato", "sugar_cane", "cactus", "bamboo", "cocoa_beans", "nether_wart", "sweet_berries", "glow_berries", "bone_meal", "oak_sapling", "cherry_sapling", "moss_carpet", "lily_pad", "kelp"] },
+};
+const NEVER = /skull|head|wither|nether_star|soul_sand|soul_soil|beacon|dragon|spawner|spawn_egg|elytra|netherite_(helmet|chestplate|leggings|boots|ingot|block)|shulker|bundle|command|barrier|bedrock|structure|light_block|crown|trial_key|^smp:/;
+const BAN = NEVER;
 let pool = null, gear = null, poolAt = 0;
-/** shop items [{ id, val (the most anybody can sell one for), max }] — cached a minute */
+/** the loot list [{ id, val (the most anybody can sell one for), max, cat }] — cached a minute */
 function itemPool() {
   if (pool && Date.now() - poolAt < 60000) return pool;
   const out = [];
-  const seen = new Set();
-  try {
-    for (const cat of shopCategories()) {
-      if (cat.hidden) continue;
-      for (const it of cat.items ?? []) {
-        const def = shopItem(it.id);
-        if (!def || seen.has(def.id) || def.disabled || def.gen || def.isHeart || !(def.sell >= 1) || BAN.test(def.id)) continue;
-        seen.add(def.id);
+  for (const [cat, L] of Object.entries(LOOT))
+    for (const short of L.ids) {
+      const id = "minecraft:" + short;
+      if (NEVER.test(id)) continue;
+      try {
+        const def = shopItem(id);
+        if (!def || def.disabled || def.gen || def.isHeart || !(def.sell >= 1)) continue;
         let max = 64;
         try {
-          max = new ItemStack(def.id, 1).maxAmount;
+          max = new ItemStack(id, 1).maxAmount;
         } catch {
           continue; // not in this game version
         }
         const val = Math.floor(Math.max(def.sell, sellCeiling(def)));
-        if (val >= 1) out.push({ id: def.id, val, max });
-      }
+        if (val >= 1) out.push({ id, val, max, cat });
+      } catch {}
     }
-  } catch {}
   pool = out;
   poolAt = Date.now();
   gear = null;
@@ -190,8 +201,14 @@ function fill(value, kind) {
         continue;
       }
     }
-    // anything from the shop that fits: 1 to 3 stacks
-    const fit = all.filter((x) => x.val <= share && share / x.val <= x.max * 3 && !items.some((i) => i[0] === x.id));
+    // a theme (blocks, ores, food, useful, farming), then something from it
+    // that fits the share: 1 to 3 stacks
+    const themes = Object.entries(LOOT);
+    let r = Math.random() * themes.reduce((t, [, L]) => t + L.w, 0), cat = themes[0][0];
+    for (const [k, L] of themes) if ((r -= L.w) < 0) { cat = k; break; }
+    const ok = (x) => x.val <= share && share / x.val <= x.max * 3 && !items.some((i) => i[0] === x.id);
+    let fit = all.filter((x) => x.cat === cat && ok(x));
+    if (!fit.length) fit = all.filter(ok);
     if (!fit.length) continue;
     const x = pickOne(fit);
     const n = Math.max(1, Math.floor(share / x.val));
@@ -214,10 +231,8 @@ const pending = (p) => {
 };
 const busy = new Set();
 const lastOpen = new Map();
-function give(player, r) {
-  player.setDynamicProperty(PEND, undefined); // first: never twice
-  if (r.cash > 0) addMoney(player, r.cash);
-  const c = getContainer(player);
+function stacksOf(r) {
+  const out = [];
   for (const [id, n0, , ench] of r.items) {
     let n = n0;
     while (n > 0) {
@@ -228,9 +243,73 @@ function give(player, r) {
         break;
       }
       n -= st.amount;
-      const rest = c?.addItem(st);
-      if (rest) player.dimension.spawnItem(rest, player.location);
+      out.push(st);
     }
+  }
+  return out;
+}
+/** v3.59: the loot comes in a REAL shulker box (the box's colour): it is
+ *  placed for a moment where the player stands, filled, and broken — it pops
+ *  out as a shulker with everything inside. If that can't be done (no free
+ *  spot, no block drops) the items go straight into the inventory. */
+function shulkerValue(color) {
+  try {
+    const def = shopItem(`minecraft:${color}_shulker_box`);
+    return def ? Math.ceil(Math.max(def.sell ?? 0, sellCeiling(def))) : 0;
+  } catch {
+    return 0;
+  }
+}
+function realShulker(player, r, stacks) {
+  if (!stacks.length || !r.box) return stacks;
+  try {
+    if (world.gameRules.doTileDrops === false) return stacks;
+  } catch {}
+  const color = r.box;
+  const dim = player.dimension;
+  const f = player.location;
+  for (const dy of [0, 1]) {
+    const loc = { x: Math.floor(f.x), y: Math.floor(f.y) + dy, z: Math.floor(f.z) };
+    let b;
+    try {
+      b = dim.getBlock(loc);
+    } catch {
+      continue;
+    }
+    if (!b || !b.isAir) continue;
+    try {
+      b.setType(`minecraft:${color}_shulker_box`);
+      const box = b.getComponent("minecraft:inventory")?.container;
+      if (!box) {
+        b.setType("minecraft:air");
+        continue;
+      }
+      const rest = [];
+      for (const st of stacks) {
+        const left = box.addItem(st);
+        if (left) rest.push(left);
+      }
+      dim.runCommand(`setblock ${loc.x} ${loc.y} ${loc.z} air destroy`); // pops out WITH the items
+      try {
+        for (const e of dim.getEntities({ type: "minecraft:item", location: { x: loc.x + 0.5, y: loc.y + 0.5, z: loc.z + 0.5 }, maxDistance: 1.5 }))
+          if (e.getComponent("minecraft:item")?.itemStack?.typeId?.endsWith("shulker_box")) e.teleport(player.location);
+      } catch {}
+      return rest;
+    } catch {
+      try {
+        if (b.typeId?.endsWith("shulker_box")) b.setType("minecraft:air");
+      } catch {}
+    }
+  }
+  return stacks;
+}
+function give(player, r) {
+  player.setDynamicProperty(PEND, undefined); // first: never twice
+  if (r.cash > 0) addMoney(player, r.cash);
+  const c = getContainer(player);
+  for (const st of realShulker(player, r, stacksOf(r))) {
+    const rest = c?.addItem(st);
+    if (rest) player.dimension.spawnItem(rest, player.location);
   }
 }
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
@@ -282,7 +361,17 @@ export function openBox(player) {
   } else c.setItem(slot, undefined);
   lastOpen.set(player.id, Date.now());
   // the luck is decided on the box's normal size price: paying a bot more never changes it
-  const r = { kind: info.kind, key: info.b.key, price, ...fill(Math.round(info.b.price * roll(info.K.table)), info.kind) };
+  const value = Math.round(info.b.price * roll(info.K.table));
+  // v3.59: the shulker box itself is part of the value (it can be sold), so
+  // it only comes when the loot is worth at least 2 shulkers — else loose items
+  const sv = shulkerValue(info.color);
+  const withBox = sv > 0 && value >= sv * 2;
+  const r = { kind: info.kind, key: info.b.key, price, ...fill(withBox ? value - sv : value, info.kind) };
+  if (withBox) {
+    r.box = info.color;
+    r.boxVal = sv;
+    r.total += sv;
+  }
   player.setDynamicProperty(PEND, JSON.stringify(r)); // saved before the show
   busy.add(player.id);
   log("PAY", player.name, `opened ${boxName(it.typeId)} (price ${money(price)}) -> ${money(r.total)} (${r.items.length} items, ${money(r.cash)} cash)`);
@@ -338,11 +427,12 @@ function reveal(player, r, info) {
     icon: win ? "textures/smp/pane_lime" : "textures/smp/pane_red",
     green: win,
     name: win ? `§a§l+${money(diff)} PROFIT` : `§c§l-${money(-diff)} LOSS`,
-    lore: [`§7Real value: §f${money(r.total)} §8(x${(r.total / r.price).toFixed(2)})`, `§7Box price: §f${money(r.price)}`, "", "§7Everything is in your", "§7inventory already."],
+    lore: [`§7Real value: §f${money(r.total)} §8(x${(r.total / r.price).toFixed(2)})`, `§7Box price: §f${money(r.price)}`, "", ...(r.box ? ["§7Everything is in a real", "§d§lshulker box§r§7 at your feet!"] : ["§7Everything is in your", "§7inventory already."])],
   });
   const SLOTS = [];
   for (let row = 1; row <= 3; row++) for (let col = 0; col <= 8; col++) SLOTS.push(row * 9 + col);
   let i = 0;
+  if (r.box) f.set(SLOTS[i++], { icon: `textures/smp/blocks/${r.box}_shulker_box`, name: "§d§lA real Shulker Box", lore: ["§7Everything below is inside it", `§7Worth §f${money(r.boxVal)}`] });
   if (r.cash > 0) f.set(SLOTS[i++], { icon: icon(r.cash >= 100000 ? "minecraft:gold_block" : "minecraft:gold_ingot"), name: `§6§lCash ${money(r.cash)}`, lore: ["§7Added to your money"] });
   for (const [id, n, val, ench] of r.items) {
     if (i >= SLOTS.length) break;
@@ -353,3 +443,4 @@ function reveal(player, r, info) {
   f.fillGlass();
   f.show(player);
 }
+export const _boxTest = { fill: (v, k) => fill(v, k), pool: () => itemPool(), shulkerValue: (c) => shulkerValue(c) };
