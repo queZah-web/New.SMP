@@ -1,0 +1,1206 @@
+{
+ "namespace": "chat",
+ "chat_screen_content": {
+  "modifications": [
+   {
+    "array_name": "controls",
+    "operation": "insert_back",
+    "value": [
+     {
+      "hera_emoji_picker@chat.hera_emoji_picker": {}
+     },
+     {
+      "hera_emoji_toggle@chat.hera_emoji_toggle": {}
+     }
+    ]
+   }
+  ]
+ },
+ "hera_emoji_toggle@common_toggles.light_text_toggle": {
+  "anchor_from": "top_right",
+  "anchor_to": "top_right",
+  "offset": [
+   -6,
+   29
+  ],
+  "size": [
+   26,
+   23
+  ],
+  "layer": 7,
+  "$button_text": "",
+  "$toggle_name": "hera_chat_emoji",
+  "$toggle_view_binding_name": "hera_chat_emoji_state",
+  "$focus_id": "hera_chat_emoji_toggle",
+  "$button_tts_header": "Emoji",
+  "bindings": [
+   {
+    "binding_name": "#chat_visible",
+    "binding_name_override": "#visible"
+   }
+  ],
+  "$toggle_default_state": false
+ },
+ "hera_emoji_picker": {
+  "type": "panel",
+  "size": [
+   185,
+   149
+  ],
+  "anchor_from": "top_right",
+  "anchor_to": "top_right",
+  "offset": [
+   -6,
+   54
+  ],
+  "layer": 7,
+  "visible": false,
+  "bindings": [
+   {
+    "binding_name": "#chat_visible",
+    "binding_name_override": "#hera_can_show_emoji"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "#toggle_state",
+    "target_property_name": "#hera_emoji_open",
+    "source_control_name": "hera_chat_emoji_state"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(#hera_can_show_emoji and #hera_emoji_open)",
+    "target_property_name": "#visible"
+   }
+  ],
+  "controls": [
+   {
+    "hera_focus_target_a@chat.hera_emoji_focus_target": {
+     "ignored": "$touch"
+    }
+   },
+   {
+    "hera_focus_target_b@chat.hera_emoji_focus_target": {
+     "ignored": "$touch",
+     "layer": -2
+    }
+   },
+   {
+    "background": {
+     "type": "image",
+     "texture": "textures/ui/White",
+     "color": [
+      0.1,
+      0.12,
+      0.16
+     ],
+     "alpha": 0.96
+    }
+   },
+   {
+    "emoji_0@$hera_emoji_key": {
+     "offset": [
+      3,
+      3
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_0",
+     "$button_tts_header": "Smile"
+    }
+   },
+   {
+    "emoji_1@$hera_emoji_key": {
+     "offset": [
+      21,
+      3
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_1",
+     "$button_tts_header": "Laugh"
+    }
+   },
+   {
+    "emoji_2@$hera_emoji_key": {
+     "offset": [
+      39,
+      3
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_2",
+     "$button_tts_header": "Wink"
+    }
+   },
+   {
+    "emoji_3@$hera_emoji_key": {
+     "offset": [
+      57,
+      3
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_3",
+     "$button_tts_header": "Heart"
+    }
+   },
+   {
+    "emoji_4@$hera_emoji_key": {
+     "offset": [
+      75,
+      3
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_4",
+     "$button_tts_header": "Sad"
+    }
+   },
+   {
+    "emoji_5@$hera_emoji_key": {
+     "offset": [
+      93,
+      3
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_5",
+     "$button_tts_header": "Angry"
+    }
+   },
+   {
+    "emoji_6@$hera_emoji_key": {
+     "offset": [
+      111,
+      3
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_6",
+     "$button_tts_header": "Skull"
+    }
+   },
+   {
+    "emoji_7@$hera_emoji_key": {
+     "offset": [
+      129,
+      3
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_7",
+     "$button_tts_header": "Star"
+    }
+   },
+   {
+    "emoji_8@$hera_emoji_key": {
+     "offset": [
+      147,
+      3
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_8",
+     "$button_tts_header": "Creeper"
+    }
+   },
+   {
+    "emoji_9@$hera_emoji_key": {
+     "offset": [
+      165,
+      3
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_9",
+     "$button_tts_header": "Diamond"
+    }
+   },
+   {
+    "emoji_10@$hera_emoji_key": {
+     "offset": [
+      3,
+      21
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_10",
+     "$button_tts_header": "Fire"
+    }
+   },
+   {
+    "emoji_11@$hera_emoji_key": {
+     "offset": [
+      21,
+      21
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_11",
+     "$button_tts_header": "Check"
+    }
+   },
+   {
+    "emoji_12@$hera_emoji_key": {
+     "offset": [
+      39,
+      21
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_12",
+     "$button_tts_header": "Surprised"
+    }
+   },
+   {
+    "emoji_13@$hera_emoji_key": {
+     "offset": [
+      57,
+      21
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_13",
+     "$button_tts_header": "Cool"
+    }
+   },
+   {
+    "emoji_14@$hera_emoji_key": {
+     "offset": [
+      75,
+      21
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_14",
+     "$button_tts_header": "Sleepy"
+    }
+   },
+   {
+    "emoji_15@$hera_emoji_key": {
+     "offset": [
+      93,
+      21
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_15",
+     "$button_tts_header": "Confused"
+    }
+   },
+   {
+    "emoji_16@$hera_emoji_key": {
+     "offset": [
+      111,
+      21
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_16",
+     "$button_tts_header": "Party"
+    }
+   },
+   {
+    "emoji_17@$hera_emoji_key": {
+     "offset": [
+      129,
+      21
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_17",
+     "$button_tts_header": "Lightning"
+    }
+   },
+   {
+    "emoji_18@$hera_emoji_key": {
+     "offset": [
+      147,
+      21
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_18",
+     "$button_tts_header": "Moon"
+    }
+   },
+   {
+    "emoji_19@$hera_emoji_key": {
+     "offset": [
+      165,
+      21
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_19",
+     "$button_tts_header": "Flower"
+    }
+   },
+   {
+    "emoji_20@$hera_emoji_key": {
+     "offset": [
+      3,
+      39
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_20",
+     "$button_tts_header": "Music"
+    }
+   },
+   {
+    "emoji_21@$hera_emoji_key": {
+     "offset": [
+      21,
+      39
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_21",
+     "$button_tts_header": "Cross"
+    }
+   },
+   {
+    "emoji_22@$hera_emoji_key": {
+     "offset": [
+      39,
+      39
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_22",
+     "$button_tts_header": "Shield"
+    }
+   },
+   {
+    "emoji_23@$hera_emoji_key": {
+     "offset": [
+      57,
+      39
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_23",
+     "$button_tts_header": "Sword"
+    }
+   },
+   {
+    "emoji_24@$hera_emoji_key": {
+     "offset": [
+      75,
+      39
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_24",
+     "$button_tts_header": "Grin"
+    }
+   },
+   {
+    "emoji_25@$hera_emoji_key": {
+     "offset": [
+      93,
+      39
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_25",
+     "$button_tts_header": "Tears of joy"
+    }
+   },
+   {
+    "emoji_26@$hera_emoji_key": {
+     "offset": [
+      111,
+      39
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_26",
+     "$button_tts_header": "Upside down"
+    }
+   },
+   {
+    "emoji_27@$hera_emoji_key": {
+     "offset": [
+      129,
+      39
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_27",
+     "$button_tts_header": "Heart eyes"
+    }
+   },
+   {
+    "emoji_28@$hera_emoji_key": {
+     "offset": [
+      147,
+      39
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_28",
+     "$button_tts_header": "Thinking"
+    }
+   },
+   {
+    "emoji_29@$hera_emoji_key": {
+     "offset": [
+      165,
+      39
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_29",
+     "$button_tts_header": "Shushing"
+    }
+   },
+   {
+    "emoji_30@$hera_emoji_key": {
+     "offset": [
+      3,
+      57
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_30",
+     "$button_tts_header": "Sweat smile"
+    }
+   },
+   {
+    "emoji_31@$hera_emoji_key": {
+     "offset": [
+      21,
+      57
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_31",
+     "$button_tts_header": "Scream"
+    }
+   },
+   {
+    "emoji_32@$hera_emoji_key": {
+     "offset": [
+      39,
+      57
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_32",
+     "$button_tts_header": "Clown"
+    }
+   },
+   {
+    "emoji_33@$hera_emoji_key": {
+     "offset": [
+      57,
+      57
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_33",
+     "$button_tts_header": "Ghost"
+    }
+   },
+   {
+    "emoji_34@$hera_emoji_key": {
+     "offset": [
+      75,
+      57
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_34",
+     "$button_tts_header": "Robot"
+    }
+   },
+   {
+    "emoji_35@$hera_emoji_key": {
+     "offset": [
+      93,
+      57
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_35",
+     "$button_tts_header": "Alien"
+    }
+   },
+   {
+    "emoji_36@$hera_emoji_key": {
+     "offset": [
+      111,
+      57
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_36",
+     "$button_tts_header": "Cat"
+    }
+   },
+   {
+    "emoji_37@$hera_emoji_key": {
+     "offset": [
+      129,
+      57
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_37",
+     "$button_tts_header": "Dog"
+    }
+   },
+   {
+    "emoji_38@$hera_emoji_key": {
+     "offset": [
+      147,
+      57
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_38",
+     "$button_tts_header": "Frog"
+    }
+   },
+   {
+    "emoji_39@$hera_emoji_key": {
+     "offset": [
+      165,
+      57
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_39",
+     "$button_tts_header": "Pig"
+    }
+   },
+   {
+    "emoji_40@$hera_emoji_key": {
+     "offset": [
+      3,
+      75
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_40",
+     "$button_tts_header": "Bee"
+    }
+   },
+   {
+    "emoji_41@$hera_emoji_key": {
+     "offset": [
+      21,
+      75
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_41",
+     "$button_tts_header": "Turtle"
+    }
+   },
+   {
+    "emoji_42@$hera_emoji_key": {
+     "offset": [
+      39,
+      75
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_42",
+     "$button_tts_header": "Mushroom"
+    }
+   },
+   {
+    "emoji_43@$hera_emoji_key": {
+     "offset": [
+      57,
+      75
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_43",
+     "$button_tts_header": "Apple"
+    }
+   },
+   {
+    "emoji_44@$hera_emoji_key": {
+     "offset": [
+      75,
+      75
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_44",
+     "$button_tts_header": "Cookie"
+    }
+   },
+   {
+    "emoji_45@$hera_emoji_key": {
+     "offset": [
+      93,
+      75
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_45",
+     "$button_tts_header": "Cake"
+    }
+   },
+   {
+    "emoji_46@$hera_emoji_key": {
+     "offset": [
+      111,
+      75
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_46",
+     "$button_tts_header": "Rocket"
+    }
+   },
+   {
+    "emoji_47@$hera_emoji_key": {
+     "offset": [
+      129,
+      75
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_47",
+     "$button_tts_header": "Crown"
+    }
+   },
+   {
+    "emoji_48@$hera_emoji_key": {
+     "offset": [
+      147,
+      75
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_48",
+     "$button_tts_header": "Smug"
+    }
+   },
+   {
+    "emoji_49@$hera_emoji_key": {
+     "offset": [
+      165,
+      75
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_49",
+     "$button_tts_header": "Embarrassed"
+    }
+   },
+   {
+    "emoji_50@$hera_emoji_key": {
+     "offset": [
+      3,
+      93
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_50",
+     "$button_tts_header": "Nervous"
+    }
+   },
+   {
+    "emoji_51@$hera_emoji_key": {
+     "offset": [
+      21,
+      93
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_51",
+     "$button_tts_header": "Zzz"
+    }
+   },
+   {
+    "emoji_52@$hera_emoji_key": {
+     "offset": [
+      39,
+      93
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_52",
+     "$button_tts_header": "Zipper mouth"
+    }
+   },
+   {
+    "emoji_53@$hera_emoji_key": {
+     "offset": [
+      57,
+      93
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_53",
+     "$button_tts_header": "Dizzy"
+    }
+   },
+   {
+    "emoji_54@$hera_emoji_key": {
+     "offset": [
+      75,
+      93
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_54",
+     "$button_tts_header": "Frozen"
+    }
+   },
+   {
+    "emoji_55@$hera_emoji_key": {
+     "offset": [
+      93,
+      93
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_55",
+     "$button_tts_header": "Rage"
+    }
+   },
+   {
+    "emoji_56@$hera_emoji_key": {
+     "offset": [
+      111,
+      93
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_56",
+     "$button_tts_header": "Zombie"
+    }
+   },
+   {
+    "emoji_57@$hera_emoji_key": {
+     "offset": [
+      129,
+      93
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_57",
+     "$button_tts_header": "Enderman"
+    }
+   },
+   {
+    "emoji_58@$hera_emoji_key": {
+     "offset": [
+      147,
+      93
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_58",
+     "$button_tts_header": "Slime"
+    }
+   },
+   {
+    "emoji_59@$hera_emoji_key": {
+     "offset": [
+      165,
+      93
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_59",
+     "$button_tts_header": "Axolotl"
+    }
+   },
+   {
+    "emoji_60@$hera_emoji_key": {
+     "offset": [
+      3,
+      111
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_60",
+     "$button_tts_header": "Redstone"
+    }
+   },
+   {
+    "emoji_61@$hera_emoji_key": {
+     "offset": [
+      21,
+      111
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_61",
+     "$button_tts_header": "Emerald"
+    }
+   },
+   {
+    "emoji_62@$hera_emoji_key": {
+     "offset": [
+      39,
+      111
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_62",
+     "$button_tts_header": "Grass block"
+    }
+   },
+   {
+    "emoji_63@$hera_emoji_key": {
+     "offset": [
+      57,
+      111
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_63",
+     "$button_tts_header": "TNT"
+    }
+   },
+   {
+    "emoji_64@$hera_emoji_key": {
+     "offset": [
+      75,
+      111
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_81",
+     "$button_tts_header": "Villager"
+    }
+   },
+   {
+    "emoji_65@$hera_emoji_key": {
+     "offset": [
+      93,
+      111
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_82",
+     "$button_tts_header": "Bee hive"
+    }
+   },
+   {
+    "emoji_66@$hera_emoji_key": {
+     "offset": [
+      111,
+      111
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_83",
+     "$button_tts_header": "Bucket of water"
+    }
+   },
+   {
+    "emoji_67@$hera_emoji_key": {
+     "offset": [
+      129,
+      111
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_84",
+     "$button_tts_header": "Totem"
+    }
+   },
+   {
+    "emoji_68@$hera_emoji_key": {
+     "offset": [
+      147,
+      111
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_85",
+     "$button_tts_header": "Pickaxe"
+    }
+   },
+   {
+    "emoji_69@$hera_emoji_key": {
+     "offset": [
+      165,
+      111
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_86",
+     "$button_tts_header": "Chest"
+    }
+   },
+   {
+    "emoji_70@$hera_emoji_key": {
+     "offset": [
+      3,
+      129
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_87",
+     "$button_tts_header": "Torch"
+    }
+   },
+   {
+    "emoji_71@$hera_emoji_key": {
+     "offset": [
+      21,
+      129
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_88",
+     "$button_tts_header": "Golden apple"
+    }
+   },
+   {
+    "emoji_72@$hera_emoji_key": {
+     "offset": [
+      39,
+      129
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_89",
+     "$button_tts_header": "Snow golem"
+    }
+   },
+   {
+    "emoji_73@$hera_emoji_key": {
+     "offset": [
+      57,
+      129
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_73",
+     "$button_tts_header": "Mask"
+    }
+   },
+   {
+    "emoji_74@$hera_emoji_key": {
+     "offset": [
+      75,
+      129
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_74",
+     "$button_tts_header": "Star eyes"
+    }
+   },
+   {
+    "emoji_75@$hera_emoji_key": {
+     "offset": [
+      93,
+      129
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_75",
+     "$button_tts_header": "Blowing a kiss"
+    }
+   },
+   {
+    "emoji_76@$hera_emoji_key": {
+     "offset": [
+      111,
+      129
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_76",
+     "$button_tts_header": "Sobbing"
+    }
+   },
+   {
+    "emoji_77@$hera_emoji_key": {
+     "offset": [
+      129,
+      129
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_77",
+     "$button_tts_header": "Squinting tongue"
+    }
+   },
+   {
+    "emoji_78@$hera_emoji_key": {
+     "offset": [
+      147,
+      129
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_78",
+     "$button_tts_header": "Sneezing"
+    }
+   },
+   {
+    "emoji_79@$hera_emoji_key": {
+     "offset": [
+      165,
+      129
+     ],
+     "$hera_emoji": "",
+     "$focus_id": "hera_chat_emoji_79",
+     "$button_tts_header": "Neutral"
+    }
+   }
+  ],
+  "$hera_emoji_key": "chat.hera_emoji_key",
+  "variables": [
+   {
+    "requires": "$touch",
+    "$hera_emoji_key": "chat.hera_emoji_key_touch"
+   }
+  ]
+ },
+ "hera_emoji_key": {
+  "type": "edit_box",
+  "text_box_name": "#message_text_box",
+  "max_length": 2147483647,
+  "can_be_deselected": true,
+  "always_listening": true,
+  "focus_enabled": true,
+  "consume_hover_events": false,
+  "text_control": "hera_text_value",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "anchor_from": "top_left",
+  "anchor_to": "top_left",
+  "layer": 3,
+  "size": [
+   17,
+   17
+  ],
+  "focus_identifier": "$focus_id",
+  "tts_control_header": "$button_tts_header",
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.menu_select",
+    "mapping_type": "pressed",
+    "handle_select": true,
+    "handle_deselect": false,
+    "consume_event": false
+   },
+   {
+    "from_button_id": "button.menu_ok",
+    "to_button_id": "button.menu_select",
+    "mapping_type": "pressed",
+    "handle_select": true,
+    "handle_deselect": false,
+    "consume_event": false
+   },
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.menu_select",
+    "mapping_type": "global",
+    "handle_select": false,
+    "handle_deselect": true,
+    "consume_event": false
+   }
+  ],
+  "controls": [
+   {
+    "default": {
+     "type": "image",
+     "texture": "textures/ui/White",
+     "color": [
+      0.22,
+      0.25,
+      0.3
+     ]
+    }
+   },
+   {
+    "hover": {
+     "type": "image",
+     "texture": "textures/ui/White",
+     "color": [
+      0.3,
+      0.4,
+      0.52
+     ]
+    }
+   },
+   {
+    "pressed": {
+     "type": "image",
+     "texture": "textures/ui/White",
+     "color": [
+      0.17,
+      0.32,
+      0.43
+     ]
+    }
+   },
+   {
+    "glyph": {
+     "type": "label",
+     "text": "$hera_emoji",
+     "localize": false,
+     "font_size": "normal",
+     "layer": 2,
+     "anchor_from": "center",
+     "anchor_to": "center"
+    }
+   },
+   {
+    "hera_text_value": {
+     "type": "panel",
+     "property_bag": {
+      "#property_field": "#item_name"
+     },
+     "bindings": [
+      {
+       "binding_type": "global",
+       "binding_condition": "visible",
+       "binding_name": "#message_text_box_content",
+       "binding_name_override": "#hera_current_draft"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(#hera_current_draft + $hera_emoji)",
+       "target_property_name": "#item_name"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "chat_bottom_panel": {
+  "modifications": [
+   {
+    "array_name": "controls",
+    "operation": "replace",
+    "control_name": "text_box",
+    "value": [
+     {
+      "text_box@chat.text_edit_box": {
+       "ignored": "$touch"
+      }
+     },
+     {
+      "text_box": {
+       "ignored": "(not $touch)",
+       "type": "stack_panel",
+       "orientation": "horizontal",
+       "size": [
+        "fill",
+        "100%c"
+       ],
+       "controls": [
+        {
+         "_text_box@chat.text_edit_box": {}
+        },
+        {
+         "end_spacer": {
+          "type": "panel",
+          "size": [
+           0,
+           0
+          ]
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "hera_emoji_key_touch@chat.hera_emoji_key": {
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.keyboard_toggle",
+    "mapping_type": "pressed",
+    "handle_select": true,
+    "handle_deselect": false,
+    "consume_event": true
+   },
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.menu_select",
+    "mapping_type": "global",
+    "handle_select": false,
+    "handle_deselect": true,
+    "consume_event": false
+   }
+  ]
+ },
+ "hera_emoji_focus_target": {
+  "type": "edit_box",
+  "max_length": 0,
+  "layer": -1,
+  "anchor_from": "top_left",
+  "anchor_to": "top_left",
+  "offset": [
+   3,
+   3
+  ],
+  "size": [
+   179,
+   143
+  ],
+  "consume_hover_events": false,
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.menu_select",
+    "mapping_type": "pressed",
+    "handle_select": true,
+    "handle_deselect": false,
+    "consume_event": false
+   },
+   {
+    "from_button_id": "button.menu_ok",
+    "to_button_id": "button.menu_ok",
+    "mapping_type": "pressed",
+    "handle_select": true,
+    "handle_deselect": false,
+    "consume_event": false
+   },
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.menu_select",
+    "mapping_type": "global",
+    "handle_select": false,
+    "handle_deselect": true,
+    "consume_event": false
+   }
+  ]
+ }
+}

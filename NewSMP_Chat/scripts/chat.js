@@ -72,9 +72,14 @@ world.beforeEvents.chatSend.subscribe((ev) => {
   const staff = p.hasTag("smp_admin") || p.hasTag("smp_owner");
   let msg = ev.message;
   if (!staff) msg = msg.replace(/§./g, ""); // only staff can write in colours
-  msg = msg.replace(/[-]/g, ""); // nobody can type the rank crowns
+  // nobody can type the rank crowns (glyph pages E5 / E6). v1.8: the chat emoji
+  // (page E9, the emoji button in the chat) are allowed and keep the rank
+  msg = msg.replace(/[\uE500-\uE6FF]/g, "");
   // Arabic: the game joins the letters (26.70); the bold white pixel font is in the resource pack (font/glyph_06, FB, FE)
-  if (!msg.trim()) return;
+  if (!msg.trim()) {
+    ev.cancel = true; // nothing left: never let the plain "<name> ..." line through
+    return;
+  }
   // the player's chat colour (/settings → Chat Color)
   let body = "§f" + msg;
   if (st.color === "rainbow") {
