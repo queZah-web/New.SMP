@@ -65,6 +65,7 @@ import "./zones.js";
 import "./newbie.js";
 import "./waystones.js";
 import { openClaims } from "./claims.js";
+import { peaceItem, canPeace, peaceOn, openPeace } from "./peaceful.js";
 import { crownOff, toggleCrown } from "./crowns.js";
 
 /** an online player from a typed name (exact, else the only one that starts with / contains it) */
@@ -332,6 +333,10 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
 
 // /settings: quick switches that live in other files
 setSettingsLinks({
+  peace: peaceItem,
+  canPeace,
+  peaceOn,
+  openPeace,
   vein: (p) => ({ icon: "textures/items/diamond_pickaxe", name: "§b§lVein Miner", lore: [freeOn(p, "vein") ? "§7Sneak + pickaxe on an ore" : "§7Switched off"] }),
   veinOn: (p) => freeOn(p, "vein"),
   toggleVein: (p) => toolCommand(p, "vein"),

@@ -115,6 +115,9 @@ export function openSettings(player) {
       },
     });
   }
+  // v3.51: ☮ Peaceful (NETHERITE and higher, or the friend they gave it to)
+  if (links.peace && links.canPeace(player))
+    top.push({ item: { ...links.peace(player), onClick: (p) => links.openPeace(p, openSettings) }, state: links.peaceOn(player), toggle: (p) => links.openPeace(p, openSettings) });
   top.push(
     sw("autoTnt", "minecraft:tnt", "§c§l💥 Auto TNT", s.autoTnt, ["§7TNT you place lights itself", "§7at once (no flint and steel)"], ["§7TNT you place stays a block", "§7(like normal Minecraft)"]),
   );

@@ -10,6 +10,7 @@ import { getZone } from "./spawnzone.js";
 import { getZones } from "./zones.js";
 import { knownByName } from "./knownplayers.js";
 import { log } from "./logs.js";
+import { clanOf } from "./clans.js";
 
 // ======================================================================
 //  🛡 LAND CLAIMS (v3.50)
@@ -368,7 +369,13 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
     system.run(() => {
       if (r?.claim && canEdit(p, r.claim)) return openClaim(p, r.claim.id);
       if (r?.pending && r.pending.ownerId === p.id) return notify(p, "§ePlace the second rod on the opposite corner", "y");
-      notify(p, r ? `§b🛡 ${r.claim ? `${r.claim.owner}'s land` : `${r.pending.owner}'s claim rod`}` : "§7A claim rod", "b");
+      if (r?.claim) {
+        try {
+          p.onScreenDisplay.setActionBar(`§b§l🛡 ${r.claim.name}§r §7· Owner: §f${r.claim.owner}${r.claim.clan ? ` §7· Clan: ${r.claim.clan}` : ""}`);
+        } catch {}
+        return;
+      }
+      notify(p, r ? `§b🛡 ${r.pending.owner}'s claim rod` : "§7A claim rod", "b");
     });
     return;
   }
@@ -446,10 +453,34 @@ system.runInterval(() => {
     const was = where.get(p.id);
     if ((c?.id ?? "") === (was ?? "")) continue;
     where.set(p.id, c?.id ?? "");
-    if (c) notify(p, c.ownerId === p.id ? `§a🛡 Your land: ${c.name}` : `§b🛡 ${c.owner}'s land`, c.ownerId === p.id ? "g" : "b");
-    else if (was) notify(p, "§7🛡 You left the land", "w");
+    if (c) {
+      notify(p, c.ownerId === p.id ? `§a🛡 Your land: ${c.name}` : `§b🛡 ${c.name}`, c.ownerId === p.id ? "g" : "b");
+      // v3.51: the full line (name, owner, clan) for 3 seconds
+      const line = `§b§l🛡 ${c.name}§r §7· Owner: §f${c.owner}${c.clan ? ` §7· Clan: ${c.clan}` : ""}`;
+      for (const d of [0, 20, 40]) system.runTimeout(() => {
+        try {
+          if (p.isValid && where.get(p.id) === c.id) p.onScreenDisplay.setActionBar(line);
+        } catch {}
+      }, d);
+    } else if (was) notify(p, "§7🛡 You left the land", "w");
   }
 }, 20);
+// the owner's clan, shown on their lands (kept up to date while the owner is online)
+system.runInterval(() => {
+  let changed = false;
+  for (const p of world.getAllPlayers()) {
+    let tag = "";
+    try {
+      const k = clanOf(p);
+      tag = k ? `${k.color}[${k.tag}] ${k.name}` : "";
+    } catch {}
+    for (const c of all()) if (c.ownerId === p.id && (c.clan ?? "") !== tag) {
+      c.clan = tag || undefined;
+      changed = true;
+    }
+  }
+  if (changed) save();
+}, 200);
 world.afterEvents.playerLeave.subscribe(({ playerId }) => where.delete(playerId));
 
 // ---------------------------------------------------------------- the edges (particles, 10 s)
@@ -570,7 +601,7 @@ function openClaim(player, id, goBack) {
   f.set(4, {
     icon: "textures/blocks/grass_side_carried",
     name: `§a§l${c.name}`,
-    lore: [`§7Owner: §f${c.owner}`, `§7Size: §f${sizeOf(c)}§7 blocks`, `§7${DIM_NAME[c.dim] ?? c.dim}: §f${c.x1} ${c.z1} §7→ §f${c.x2} ${c.z2}`, `§7Rods: §f${c.a.x} ${c.a.y} ${c.a.z}§7 and §f${c.b.x} ${c.b.y} ${c.b.z}`, c.hidden ? "§8(hidden)" : ""].filter(Boolean),
+    lore: [`§7Owner: §f${c.owner}`, ...(c.clan ? [`§7Clan: ${c.clan}`] : []), `§7Size: §f${sizeOf(c)}§7 blocks`, `§7${DIM_NAME[c.dim] ?? c.dim}: §f${c.x1} ${c.z1} §7→ §f${c.x2} ${c.z2}`, `§7Rods: §f${c.a.x} ${c.a.y} ${c.a.z}§7 and §f${c.b.x} ${c.b.y} ${c.b.z}`, c.hidden ? "§8(hidden)" : ""].filter(Boolean),
   });
   f.set(20, { icon: headIcon(player.name), name: "§b§l👥 Members", amount: Math.max(1, (c.members ?? []).length), lore: ["§7Members can break and build", "§7here like you.", "", ...(c.members ?? []).slice(0, 6).map((m) => `§f• ${m.name}`), "", "§eClick to manage"], onClick: (p) => openMembers(p, id, reopen) });
   f.set(22, { icon: "textures/items/spyglass", name: "§a§l✨ Show the Edges", lore: ["§7Green sparks on the border", "§7for 10 seconds.", "", "§eClick"], onClick: (p) => { showEdges(p, c); ok(p, "Look around: the green sparks are the edges."); } });
