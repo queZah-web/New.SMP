@@ -134,7 +134,7 @@ export function openSettings(player) {
       },
       state: null,
     },
-    sw("clMsg", "minecraft:lava_bucket", "§e§lClear Lag Messages", s.clMsg, ["§7Warnings before items on the", "§7ground are cleared"], ["§7No clear lag messages"]),
+    sw("clMsg", "minecraft:lava_bucket", "§e§lClear Lag Messages", s.clMsg, ["§7The countdown and the result", "§7above the hotbar"], ["§7No clear lag messages"]),
     links.vein && { item: { ...links.vein(player), onClick: (p) => { links.toggleVein(p); openSettings(p); } }, state: links.veinOn(player) },
     links.magnet && { item: { ...links.magnet(player), onClick: (p) => { links.toggleMagnet(p); openSettings(p); } }, state: links.magnetOn(player) },
     links.crown && { item: { ...links.crown(player), onClick: (p) => { links.toggleCrown(p); openSettings(p); } }, state: links.crownOn(player) },

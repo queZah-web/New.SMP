@@ -1499,7 +1499,7 @@ export function openClearLag(admin, back) {
       reopen(p);
     },
   });
-  sw(15, "clWarn", icon("minecraft:bell"), "Warnings", ["§7Chat warning 60, 30, 10", "§7and 5..1 seconds before."]);
+  sw(15, "clWarn", icon("minecraft:bell"), "Countdown", ["§7Above the hotbar: 60, 30, 10", "§7and 5..1 seconds before.", "§7(the result shows always)"]);
   // row 2: WHAT is removed
   sw(28, "clItems", icon("minecraft:dirt"), "Items on the Ground", ["§7Dropped blocks and items.", "§7(What to Clear decides which", "§7ones stay.)"], true);
   {

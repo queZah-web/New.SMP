@@ -1,6 +1,7 @@
 import { ownName } from "./utils.js";
 import { pref } from "./prefs.js";
 import { actionBar } from "./regen.js";
+import { notify } from "./notify.js";
 import { system, world, Player, ItemStack } from "@minecraft/server";
 import { getSettings } from "./settings.js";
 import { log } from "./logs.js";
@@ -121,13 +122,20 @@ world.afterEvents.entitySpawn.subscribe(({ entity }) => {
 });
 
 /** clear lag messages: only to players who want them (/settings → Clear Lag Messages) */
-function clearLagSay(msg) {
-  for (const p of world.getAllPlayers()) {
-    try {
-      if (pref(p, "clMsg") !== false) p.sendMessage(msg);
-    } catch {}
-  }
+// v3.55: Clear Lag talks on the notification line above the hotbar (like a
+// server plugin), not in the chat. Players can switch it off (/settings).
+function clearLagSay(msg, kind, again = false) {
+  const send = () => {
+    for (const p of world.getAllPlayers()) {
+      try {
+        if (pref(p, "clMsg") !== false) notify(p, msg, kind);
+      } catch {}
+    }
+  };
+  send();
+  if (again) system.runTimeout(send, 50); // the result stays ~5 s
 }
+const num = (n) => (n >= 100000 ? `${Math.round(n / 1000)}K` : n >= 10000 ? `${(n / 1000).toFixed(1)}K` : n.toLocaleString("en-US"));
 // v3.54: Clear Lag can also remove monsters and/or animals. Never removed:
 // named, tamed, leashed or ridden ones, villagers, golems, bosses, and the
 // server's own entities (holograms, roulettes... they all carry tags).
@@ -194,10 +202,11 @@ export function clearLagNow() {
       } catch {}
   }
   const parts = [];
-  if (c.clItems !== false || c.clArrows || c.clXp) parts.push(`§e${items}§f items`);
-  if (c.clMobs) parts.push(`§c${mobs}§f monsters`);
-  if (c.clAnimals) parts.push(`§a${animals}§f animals`);
-  clearLagSay(`§e🧹 Clear Lag: §fremoved ${parts.join("§f, ") || "§7nothing (all off)"}§f.`);
+  if (c.clItems !== false || c.clArrows || c.clXp) parts.push(`${num(items)} items`);
+  if (c.clMobs) parts.push(`${num(mobs)} mobs`);
+  if (c.clAnimals) parts.push(`${num(animals)} animals`);
+  const line = parts.join(" | ") || "nothing (all off)";
+  clearLagSay(`§a${`Cleared ${line}`.length <= 40 ? "Cleared " : ""}${line}`, "g", true);
   return items + mobs + animals;
 }
 export const clearLagWhat = () => {
@@ -216,7 +225,7 @@ system.runInterval(() => {
   if (!next) next = now + c.clMinutes * 60000;
   const left = Math.ceil((next - now) / 1000);
   if (c.clWarn && (left === 60 || left === 30 || left === 10 || (left <= 5 && left > 0)))
-    clearLagSay(`§e🧹 Clear Lag in §c${left}s§e — ${clearLagWhat()} will be removed.`);
+    clearLagSay(`§eClear Lag in ${left}s`, left <= 5 ? "r" : "y");
   if (now >= next) {
     clearLagNow();
     next = now + c.clMinutes * 60000;
