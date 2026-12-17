@@ -369,3 +369,54 @@ async function clearOld(dim, z, bar) {
   })());
   run(dim, "tickingarea remove smp_vold");
 }
+
+/**
+ * v3.58: rebuilds only some parts of a village that is built already (the
+ * same design, so everything else stays as it is). regions: grid boxes
+ * [x1, z1, x2, z2] (full height). A ticking area keeps each part loaded.
+ */
+export async function rebuildRegions(dimId, o, regions, onDone) {
+  if (busy) return false;
+  busy = true;
+  const dim = world.getDimension(dimId);
+  const names = regions.map((_, i) => `smp_vr${i}`);
+  try {
+    regions.forEach(([x1, z1, x2, z2], i) => {
+      run(dim, `tickingarea remove ${names[i]}`);
+      run(dim, `tickingarea add ${x1 + o.x} 0 ${z1 + o.z} ${x2 + o.x} 0 ${z2 + o.z} ${names[i]}`);
+    });
+    const G = new Grid();
+    await pump(generate(G));
+    const pal = resolvePalette();
+    const loaded = () =>
+      regions.every(([x1, z1, x2, z2]) => {
+        try {
+          return !!dim.getBlock({ x: x1 + o.x, y: 64 + o.y, z: z1 + o.z }) && !!dim.getBlock({ x: x2 + o.x, y: 64 + o.y, z: z2 + o.z });
+        } catch {
+          return false;
+        }
+      });
+    for (let i = 0; i < 600 && !loaded(); i += 10) await system.waitTicks(10);
+    if (!loaded()) return false;
+    await pump((function* () {
+      for (const [x1, z1, x2, z2] of regions)
+        for (const pass of PASSES)
+          for (const b of boxes(G, x1, z1, x2, z2, pass.include, pass.topDown)) {
+            if (b) run(dim, `fill ${b.x1 + o.x} ${b.y1 + o.y} ${b.z1 + o.z} ${b.x2 + o.x} ${b.y2 + o.y} ${b.z2 + o.z} ${pal[b.m]}`);
+            yield;
+          }
+    })());
+    try {
+      onDone?.(dim, o);
+    } catch (e) {
+      console.warn(`[village] ${e}`);
+    }
+    return true;
+  } catch (e) {
+    console.warn(`[village] rebuild: ${e}`);
+    return false;
+  } finally {
+    names.forEach((n) => run(dim, `tickingarea remove ${n}`));
+    busy = false;
+  }
+}

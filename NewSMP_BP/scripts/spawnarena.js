@@ -46,8 +46,12 @@ export function goArena(player) {
 
 // ---------------------------------------------------------------- the circle is cleared
 // v3.49: the saved circle has the floor too (grass that turned to dirt under a block comes back)
-const SID = "smpspawn:pit2";
-const box = (a) => ({ from: { x: a.x - 21, y: a.y, z: a.z - 21 }, to: { x: a.x + 21, y: a.y + (a.h ?? 4) + 3, z: a.z + 21 } });
+// v3.58: the circle is wider (its size comes from the zone)
+const SID = "smpspawn:pit3";
+const box = (a) => {
+  const R = Math.ceil(a.r ?? 19.5) + 1;
+  return { from: { x: a.x - R, y: a.y, z: a.z - R }, to: { x: a.x + R, y: a.y + (a.h ?? 4) + 3, z: a.z + R } };
+};
 /** saves the empty circle (called by spawn.js right after the village is built) */
 export function saveArenaFloor() {
   const z = getZone();
@@ -165,6 +169,40 @@ export function grassArenaFloor(done) {
 system.runInterval(() => {
   if (world.getDynamicProperty("smp:pitgrass") || !getZone()?.arena) return;
   if (world.getAllPlayers().length) grassArenaFloor(() => log("SYSTEM", "server", "the arena floor is grass now"));
+}, 200);
+
+// ---------------------------------------------------------------- 🐄 no animals in the circle (v3.58)
+// The grass is lit (no monsters), but animals could still appear on it:
+// a new one in the circle is removed at once, and a sweep every 10 s takes
+// out any that walked in (not named / tamed / leashed ones).
+const PASSIVE = new Set(
+  "cow mooshroom pig sheep chicken rabbit goat horse donkey mule llama camel armadillo frog fox panda polar_bear ocelot cat wolf parrot bee turtle sniffer"
+    .split(" ")
+    .map((t) => "minecraft:" + t)
+);
+const keepIt = (e) => {
+  try {
+    return !!e.nameTag || !!e.getComponent("minecraft:is_tamed") || !!e.getComponent("minecraft:leashable")?.isLeashed;
+  } catch {
+    return true;
+  }
+};
+world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
+  try {
+    if (!PASSIVE.has(entity.typeId) || cause === "Loaded" || !getZone()?.arena) return;
+    if (entInPit(entity) && !keepIt(entity)) entity.remove();
+  } catch {}
+});
+system.runInterval(() => {
+  const z = getZone();
+  const a = z?.arena;
+  if (!a || !world.getAllPlayers().length) return;
+  try {
+    const dim = world.getDimension(z.dim);
+    if (!dim.getBlock({ x: a.x, y: a.y, z: a.z })) return;
+    for (const e of dim.getEntities({ location: { x: a.x + 0.5, y: a.y + 2, z: a.z + 0.5 }, maxDistance: (a.r ?? 20) + 1, excludeTypes: ["minecraft:player", "minecraft:item"] }))
+      if (PASSIVE.has(e.typeId) && entInPit(e) && !keepIt(e)) e.remove();
+  } catch {}
 }, 200);
 
 // ---------------------------------------------------------------- AFK money at spawn

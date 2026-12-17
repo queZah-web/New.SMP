@@ -7,6 +7,8 @@
 import { M, HALF, SIZE, Y0, YTOP, hash, fbm, simplifyInterior } from "./generator.js";
 import { TERRACE } from "./terrace.js";
 
+// v3.58: the arena circle: radius 23.5 (was 19.5), the pit wall 8 high (was 4)
+export const ARENA_PIT = 23.5, ARENA_WALL = 8;
 export const SPAWN_POINT = { x: 0.5, y: 68, z: 4.5 };
 // ---- where the SMP things go (grid coordinates; spawn.js adds the offset) ----
 const rad = (a) => (a * Math.PI) / 180;
@@ -21,7 +23,8 @@ export const VILLAGE_LAYOUT = {
   // the spawn waystone (random teleport) on the dais, front-left of the spawn point
   waystone: { x: -3, y: 68, z: 3 },
   // the arena (south-west): the fighting circle, the gate (east side), the signs
-  arena: { x: -60, y: 64, z: 60, pit: 19.5, wall: 4 },
+  // v3.58: a wider circle (4 rows of the stands are gone), a higher pit wall
+  arena: { x: -60, y: 64, z: 60, pit: ARENA_PIT, wall: ARENA_WALL },
   gate: { x: -24.5, y: 65, z: 60.5, ry: 90 },
   signs: [
     // v3.54: one short line, low, right over the stone (it covered the terrace)
@@ -322,6 +325,28 @@ function plaza(G) {
   for (let i = 0; i < 8; i++) {
     const a = (i * 45) * Math.PI / 180;
     G.set(Math.round(Math.cos(a) * 6), y + 6, Math.round(Math.sin(a) * 6), M.lantern_hang);
+  }
+  // v3.58: the PRIZE ARC on the ground (south half, in front of the spawn):
+  // a band of dark tiles with a gold edge, a raised pad for each crate and a
+  // round pad for each roulette (the crates / wheels are placed by spawn.js)
+  for (let x = -16; x <= 16; x++)
+    for (let z = 0; z <= 16; z++) {
+      const r = Math.hypot(x, z), a = (Math.atan2(z, x) * 180) / Math.PI;
+      if (a < 2 || a > 178) continue;
+      if (r >= 9.5 && r <= 12.5) G.set(x, y, z, r > 12 || r < 10 ? M.gold_block : M.polished_deepslate);
+    }
+  for (const c of TERRACE.crates) {
+    G.box(c.x - 1, y, c.z - 1, c.x + 1, y, c.z + 1, M.chiseled_stone_bricks);
+    G.set(c.x, y, c.z, M.polished_blackstone);
+  }
+  for (const w of [TERRACE.tools, TERRACE.armor]) {
+    const wx = Math.floor(w.x), wz = Math.floor(w.z);
+    for (let dx = -2; dx <= 2; dx++)
+      for (let dz = -2; dz <= 2; dz++) {
+        const rr = Math.hypot(dx, dz);
+        if (rr > 2.3) continue;
+        G.set(wx + dx, y, wz + dz, rr > 1.5 ? M.gold_block : M.deepslate_tiles);
+      }
   }
   // lanterns around the square
   for (let i = 0; i < 8; i++) {
@@ -774,7 +799,10 @@ function portalGate(G) {
 export const PIT_MID = 5.5; // the arena middle (kept), grass outside it
 function arena(G) {
   const { x: cx, z: cz, y, R } = ARENA;
-  const PIT = 19.5, STAND = 28.5, WALL = 29.5;
+  // v3.58: 4 rows of the stands are gone, the circle is that much wider.
+  // The pit wall is 8 high (a real colosseum), the 4 rows left climb from
+  // its top (y+9) to the walkway (y+13).
+  const PIT = ARENA_PIT, STAND = 28.5, WALL = 29.5, PW = ARENA_WALL;
   const stone = (x, yy, z) => pick([M.stone_bricks, M.stone_bricks, M.mossy_stone_bricks, M.cracked_stone_bricks], hash(x, yy, z, 67));
   for (let x = cx - R - 5; x <= cx + R + 5; x++) for (let z = cz - R - 5; z <= cz + R + 5; z++) if (Math.hypot(x - cx, z - cz) <= R + 4) mark(x, z);
   for (let x = cx - R - 1; x <= cx + R + 1; x++)
@@ -783,17 +811,21 @@ function arena(G) {
       if (r > R + 0.5) continue;
       const h = hash(x, 0, z, 65);
       if (r <= PIT) { // fighting pit
-        // v3.49: grass everywhere, only the middle (gold + ring) stays
-        G.set(x, y, z, r > PIT_MID ? M.grass : r < 1.5 ? M.gold_block : r < 3.5 ? M.chiseled_stone_bricks : r > 4.5 ? M.stone_bricks : h < 0.6 ? M.sand : M.coarse_dirt);
+        // grass everywhere, only the middle (gold + ring) stays; a stone ring along the wall
+        let m = r > PIT_MID ? M.grass : r < 1.5 ? M.gold_block : r < 3.5 ? M.chiseled_stone_bricks : r > 4.5 ? M.stone_bricks : h < 0.6 ? M.sand : M.coarse_dirt;
+        if (r > PIT - 1) m = M.stone_bricks;
+        G.set(x, y, z, m);
         G.set(x, y - 1, z, M.stone);
-      } else if (r <= PIT + 1) { // high pit wall: fighters can't climb out
-        for (let yy = y; yy <= y + 4; yy++) G.set(x, yy, z, yy === y + 4 ? M.chiseled_stone_bricks : stone(x, yy, z));
-        G.set(x, y + 5, z, M.spruce_fence);
-      } else if (r <= STAND) { // raised stands for the spectators
+        for (let yy = y + 1; yy <= y + PW + 4; yy++) G.set(x, yy, z, M.air);
+      } else if (r <= PIT + 1) { // the high pit wall: fighters can't climb out
+        for (let yy = y; yy <= y + PW; yy++) G.set(x, yy, z, yy === y + PW ? M.chiseled_stone_bricks : yy === y + 4 ? M.polished_andesite : stone(x, yy, z));
+        G.set(x, y + PW + 1, z, M.spruce_fence);
+      } else if (r <= STAND) { // 4 rows for the spectators
         const t = Math.floor(r - (PIT + 1));
-        const top = y + 5 + t;
+        const top = y + PW + 1 + t;
         for (let yy = y; yy < top; yy++) G.set(x, yy, z, M.stone_bricks);
         G.set(x, top, z, t % 2 ? M.spruce_planks : M.stone_bricks);
+        for (let yy = top + 1; yy <= y + 16; yy++) G.set(x, yy, z, M.air);
       } else if (r <= WALL) { // walkway on top
         for (let yy = y; yy <= y + 13; yy++) G.set(x, yy, z, M.stone_bricks);
         G.set(x, y + 13, z, M.polished_andesite);
@@ -809,10 +841,13 @@ function arena(G) {
         if (r > R - 0.5 && Math.floor((a + Math.PI) * R / 2) % 2 === 0) G.set(x, y + 17, z, stone(x, 99, z));
       }
     }
-  // lanterns on the pit wall and the walkway
+  // lanterns on the pit wall (a ring of light over the fight) and on the walkway
+  for (let i = 0; i < 32; i++) {
+    const a = i * 11.25 * Math.PI / 180;
+    G.set(cx + Math.round(Math.cos(a) * (PIT + 0.5)), y + PW + 1, cz + Math.round(Math.sin(a) * (PIT + 0.5)), i % 2 ? M.spruce_fence : M.lantern);
+  }
   for (let i = 0; i < 24; i++) {
     const a = i * 15 * Math.PI / 180;
-    G.set(cx + Math.round(Math.cos(a) * (PIT + 0.5)), y + 6, cz + Math.round(Math.sin(a) * (PIT + 0.5)), M.lantern);
     G.set(cx + Math.round(Math.cos(a) * WALL), y + 14, cz + Math.round(Math.sin(a) * WALL), M.lantern);
   }
   // fighters' tunnels: east (open) and west (barred)
@@ -824,9 +859,11 @@ function arena(G) {
       G.set(x, y, z, M.cobble);
       if (d < PIT + 1.5 && x < cx) for (let yy = y + 1; yy <= y + 4; yy++) G.set(x, yy, z, Math.abs(z - cz) < 2 ? M.iron_bars : M.stone_bricks);
     }
-  // spectator staircases (north and south) climbing up onto the stands
+  // gold frames over both gates
+  for (const sx of [-1, 1]) for (let z = cz - 2; z <= cz + 2; z++) G.set(cx + sx * Math.ceil(PIT), y + 6, z, M.gold_block);
+  // spectator staircases (north and south): from outside up to the front row (y+9)
   for (const sg of [-1, 1]) {
-    for (let d = R + 1; d >= 22; d--) {
+    for (let d = R + 1; d >= Math.ceil(PIT + 1.5); d--) {
       const z = cz + sg * d, f = y + 1 + (R - d);
       for (let x = cx - 1; x <= cx + 1; x++) {
         if (d === R + 1) { G.set(x, y, z, M.cobble); continue; }
@@ -838,19 +875,24 @@ function arena(G) {
     }
   }
   // royal box on the west stands, over the barred gate
-  for (let d = 22; d <= 28; d++)
+  for (let d = Math.ceil(PIT + 1.5); d <= 28; d++)
     for (let z = cz - 4; z <= cz + 4; z++) {
       const x = cx - d, edge = Math.abs(z - cz) === 4;
-      const top = y + 5 + Math.floor(d - (PIT + 1));
+      const top = y + PW + 1 + Math.floor(d - (PIT + 1));
       G.set(x, top, z, edge ? M.stone_bricks : M.red_wool);
-      if (edge && (d === 22 || d === 28)) G.box(x, top + 1, z, x, y + 17, z, M.spruce_log);
+      if (edge && (d === Math.ceil(PIT + 1.5) || d === 28)) G.box(x, top + 1, z, x, y + 17, z, M.spruce_log);
       G.set(x, y + 18, z, (d + z) % 2 ? M.red_wool : M.yellow_wool);
     }
-  for (let z = cz - 4; z <= cz + 4; z++) G.set(cx - 21, y + 5, z, M.gold_block);
-  // obstacles in the pit
-  for (const [dx, dz] of [[9, 9], [-9, 9], [9, -9], [-9, -9]]) {
+  for (let z = cz - 4; z <= cz + 4; z++) G.set(cx - Math.ceil(PIT), y + PW, z, M.gold_block);
+  // obstacles in the pit: 4 pillars to hide behind + 4 low walls
+  for (const [dx, dz] of [[11, 11], [-12, 11], [11, -12], [-12, -12]]) {
     G.box(cx + dx, y + 1, cz + dz, cx + dx + 1, y + 3, cz + dz + 1, M.mossy_stone_bricks);
-    G.set(cx + dx, y + 4, cz + dz, M.chiseled_stone_bricks);
+    G.box(cx + dx, y + 4, cz + dz, cx + dx + 1, y + 4, cz + dz + 1, M.chiseled_stone_bricks);
+  }
+  for (const [dx, dz, ax] of [[0, 15, 1], [0, -15, 1], [15, 0, 0], [-15, 0, 0]]) {
+    if (!ax) continue; // (east / west: the gates' way stays free)
+    G.box(cx + dx - 2, y + 1, cz + dz, cx + dx + 2, y + 1, cz + dz, M.stone_bricks);
+    G.box(cx + dx - 2, y + 2, cz + dz, cx + dx + 2, y + 2, cz + dz, M.spruce_fence);
   }
   // four big towers with pointed roofs and banners
   for (const a of [45, 135, 225, 315]) {

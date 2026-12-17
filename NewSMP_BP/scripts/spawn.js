@@ -10,9 +10,8 @@ import { rememberBack } from "./extras.js";
 import { isStaff } from "./ranks.js";
 import { log } from "./logs.js";
 import { afterCountdown, tpWaitSecs } from "./tpwait.js";
-import { buildVillage, villageBusy, villageOffset } from "./villagebuild.js";
+import { buildVillage, villageBusy, villageOffset, rebuildRegions } from "./villagebuild.js";
 import { VILLAGE_LAYOUT } from "./village/village.js";
-import { terraceOps, TERRACE_PALETTE } from "./village/terrace.js";
 import { placeSpawnWaystone } from "./waystones.js";
 import { placeCrate, clearCrateSpots } from "./crates.js";
 import { getZone, setZone } from "./spawnzone.js";
@@ -302,10 +301,10 @@ export function openSpawnAdmin(player, goBack) {
   });
   f.set(25, {
     icon: icon("minecraft:chest"),
-    name: "§6§l🎰 Prize Terrace + Waystone",
-    lore: ["§7Builds the prize terrace (a", "§7second floor in front of the", "§7spawn) and puts the 5 crates,", "§7the 2 roulettes, the leader-", "§7boards, the signs and the", "§7spawn waystone (RTP) on their", "§7places (no rebuild).", "§7Stand at the spawn.", "", "§eClick to place"],
+    name: "§6§l🎰 Prize Arc + Arena",
+    lore: ["§7Rebuilds (the same design) the", "§7south half of the square with", "§7the 5 crates, the 2 roulettes,", "§7the leaderboards, and the arena.", "§7Nothing else is touched.", "§8(A village from before v3.58", "§8gets it once by itself.)", "", villageBusy() ? "§eWorking..." : "§eClick to rebuild"],
     onClick: (p) => {
-      replacePrizes(p);
+      rebuildParts(p, [PLAZA_PART, ARENA_PART]);
       reopen(p);
     },
   });
@@ -393,24 +392,10 @@ function startVillage(admin, dimId, o, old) {
   buildVillage(admin, dimId, o, old, (dim, at) => finishVillage(admin, dim, at));
 }
 /** the crates, the 2 roulettes, the leaderboards and the signs of the village (o = its offset) */
-/** v3.46: the prize terrace (second floor) — a few hundred small /fill, ~40 a tick */
-function buildTerrace(dim, o, done) {
-  const pal = {};
-  for (const [k, list] of Object.entries(TERRACE_PALETTE)) pal[k] = list.find((id) => BlockTypes.get(id.split(" ")[0])) ?? "minecraft:air";
-  const ops = terraceOps();
-  system.runJob((function* () {
-    let n = 0;
-    for (const [x1, y1, z1, x2, y2, z2, m] of ops) {
-      try {
-        dim.runCommand(`fill ${o.x + x1} ${o.y + y1} ${o.z + z1} ${o.x + x2} ${o.y + y2} ${o.z + z2} ${pal[m]}`);
-      } catch {}
-      if (++n % 40 === 0) yield;
-    }
-    done();
-  })());
-}
+// v3.58: no prize terrace any more: the crates, roulettes and leaderboards stand
+// on the ground of the square (the prize arc is part of the village design)
 function placePrizes(dim, o) {
-  buildTerrace(dim, o, () => placePrizesNow(dim, o));
+  placePrizesNow(dim, o);
 }
 function placePrizesNow(dim, o) {
   const L = VILLAGE_LAYOUT;
@@ -456,21 +441,50 @@ const tidyRun = system.runInterval(() => {
     world.setDynamicProperty(TIDY, true);
   } catch {}
 }, 200);
-/** /opr → Spawn: put the crates, roulettes and signs on their places again (no rebuild) */
-function replacePrizes(admin) {
+// v3.58: the parts of the village that changed: the south half of the square
+// (the old prize terrace goes, the prize arc comes) and the arena (wider circle)
+const ARENA_PART = (() => {
+  const A = VILLAGE_LAYOUT.arena;
+  return [A.x - 38, A.z - 38, A.x + 38, A.z + 38];
+})();
+const PLAZA_PART = [-20, -1, 20, 20];
+function afterRebuild(dim, o) {
+  const A = VILLAGE_LAYOUT.arena;
+  const z = getZone();
+  if (z) setZone({ ...z, arena: { x: o.x + A.x, y: o.y + A.y, z: o.z + A.z, r: A.pit, h: A.wall } });
+  try {
+    // old wheels / texts / items in the rebuilt parts
+    for (const e of dim.getEntities({ location: { x: o.x, y: o.y + 70, z: o.z + 8 }, maxDistance: 30 }))
+      if (e.typeId === "minecraft:item" || (e.typeId === "smp:hologram" && e.hasTag("smp_lb"))) e.remove();
+  } catch {}
+  placePrizesNow(dim, o);
+  saveArenaFloor();
+  world.setDynamicProperty("smp:spawn58", true);
+}
+function rebuildParts(admin, parts) {
   const z = getZone();
   if (!z?.arena) return fail(admin, "Build the village spawn first.");
-  const dim = world.getDimension(z.dim);
-  const o = { x: z.x, y: z.y - 65, z: z.z };
-  try {
-    if (!dim.getBlock({ x: o.x, y: o.y + 66, z: o.z })) return fail(admin, "Go to the spawn first (it must be loaded).");
-  } catch {
-    return fail(admin, "Go to the spawn first (it must be loaded).");
-  }
-  placePrizes(dim, o);
-  ok(admin, "Building the prize terrace… the crates, roulettes, leaderboards, signs and the spawn waystone go on it in a moment.");
-  log("ADMIN", admin.name, "placed the spawn crates + roulettes again");
+  if (villageBusy()) return fail(admin, "Busy: wait a moment.");
+  ok(admin, "Rebuilding... (about a minute, the parts load by themselves)");
+  log("ADMIN", admin.name, "rebuilt the prize arc + the arena");
+  rebuildRegions(z.dim, { x: z.x, y: z.y - 65, z: z.z }, parts, (dim, o) => {
+    afterRebuild(dim, o);
+    try {
+      if (admin.isValid) ok(admin, "§aDone:§r the prize arc and the arena are rebuilt.");
+    } catch {}
+  });
 }
+// a village built before v3.58: rebuilt once by itself (only these 2 parts)
+const R58 = system.runInterval(() => {
+  if (world.getDynamicProperty("smp:spawn58")) return system.clearRun(R58);
+  const z = getZone();
+  if (!z?.arena || villageBusy() || !world.getAllPlayers().length) return;
+  world.setDynamicProperty("smp:spawn58", true); // (once, even if it is cut off)
+  log("SYSTEM", "server", "rebuilding the prize arc + the arena (v3.58)");
+  rebuildRegions(z.dim, { x: z.x, y: z.y - 65, z: z.z }, [PLAZA_PART, ARENA_PART], afterRebuild).then((done) => {
+    if (!done) world.setDynamicProperty("smp:spawn58", undefined); // try again later
+  });
+}, 600);
 /** after the village: spawn point, protection, crates, roulettes, leaderboards, arena */
 function finishVillage(admin, dim, o) {
   const L = VILLAGE_LAYOUT;
@@ -490,6 +504,7 @@ function finishVillage(admin, dim, o) {
   placePrizes(dim, o);
   world.setDynamicProperty("smp:pitgrass", true); // a new build has the grass floor already
   world.setDynamicProperty(TIDY, true);
+  world.setDynamicProperty("smp:spawn58", true);
   saveArenaFloor();
   for (const p of world.getAllPlayers()) {
     try {
@@ -497,7 +512,7 @@ function finishVillage(admin, dim, o) {
     } catch {}
   }
   try {
-    if (admin.isValid) admin.sendMessage("§a§l🏘 The village spawn is ready: §r§7spawn point, protection (200 x 200), the prize terrace (crates, roulettes, leaderboards — up the stairs in front of the spawn), the 🗿 spawn waystone (random teleport), the ⚔ Arena (south-west, §e/arena§7).");
+    if (admin.isValid) admin.sendMessage("§a§l🏘 The village spawn is ready: §r§7spawn point, protection (200 x 200), the prize arc (crates, roulettes, leaderboards — in front of the spawn), the 🗿 spawn waystone (random teleport), the ⚔ Arena (south-west, §e/arena§7).");
   } catch {}
   log("ADMIN", admin.name ?? "?", "village spawn setup done");
 }

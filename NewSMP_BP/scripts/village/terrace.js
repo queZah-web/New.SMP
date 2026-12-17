@@ -21,12 +21,15 @@ for (const a of [12, 40, 66, 114, 140, 168])
 const isPillar = (x, z) => PILLARS.some(([px, pz]) => px === x && pz === z);
 const STAIR = 2; // the stairs: x -2..2
 
+// v3.58: no second floor any more — the crates, the 2 roulettes and the
+// leaderboards stand ON THE GROUND of the spawn square (village.js draws the
+// prize arc under them). Coordinates: grid, y 67 = standing on the square.
+const G_Y = 67;
 export const TERRACE = {
-  crates: [["common", 50], ["rare", 70], ["mythic", 90], ["epic", 110], ["legendary", 130]].map(([k, a]) => ({ k, x: Math.round(12.5 * Math.cos(rad(a))), y: T_FLOOR + 1, z: Math.round(12.5 * Math.sin(rad(a))) })),
-  tools: { x: 12.5, y: T_FLOOR + 1, z: 5.5, yaw: 115 },
-  armor: { x: -11.5, y: T_FLOOR + 1, z: 5.5, yaw: -115 },
-  boards: [["money", 128], ["kills", 104], ["xp", 76], ["hearts", 52]].map(([kind, a]) => ({ kind, x: Math.round(17.5 * Math.cos(rad(a))) + 0.5, y: T_FLOOR + 6.5, z: Math.round(17.5 * Math.sin(rad(a))) + 0.5 })),
-  // v3.54: no big sign over the stairs any more (it covered the crates)
+  crates: [["common", 45], ["rare", 67], ["mythic", 90], ["epic", 113], ["legendary", 135]].map(([k, a]) => ({ k, x: Math.round(11 * Math.cos(rad(a))), y: G_Y, z: Math.round(11 * Math.sin(rad(a))) })),
+  tools: { x: 12.5, y: G_Y, z: 2.5, yaw: 100 },
+  armor: { x: -11.5, y: G_Y, z: 2.5, yaw: -100 },
+  boards: [["money", 124], ["kills", 104], ["xp", 76], ["hearts", 56]].map(([kind, a]) => ({ kind, x: Math.round(15.5 * Math.cos(rad(a))) + 0.5, y: G_Y + 4.8, z: Math.round(15.5 * Math.sin(rad(a))) + 0.5 })),
 };
 
 /** the /fill jobs, in order: [x1, y1, z1, x2, y2, z2, material] (grid coordinates).
