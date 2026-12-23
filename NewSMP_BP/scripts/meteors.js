@@ -62,10 +62,23 @@ function scan(p) {
   }
   return { inv, bar };
 }
+// the inventory is only read again when it changed (or every 5 s: the effects are topped up)
+const invDirty = new Set();
+try {
+  world.afterEvents.playerInventoryItemChange.subscribe(({ player }) => invDirty.add(player.id));
+} catch {}
+let stoneRound = 0;
+const wasEvent = new Set();
 system.runInterval(() => {
+  stoneRound++;
   for (const p of world.getAllPlayers()) {
     try {
-      const { inv, bar } = inEvent(p) ? { inv: new Set(), bar: [] } : scan(p);
+      const ev = inEvent(p);
+      if (!invDirty.has(p.id) && stoneRound % 5 && ev === wasEvent.has(p.id)) continue;
+      invDirty.delete(p.id);
+      if (ev) wasEvent.add(p.id);
+      else wasEvent.delete(p.id);
+      const { inv, bar } = ev ? { inv: new Set(), bar: [] } : scan(p);
       const had = active.get(p.id) ?? new Set();
       for (const s of STONES) {
         if (inv.has(s.key)) {

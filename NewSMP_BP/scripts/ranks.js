@@ -40,26 +40,39 @@ function moneyLine(n) {
 }
 const rcfg = () => ({ ...rankDefaults, ...getSettings() });
 
+// v3.62: read once and kept in memory (it is asked on every hit / block / name tag)
+let ownerCache, namesCache;
 export function ownerInfo() {
+  if (ownerCache !== undefined) return ownerCache;
   try {
-    return JSON.parse(world.getDynamicProperty("smp:owner") ?? "null");
+    ownerCache = JSON.parse(world.getDynamicProperty("smp:owner") ?? "null");
   } catch {
-    return null;
+    ownerCache = null;
   }
+  return ownerCache;
+}
+function setOwnerProp(json) {
+  world.setDynamicProperty("smp:owner", json);
+  ownerCache = undefined;
 }
 // v3.61: more owners by NAME (ZahraaBelle always, unless the console removes
 // her). The console manages them: /scriptevent zy:owner add|remove|set|list <name>
 const EXTRA = "smp:owners"; // ["zahraabelle", ...] (lower case)
 const key = (n) => String(n ?? "").trim().toLowerCase();
 export function ownerNames() {
+  if (namesCache) return namesCache;
   try {
     const v = world.getDynamicProperty(EXTRA);
-    return v === undefined ? ["zahraabelle"] : JSON.parse(v);
+    namesCache = v === undefined ? ["zahraabelle"] : JSON.parse(v);
   } catch {
-    return ["zahraabelle"];
+    namesCache = ["zahraabelle"];
   }
+  return namesCache;
 }
-const saveOwnerNames = (l) => world.setDynamicProperty(EXTRA, JSON.stringify([...new Set(l.map(key).filter(Boolean))]));
+const saveOwnerNames = (l) => {
+  world.setDynamicProperty(EXTRA, JSON.stringify([...new Set(l.map(key).filter(Boolean))]));
+  namesCache = undefined;
+};
 export const isOwner = (p) => {
   try {
     return (!!ownerInfo()?.id && ownerInfo().id === p.id) || ownerNames().includes(key(p.name));
@@ -110,7 +123,7 @@ export function rankLabel(p) {
 }
 
 function setOwner(player) {
-  world.setDynamicProperty("smp:owner", JSON.stringify({ id: player.id, name: player.name, since: Date.now(), crown: false }));
+  setOwnerProp(JSON.stringify({ id: player.id, name: player.name, since: Date.now(), crown: false }));
   try {
     player.addTag("smp_admin");
     player.addTag("smp_owner");
@@ -175,7 +188,7 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
   }
   if (c === "remove" || c === "del") {
     saveOwnerNames(ownerNames().filter((n) => n !== key(name)));
-    if (main?.id && key(main.name) === key(name)) world.setDynamicProperty("smp:owner", JSON.stringify({ id: null, name: "", since: Date.now(), crown: true }));
+    if (main?.id && key(main.name) === key(name)) setOwnerProp(JSON.stringify({ id: null, name: "", since: Date.now(), crown: true }));
     log("ADMIN", "console", `owner removed: ${name}`);
     ownerTags();
     return say(`§e${name} is not an owner any more. §7Owners: §f${list()}`);
@@ -194,7 +207,7 @@ export function ownerCrownGiven() {
   const o = ownerInfo();
   if (!o || o.crown) return;
   o.crown = true;
-  world.setDynamicProperty("smp:owner", JSON.stringify(o));
+  setOwnerProp(JSON.stringify(o));
 }
 
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
@@ -212,7 +225,7 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
       } catch {}
     if (ownerInfo()?.id === player.id) {
       const o = ownerInfo();
-      if (o.name !== player.name) world.setDynamicProperty("smp:owner", JSON.stringify({ ...o, name: player.name }));
+      if (o.name !== player.name) setOwnerProp(JSON.stringify({ ...o, name: player.name }));
     }
     updateTag(player);
   }, 20);
@@ -289,7 +302,7 @@ system.runInterval(() => {
   for (const p of world.getAllPlayers()) {
     if (lastTag.get(p.id)?.includes("§l")) updateTag(p, true);
   }
-}, 2);
+}, 3);
 export function refreshTags() {
   lastTag.clear();
   for (const p of world.getAllPlayers()) updateTag(p);

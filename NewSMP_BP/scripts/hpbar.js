@@ -117,34 +117,46 @@ world.afterEvents.entityHealthChanged.subscribe(({ entity }) => {
     } else if (tagged.has(entity.id)) setMob(entity);
   } catch {}
 });
-// twice a second: which mobs are near a player, the white part going away
+// which mobs are near a player: every player is looked at once a second (half of
+// them each run, so the work is spread out); the white part going away twice a second
+const seen = new Map(); // mob id -> last tick a player was near it
+let run = 0;
 system.runInterval(() => {
   const c = cfg();
-  const want = new Set();
+  const now = system.currentTick;
+  run++;
   const range = HB_RANGE[c.hbRange] ?? 16;
-  for (const p of world.getAllPlayers()) {
+  const players = world.getAllPlayers();
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i];
+    // players: the white part goes away after a hit
+    const h = hit.get(p.id);
+    if (h && h.until <= now && h.until > now - 12) retag(p);
+    if (!c.hbMobs || (i + run) % 2) continue;
     let list = [];
     try {
-      list = p.dimension.getEntities({ location: p.location, maxDistance: range + 16, excludeFamilies: ["inanimate"], excludeTypes: ["minecraft:player"] });
+      list = p.dimension.getEntities({ location: p.location, maxDistance: range + 16, excludeFamilies: ["inanimate"], excludeTypes: ["minecraft:player", "minecraft:item"] });
     } catch {}
     let n = 0;
     for (const e of list) {
       try {
         if (!ok2(e)) continue;
-        const near = c.hbMobs && n < MAX_PER_PLAYER && !hidden(e) && Math.hypot(e.location.x - p.location.x, e.location.y - p.location.y, e.location.z - p.location.z) <= range;
+        const near = n < MAX_PER_PLAYER && !hidden(e) && Math.hypot(e.location.x - p.location.x, e.location.y - p.location.y, e.location.z - p.location.z) <= range;
         if (near) {
           n++;
-          want.add(e.id);
+          seen.set(e.id, now);
           setMob(e);
-        } else if (!want.has(e.id) && (tagged.has(e.id) || (e.nameTag ?? "").includes(HP_MARK))) clearMob(e); // also old lines left after a restart
+        } else if (!tagged.has(e.id) && (e.nameTag ?? "").includes(HP_MARK)) clearMob(e); // old lines left after a restart
       } catch {}
     }
-    // players: the white part goes away after a hit
-    const h = hit.get(p.id);
-    if (h && h.until <= system.currentTick && h.until > system.currentTick - 12) retag(p);
   }
-  for (const [id, e] of tagged) if (!want.has(id)) clearMob(e);
-  const now = system.currentTick;
+  // not near anybody for a while (or the lines are off): back to the plain name
+  for (const [id, e] of tagged)
+    if (!c.hbMobs || (seen.get(id) ?? 0) < now - 25) {
+      seen.delete(id);
+      clearMob(e);
+    }
+  if (seen.size > tagged.size + 200) for (const id of seen.keys()) if (!tagged.has(id)) seen.delete(id);
   for (const [id, h] of hit) if (h.until < now - 40) hit.delete(id);
 }, 10);
 world.afterEvents.entityDie.subscribe(({ deadEntity }) => {

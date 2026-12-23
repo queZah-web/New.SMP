@@ -116,15 +116,27 @@ function tag(c, size = c.size, skipSlot = -1, player) {
   }
 }
 
-// players' inventories (hotbar + backpack)
+// players' inventories (hotbar + backpack): only when something in them changed
+// (+ one slow round now and then, e.g. after a rank change made the prices different)
+const dirty = new Set();
+try {
+  world.afterEvents.playerInventoryItemChange.subscribe(({ player }) => dirty.add(player.id));
+} catch {}
+world.afterEvents.playerSpawn.subscribe(({ player }) => dirty.add(player.id));
+let round = 0;
 system.runInterval(() => {
+  round++;
+  const slow = round % 25 === 0; // ~ every 5 s: everybody, just in case
+  if (!slow && !dirty.size) return;
   for (const p of world.getAllPlayers()) {
+    if (!slow && !dirty.has(p.id)) continue;
+    dirty.delete(p.id);
     try {
       const c = getContainer(p);
       if (c) tag(c, c.size, p.selectedSlotIndex, p);
     } catch {}
   }
-}, 2);
+}, 4);
 
 // chests / barrels / shulkers... a player opened recently
 const opened = new Map(); // key -> { block, until }
@@ -168,6 +180,7 @@ world.afterEvents.entitySpawn.subscribe(({ entity }) => {
   if (born.size > 3000) born.clear();
 });
 system.runInterval(() => {
+  if (!born.size) return; // no item on the ground since the start
   const now = Date.now();
   for (const p of world.getAllPlayers()) {
     try {
@@ -200,4 +213,4 @@ system.runInterval(() => {
       }
     } catch {}
   }
-}, 2);
+}, 4);

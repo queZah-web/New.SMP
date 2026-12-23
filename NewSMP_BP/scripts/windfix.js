@@ -28,7 +28,7 @@ const ARMOR = [
   [EquipmentSlot.Legs, "minecraft:netherite_leggings"],
   [EquipmentSlot.Feet, "minecraft:netherite_boots"],
 ];
-const fall = new Map(), targets = new Map();
+const fall = new Map(), targets = new Map(), maceUsers = new Map();
 let tick = 0;
 
 const enchOf = (it) => {
@@ -143,8 +143,19 @@ system.runInterval(() => {
     return;
   }
   try {
-    for (const p of world.getAllPlayers()) {
+    // only players holding a Wind Burst mace (checked twice a second) are followed
+    if (tick % 10 === 1) {
+      maceUsers.clear();
+      for (const p of world.getAllPlayers()) if (maceLevel(p)) maceUsers.set(p.id, p);
+      for (const id of fall.keys()) if (!maceUsers.has(id)) fall.delete(id);
+    }
+    if (!maceUsers.size) {
+      if (targets.size) targets.clear();
+      return;
+    }
+    for (const p of maceUsers.values()) {
       try {
+        if (!p.isValid) continue;
         const y = p.location.y;
         const tr = fall.get(p.id);
         if (!tr) {
@@ -186,7 +197,10 @@ system.runInterval(() => {
     for (const [id, v] of targets) if (tick - v.t > STALE) targets.delete(id);
   } catch {}
 }, 1);
-world.afterEvents.playerLeave.subscribe(({ playerId }) => fall.delete(playerId));
+world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+  fall.delete(playerId);
+  maceUsers.delete(playerId);
+});
 // a smash that connects (also on a shield) throws the netherite player up
 world.afterEvents.entityHitEntity.subscribe(({ damagingEntity: p }) => {
   try {

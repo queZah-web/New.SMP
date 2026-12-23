@@ -46,13 +46,26 @@ function giveOrDrop(player, items) {
   }
 }
 
-// players: inventory, ender chest, offhand — every second
+// players: inventory, ender chest, offhand — only when the inventory changed
+// (the ender chest and everybody once every 10 s)
+const invDirty = new Set();
+try {
+  world.afterEvents.playerInventoryItemChange.subscribe(({ player, itemStack }) => {
+    if (itemStack && isBundle(itemStack.typeId)) invDirty.add(player.id);
+  });
+} catch {}
+let bRound = 0;
 system.runInterval(() => {
   if (!setting("banBundles")) return;
+  bRound++;
+  const full = bRound % 10 === 0;
+  if (!full && !invDirty.size) return;
   for (const p of world.getAllPlayers()) {
+    if (!full && !invDirty.has(p.id)) continue;
+    invDirty.delete(p.id);
     let removed = 0;
     const spill = [];
-    for (const c of [p.getComponent("minecraft:inventory")?.container, p.getComponent("minecraft:ender_inventory")?.container]) {
+    for (const c of [p.getComponent("minecraft:inventory")?.container, full ? p.getComponent("minecraft:ender_inventory")?.container : undefined]) {
       const r = stripContainer(c);
       removed += r.removed;
       spill.push(...r.spill);
@@ -74,7 +87,21 @@ system.runInterval(() => {
   }
 }, 20);
 
-// dropped bundles (so hoppers can't pick them up) — every 2 seconds
+// dropped bundles (so hoppers can't pick them up): when they appear, and a slow sweep every 30 s
+function dropBundle(e) {
+  const st = e.getComponent("minecraft:item")?.itemStack;
+  if (!st || !isBundle(st.typeId)) return;
+  for (const it of contents(st)) e.dimension.spawnItem(it, e.location);
+  e.remove();
+}
+world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+  if (entity?.typeId !== "minecraft:item" || !setting("banBundles")) return;
+  system.run(() => {
+    try {
+      if (entity.isValid) dropBundle(entity);
+    } catch {}
+  });
+});
 system.runInterval(() => {
   if (!setting("banBundles")) return;
   for (const dim of ["overworld", "nether", "the_end"]) {
@@ -86,14 +113,11 @@ system.runInterval(() => {
     }
     for (const e of items) {
       try {
-        const st = e.getComponent("minecraft:item")?.itemStack;
-        if (!st || !isBundle(st.typeId)) continue;
-        for (const it of contents(st)) e.dimension.spawnItem(it, e.location);
-        e.remove();
+        dropBundle(e);
       } catch {}
     }
   }
-}, 40);
+}, 600);
 
 // bundles inside tracked chests / hoppers / barrels — every 10 seconds
 system.runInterval(() => {

@@ -9,7 +9,7 @@ import { setting } from "./settings.js";
 //  side = fuel, output pulled from below), no shulker inside shulker.
 //  Only hoppers near players are handled, so there is no lag.
 // ======================================================================
-const TICKS = 4;
+const TICKS = 8; // v3.62: half as often, twice the items each time (same speed, less work)
 const NEAR = 64;
 const FURNACES = /^minecraft:(furnace|blast_furnace|smoker|lit_furnace|lit_blast_furnace|lit_smoker)$/;
 const SKIP = /^minecraft:(brewing_stand|jukebox|composter|chiseled_bookshelf|crafter|decorated_pot|lectern|beehive|bee_nest|campfire|soul_campfire)$/;

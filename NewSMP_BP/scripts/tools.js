@@ -667,12 +667,12 @@ system.runInterval(() => {
         const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (d < 1) continue;
         // slide towards the player (fast but smooth)
-        const step = Math.min(d, 1.4);
+        const step = Math.min(d, 1.8);
         e.teleport({ x: l.x + (dx / d) * step, y: l.y + (dy / d) * step, z: l.z + (dz / d) * step });
       }
     } catch {}
   }
-}, 3);
+}, 4);
 
 // ---------------------------------------------------------------- admin
 export function openToolsAdmin(admin, goBack) {
@@ -797,12 +797,13 @@ function showFrames(p, blocks, color, key) {
 
 const MAX_PREVIEW = 48;
 function previewFor(p) {
-  const pref = outlinePref(p);
-  if (!pref.on || inEvent(p) || p.getGameMode() === GameMode.Spectator) return null;
+  // cheapest checks first: most players hold no tool at all
   const tool = handTool(p).it?.typeId ?? "";
   const pick = tool.endsWith("_pickaxe"), axe = tool.endsWith("_axe");
   const shovel = tool.endsWith("_shovel");
   if (!pick && !axe && !shovel) return null;
+  const pref = outlinePref(p);
+  if (!pref.on || inEvent(p) || p.getGameMode() === GameMode.Spectator) return null;
   const c = tcfg();
   const hit = p.getBlockFromViewDirection({ maxDistance: 6 });
   if (!hit?.block) return null;
@@ -854,7 +855,7 @@ system.runInterval(() => {
       clearFrames(p.id);
     }
   }
-}, 1);
+}, 2);
 
 world.afterEvents.playerLeave.subscribe(({ playerId }) => clearFrames(playerId));
 // frames are never saved: any left in the world (server stopped while showing) are removed when loaded

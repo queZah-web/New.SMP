@@ -236,7 +236,7 @@ export const resetClearLagTimer = () => (next = 0);
 // ---------------------------------------------------------------- animal limit (less lag)
 // Too many of one animal around (inside mlRadius blocks, default 50 per type):
 //  • a new one (born, spawn egg, natural, dispenser...) dies at once
-//  • every 10 s bigger groups are brought back down to the limit
+//  • every 20 s bigger groups are brought back down to the limit
 // Optional limit for all animals together too (mlTotal).
 const ANIMALS = {
   "minecraft:cow": [["minecraft:beef", 1, 3], ["minecraft:leather", 0, 2]],
@@ -298,7 +298,7 @@ world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
   });
 });
 
-// every 10 s: groups that are already too big (old farms, animals pushed together,
+// every 20 s: groups that are already too big (old farms, animals pushed together,
 // any other way) go back down to the limit. The world is cut in squares as big as
 // the radius; in each square only the limit of each animal stays (babies and
 // animals without a name tag go first; named / tamed ones stay if possible).
@@ -364,4 +364,4 @@ system.runInterval(() => {
       }
     }
   }
-}, 200);
+}, 400);

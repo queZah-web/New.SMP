@@ -115,10 +115,12 @@ function compact(n) {
   if (a >= 1e4) return f(n / 1e3, "K");
   return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
-export function playtime(ms) {
+export function playtime(ms, noSeconds = false) {
   const sec = Math.floor(ms / 1000);
   const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
   if (d > 0) return `${d}d ${h}h ${m}m`;
+  // v3.62 dashboard: minutes only (the screen then changes once a minute, not every second)
+  if (noSeconds) return h > 0 ? `${h}h ${m}m` : m > 0 ? `${m}m` : "<1m";
   if (h > 0) return `${h}h ${m}m ${s}s`;
   if (m > 0) return `${m}m ${s}s`;
   return `${s}s`;
@@ -195,7 +197,7 @@ function body(player, c) {
   if (L.kd) out.push(`${lab}K/D: ${val("§e")}${(r.k / Math.max(1, r.d)).toFixed(2)}`);
   if (L.streak) out.push(`${lab}Streak: ${val("§6")}${r.s ?? 0}`);
   if (L.mobs) out.push(`${lab}Mob Kills: ${val("§2")}${r.m}`);
-  if (L.playtime) out.push(`${lab}Playtime: ${val("§b")}${playtime(r.p)}`);
+  if (L.playtime) out.push(`${lab}Playtime: ${val("§b")}${playtime(r.p, true)}`);
   if (L.online) out.push(`${lab}Online: ${val("§f")}${world.getAllPlayers().length}`);
   if (L.coords) {
     const l = player.location;
@@ -225,11 +227,21 @@ function draw(player, c = cfg(), fast = false) {
       part = { head: MARK + "§" + p.pos + "§" + widthCode(name, text) + name, text };
       lastBody.set(player.id, part);
     }
+    // v3.62: the same screen as last time, sent less than 2 s ago: nothing to send
+    const all = note + part.head + hh + "\u0000" + part.text, now = system.currentTick;
+    const ls = lastSent.get(player.id);
+    if (!fast && ls && ls.s === all && now - ls.t < 40) return;
+    lastSent.set(player.id, { s: all, t: now });
     player.onScreenDisplay.setTitle(note + part.head + hh, { fadeInDuration: 0, stayDuration: 60, fadeOutDuration: 0, subtitle: part.text });
   } catch {}
 }
+const lastSent = new Map();
+world.afterEvents.playerSpawn.subscribe(({ player }) => lastSent.delete(player.id)); // (respawn: draw again at once)
 setNoteRedraw((player) => draw(player, cfg(), true));
-world.afterEvents.playerLeave.subscribe(({ playerId }) => lastBody.delete(playerId));
+world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+  lastBody.delete(playerId);
+  lastSent.delete(playerId);
+});
 
 let ticks = 0;
 let inArena = 0;

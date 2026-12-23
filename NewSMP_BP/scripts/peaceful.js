@@ -25,14 +25,24 @@ const KEY = "smp:peace"; // { on, to, at } — to/at: a change that happens at t
 const FRIEND = "smp:peace_friend"; // { id, name } (the owner's friend)
 const GRANTS = "smp:peace_grants"; // world: { friendId: { id, name } of the owner }
 
+// kept in memory (read every second and on every hit: no need to parse it each time)
+const stCache = new Map();
 function state(p) {
+  let s = stCache.get(p.id);
+  if (s) return { ...s };
   try {
-    return { on: false, ...JSON.parse(p.getDynamicProperty(KEY) ?? "{}") };
+    s = { on: false, ...JSON.parse(p.getDynamicProperty(KEY) ?? "{}") };
   } catch {
-    return { on: false };
+    s = { on: false };
   }
+  stCache.set(p.id, s);
+  return { ...s };
 }
-const setState = (p, s) => p.setDynamicProperty(KEY, JSON.stringify(s));
+const setState = (p, s) => {
+  stCache.set(p.id, { on: false, ...s });
+  p.setDynamicProperty(KEY, JSON.stringify(s));
+};
+world.afterEvents.playerLeave.subscribe(({ playerId }) => stCache.delete(playerId));
 function grants() {
   try {
     return JSON.parse(world.getDynamicProperty(GRANTS) ?? "{}");

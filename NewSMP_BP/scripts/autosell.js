@@ -74,9 +74,22 @@ function toggleItem(player, id) {
 }
 
 // ---------------------------------------------------------------- background selling
+// v3.62: a player's inventory is only looked at when something in it changed (+ every 5 s)
+const asDirty = new Set();
+try {
+  world.afterEvents.playerInventoryItemChange.subscribe(({ player, itemStack }) => {
+    if (itemStack) asDirty.add(player.id);
+  });
+} catch {}
+let asRound = 0;
 system.runInterval(() => {
   if (!setting("autoSell")) return; // turned off by an admin
+  asRound++;
+  const all = asRound % 10 === 0;
+  if (!all && !asDirty.size) return;
   for (const player of world.getAllPlayers()) {
+    if (!all && !asDirty.has(player.id)) continue;
+    asDirty.delete(player.id);
     if (inEvent(player)) continue; // no selling during events
     const s = settings(player);
     if (!s.on || s.set.size === 0) continue;

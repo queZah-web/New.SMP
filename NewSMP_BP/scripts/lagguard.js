@@ -152,7 +152,7 @@ function warnAdmins(k, where, what) {
   for (const p of world.getAllPlayers()) if (isStaff(p)) p.sendMessage(`§c§l⚠ Lag Guard:§r§c ${what} at §e${where}`);
 }
 
-// ---------------------------------------------------------------- entity piles (every 10 s)
+// ---------------------------------------------------------------- entity piles (every 20 s)
 // Monsters are NOT counted here: they have their own limit around every
 // player (mobcap.js). Here: things that pile up and freeze the world.
 const WATCH = {
@@ -220,7 +220,7 @@ system.runInterval(() => {
   add([spawns10, ...spawnHistory], "spawns");
   const score = (ch) => ch.total + (ch.pistons ?? 0) * 0.5 + (ch.spawns ?? 0) * 0.3;
   lastScan = [...chunks.values()].filter((ch) => score(ch) >= 10).sort((a, b) => score(b) - score(a)).slice(0, 21);
-}, 200);
+}, 400);
 // death loot stays (clear lag keeps it too)
 const protectedItem = (e) => {
   try {
@@ -242,7 +242,7 @@ export function openLagGuard(admin, goBack) {
   f.set(4, {
     icon: icon("minecraft:redstone"),
     name: `§f§lServer TPS: ${tc}${t}§7 / 20`,
-    lore: [t >= 18 ? "§aRunning smooth" : t >= 14 ? "§eA little slow" : "§cLagging!", "", "§7Below: the busiest chunks", "§7(last scan, every 10 s)"],
+    lore: [t >= 18 ? "§aRunning smooth" : t >= 14 ? "§eA little slow" : "§cLagging!", "", "§7Below: the busiest chunks", "§7(last scan, every 20 s)"],
   });
   const slots = [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34];
   lastScan.forEach((ch, i) => {
