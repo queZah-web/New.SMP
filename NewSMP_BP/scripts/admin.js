@@ -8,8 +8,7 @@ import { mobcapDefaults } from "./mobcap.js";
 import { oneMaceOn, openMaceAdmin } from "./special.js";
 import { openRouletteAdmin } from "./roulette.js";
 import { openLagGuard, serverTps } from "./lagguard.js";
-import { openPunish, openPunishFor } from "./punish.js";
-import { openMonitor, unseen } from "./monitor.js";
+import { openPunish } from "./punish.js";
 import { openReports } from "./staffcmds.js";
 import { ItemStack, world, system, EquipmentSlot } from "@minecraft/server";
 import { ModalFormData } from "./i18n.js";
@@ -19,7 +18,6 @@ import { headIcon, ICON, fail, fmt, ok, getContainer, prettyName } from "./utils
 import { getMoney, setMoney } from "./economy.js";
 import { catalogItem, shopCategories, invalidateShop } from "./shop.js";
 import { getSettings, saveSettings, getPriceEdits, savePriceEdits } from "./settings.js";
-import { openWhisperLog, openCreativeLog } from "./stafflogs.js";
 import { getLogs, clearLogs, LOG_TYPES, LOG_MINS, logMin, log, timeAgo } from "./logs.js";
 import { getOwners, getChests, removeChestAt, isContainer } from "./chests.js";
 import { ItemTypes } from "@minecraft/server";
@@ -36,7 +34,6 @@ import { xcfg, nvName } from "./extras.js";
 import { wcfg, clearLagNow, resetClearLagTimer, clearLagWhat } from "./worldrules.js";
 import { openClearItems, clKeep, CL_GROUPS } from "./clearitems.js";
 import { openEnchantAdmin } from "./enchants.js";
-import { openValuables } from "./valuables.js";
 import { GROUP_NAME } from "./shoplayout.js";
 import { openRewardsAdmin } from "./rewards.js";
 import { openToolsAdmin } from "./tools.js";
@@ -75,16 +72,11 @@ const DIM = { "minecraft:overworld": "Overworld", "minecraft:nether": "Nether", 
 export function openAdmin(player) {
   if (!guard(player)) return;
   const f = new ChestForm("§4§lAdmin Panel");
-  // v3.27: tidy layout — Monitoring on top (the most important), then
-  // players / economy, then the server, then events and fun
-  const sus = unseen(player, "sus");
+  // v3.63: the monitoring is gone (less lag) — the staff tools that stay are here
   f.set(4, {
     icon: icon("minecraft:ender_eye"),
-    green: sus > 0,
-    amount: Math.max(1, Math.min(64, sus)),
-    name: "§b§l👁 Monitoring",
-    lore: [sus ? `§c⚠ ${sus} new suspicious` : "§aNothing suspicious", `§7Players online: §f${world.getAllPlayers().length}`, "",
-      "§7Every deal by category, alerts,", "§7online players, deaths, logs,", "§7whispers, chests, inventories", "", "§eClick to open"],
+    name: "§b§l🛡 Staff Tools",
+    lore: [`§7Players online: §f${world.getAllPlayers().length}`, "", "§7Inventories, chests,", "§7reports, the admin log", "", "§eClick to open"],
     onClick: (p) => openMonitorHub(p),
   });
   // ---- row 1: players
@@ -209,23 +201,17 @@ export function openAdmin(player) {
   f.border().show(player);
 }
 
-/** /opr → Monitoring, with the other staff pages linked in */
+/** /opr → 🛡 Staff Tools (v3.63: instead of the old monitoring) */
 function openMonitorHub(admin) {
   if (!guard(admin)) return;
   const hub = (p) => openMonitorHub(p);
-  openMonitor(admin, {
-    back: openAdmin,
-    logs: (p) => openLogs(p, 0, {}),
-    valuables: (p) => openValuables(p, hub),
-    whispers: (p) => openWhisperLog(p, 0, hub),
-    creative: (p) => openCreativeLog(p, 0, hub),
-    inventory: (p) => pickOnline(p, "§8§lChoose a player", (a, t) => playerChoice(a, t), hub),
-    inventoryOf: (p, t) => playerChoice(p, t),
-    chests: (p) => pickOwner(p),
-    reports: (p) => openReports(p),
-    punish: (p) => openPunish(p, hub),
-    punishFor: (p, name, id) => openPunishFor(p, name, id),
-  });
+  const f = new ChestForm("§8§l🛡 Staff Tools");
+  f.set(20, { icon: icon("minecraft:chest"), name: "§e§lPlayer Inventory", lore: ["§7See and take items from", "§7a player's inventory or", "§7ender chest", "", "§eClick to choose a player"], onClick: (p) => pickOnline(p, "§8§lChoose a player", (a, t) => playerChoice(a, t), hub) });
+  f.set(22, { icon: icon("minecraft:barrel"), name: "§6§lPlayer Chests", lore: ["§7The chests players linked", "", "§eClick to open"], onClick: (p) => pickOwner(p) });
+  f.set(24, { icon: icon("minecraft:writable_book"), name: "§c§lReports", lore: ["§7What players reported", "§7with /report", "", "§eClick to open"], onClick: (p) => openReports(p) });
+  f.set(31, { icon: icon("minecraft:book"), name: "§7§lAdmin Log", lore: ["§7Staff actions, bans,", "§7big trades", "", "§eClick to open"], onClick: (p) => openLogs(p, 0, {}) });
+  f.set(49, { icon: ICON.back, name: "§eBack", onClick: openAdmin });
+  f.border().show(admin);
 }
 
 // ---------------------------------------------------------------- player ranks
@@ -1166,12 +1152,6 @@ function openLogs(admin, page, filter) {
     name: `§ePlayer: §f${filter.name ?? "everyone"}`,
     lore: ["§eClick to choose a player"],
     onClick: (p) => pickLogPlayer(p, filter),
-  });
-  f.set(48, {
-    icon: icon("minecraft:diamond"),
-    name: "§b§l💎 Valuable Sales",
-    lore: ["Who sold diamonds, netherite", "and other expensive items", "(cheap items are not counted)", "", "§eClick to see"],
-    onClick: (p) => openValuables(p, (q) => openLogs(q, page, filter)),
   });
   f.set(52, {
     icon: icon("minecraft:lava_bucket"),

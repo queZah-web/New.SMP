@@ -9,7 +9,6 @@ import { CATALOG } from "./catalog.js";
 import { CATALOG_EXTRA } from "./catalog_extra.js";
 import { openPotions, setPotionDiscount, EFFECTS as POTION_EFFECTS } from "./potions.js";
 import { ITEM_ORDER } from "./shoporder.js";
-import { recordSale } from "./valuables.js";
 import { LAYOUT, PVP_ITEMS, GROUPS, SHOP_SLOTS, SHOP_HEARTS, SHOP_POTIONS, SHOP_KITS, SHOP_CLAIMS, SHOP_FREE, bucket, rankIn } from "./shoplayout.js";
 import { openKits } from "./armorkits.js";
 import { openClaimShop } from "./claims.js";
@@ -714,7 +713,6 @@ function sell(player, item, n) {
   const got = Math.floor(total);
   addSaleMoney(player, total);
   moneyFx(player, got);
-  recordSale(player, item.id, removed, got, "shop");
   ok(player, `Sold §e${removed}x ${item.name}§r for ${fmt(got)}`);
   log("SELL", player.name, `sold ${removed}x ${item.name} for $${got}`);
 }
@@ -833,7 +831,6 @@ export function sellSlot(player, slot, back) {
   c.setItem(slot, undefined);
   addSaleMoney(player, exact);
   moneyFx(player, earned);
-  recordSale(player, def.id, it.amount, earned, "sell");
   ok(player, `Sold §e${it.amount}x ${def.name}§r for ${fmt(earned)}`);
   log("SELL", player.name, `sold ${it.amount}x ${def.name} for $${earned}`);
 }
@@ -846,7 +843,6 @@ export function sellAll(player) {
     const removed = removeItem(player, def.id, countItem(player, def.id));
     earned += removed * sellPriceFor(player, def);
     items += removed;
-    recordSale(player, def.id, removed, Math.floor(removed * sellPriceFor(player, def)), "sell all");
   }
   addSaleMoney(player, earned);
   earned = Math.floor(earned);
@@ -877,7 +873,6 @@ export function sellInventory(player) {
     sold.set(def.id, s);
   }
   if (!items) return fail(player, "Nothing to sell in your inventory §7(the hotbar is never sold by /sell all)§r.");
-  for (const [id, [n, m]] of sold) recordSale(player, id, n, Math.floor(m), "sell all");
   addSaleMoney(player, earned);
   earned = Math.floor(earned);
   moneyFx(player, earned);
@@ -901,7 +896,6 @@ function confirmGear(player, slot, it, v, back) {
       c.setItem(slot, undefined);
       addMoney(p, v);
       moneyFx(p, v);
-      recordSale(p, it.typeId, 1, v, "sell gear");
       ok(p, `Sold §e${name}§r for ${fmt(v)}`);
       log("SELL", p.name, `sold ${it.typeId} (gear) for $${v}`);
       back?.(p);

@@ -512,7 +512,7 @@ export function showCommands(p) {
     "§d§lWhisper: §r§e/whisper <player> <message> §7(§e/dm§7) · §e/r <message>",
     "§7§lHelp: §r§e/report <player> <reason>",
   ];
-  if (isStaff(p)) lines.push("§4§lStaff: §r§e/opr §7· §e/sc §7· §e/reports §7· §e/whispers §7· §e/creativelog §7· §e/watch §7· §e/setwarp §7· §e/deletewarp §7· §e/crategive §7· §e/end §7· §e/endlock §7· §e/backset §7· §e/setspawn §7· §e/setrank §7· §e/eco");
+  if (isStaff(p)) lines.push("§4§lStaff: §r§e/opr §7· §e/sc §7· §e/reports §7· §e/watch §7· §e/setwarp §7· §e/deletewarp §7· §e/crategive §7· §e/end §7· §e/endlock §7· §e/backset §7· §e/setspawn §7· §e/setrank §7· §e/eco");
   p.sendMessage(lines.join("\n"));
 }
 

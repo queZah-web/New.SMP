@@ -13,7 +13,6 @@ import { ICON, fail, fmt, ok, isPlainItem } from "./utils.js";
 import { getSettings, saveSettings } from "./settings.js";
 import { log } from "./logs.js";
 import { inEvent } from "./events.js";
-import { recordSale } from "./valuables.js";
 import { mayBreakClaim } from "./claims.js";
 import { inSpawn } from "./spawnzone.js";
 import { zonesAt } from "./zones.js";
@@ -948,7 +947,6 @@ function sellChest(player, block) {
     if (!def || def.sell <= 0 || def.gen) continue;
     money += sellPriceFor(player, def) * it.amount;
     count += it.amount;
-    recordSale(player, it.typeId, it.amount, Math.floor(sellPriceFor(player, def) * it.amount), "chest sell");
     c.setItem(i, undefined);
   }
   if (!count) return actionBar(player, "§7Chest Sell » nothing to sell in this chest");

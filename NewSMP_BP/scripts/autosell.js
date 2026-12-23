@@ -9,7 +9,6 @@ import { ICON, fail, fmt, fmtSell, getContainer, ok, isPlainItem } from "./utils
 import { log } from "./logs.js";
 import { setting } from "./settings.js";
 import { inEvent } from "./events.js";
-import { recordSale } from "./valuables.js";
 import { pref } from "./prefs.js";
 
 const shown = new Map(); // playerId -> { n, m, t } total shown in the action bar
@@ -107,7 +106,6 @@ system.runInterval(() => {
       c.setItem(i, undefined);
       earned += it.amount * each;
       count += it.amount;
-      recordSale(player, it.typeId, it.amount, it.amount * each, "auto sell");
     }
     if (earned > 0) {
       earned = addSaleMoney(player, earned); // cents are kept for the next sale
