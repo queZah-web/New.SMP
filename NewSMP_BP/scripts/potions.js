@@ -11,7 +11,7 @@ import { log } from "./logs.js";
 //  20 potions, each one as a Drinkable, Splash or Lingering potion, with its
 //  levels written on it (I, II, IV...) and "Long" for the extended ones.
 //  Icons look like the real Minecraft bottles (textures/smp/potions).
-//  Prices: Strength and Poison II are the most expensive; Splash = x1.2,
+//  Prices: Strength and Poison II are the most expensive (v3.66: Strength I only); Splash = x1.2,
 //  Lingering = x1.5. Ranks / crowns give their normal discount.
 //  Potions are only bought here (never sold to the shop, never on the
 //  auction house), so a brewing farm can't turn into money.
@@ -34,7 +34,7 @@ function snake(s) {
 // [id, name, colour, group, variants]   (group: 0 = buffs, 1 = harmful, 2 = utility)
 const RAW = [
   // ---- buffs (most expensive first)
-  ["strength", "Strength", "§6", 0, [base("Strength", 31, 4000), long("Strength", 32, 6000), strong("Strength", 33, 7500)]],
+  ["strength", "Strength", "§6", 0, [base("Strength", 31, 4000), long("Strength", 32, 6000)]], // v3.66: no Strength II
   ["regeneration", "Regeneration", "§d", 0, [base("Regeneration", 28, 2500), long("Regeneration", 29, 3500), strong("Regeneration", 30, 4500)]],
   ["turtle_master", "Turtle Master", "§5", 0, [base("TurtleMaster", 37, 3000, "IV"), long("TurtleMaster", 38, 4000, "IV"), strong("TurtleMaster", 39, 5000, "VI")]],
   ["healing", "Healing", "§c", 0, [base("Healing", 21, 1200), strong("Healing", 22, 2400)]],
