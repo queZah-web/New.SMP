@@ -4,6 +4,7 @@ import { setWarpCmd, delWarpCmd } from "./warps.js";
 import { goClanHome, topClans } from "./clans.js";
 import { whisper, reply } from "./whisper.js";
 import "./keepinv.js";
+import "./elytra.js";
 import { endOpen, setEndOpen } from "./endlock.js";
 import { isStaff } from "./ranks.js";
 import { sumoBlocks, joinSumo, leaveSumo, openSumo } from "./sumo.js";

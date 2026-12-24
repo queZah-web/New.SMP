@@ -28,6 +28,7 @@ import {
 import { ahListings, adminRemoveListing, clearBotListings, slotFor } from "./auction.js";
 import { restockNow } from "./holograms.js";
 import { wfOn, wfMace, wfMult, WF_STEPS } from "./windfix.js";
+import { elyOn, elySecs } from "./elytra.js";
 import { openZones, getZones } from "./zones.js";
 import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRule } from "./dashboard.js";
 import { xcfg, nvName } from "./extras.js";
@@ -1611,6 +1612,25 @@ function editWorldRules(admin) {
           const [a, b, i] = res.formValues;
           saveSettings({ ...getSettings(), wfOn: !!a, wfMace: !!b, wfMult: WF_STEPS[Number(i)] ?? 1 });
           log("ADMIN", p.name, `netherite wind fix ${a ? "on" : "off"} mace ${b ? "on" : "off"} ${steps[Number(i)]}`);
+        }
+        editWorldRules(p);
+      },
+    });
+  }
+  {
+    const on = elyOn(), sec = elySecs();
+    f.set(29, {
+      icon: icon("minecraft:elytra"),
+      green: on,
+      name: `§d§lElytra Cooldown: ${on ? "§aON" : "§cOFF"}`,
+      lore: ["Who takes the elytra off must", `wait §f${sec}s§7 to wear it again.`, "§7Too early: it goes back into", "§7the inventory.", "", "§eClick to change"],
+      onClick: async (p) => {
+        const res = await showForced(p, new ModalFormData().title("Elytra Cooldown")
+          .toggle("On", { defaultValue: on })
+          .slider("Seconds to wait", 5, 120, { valueStep: 5, defaultValue: sec }));
+        if (res && !res.canceled) {
+          saveSettings({ ...getSettings(), elyOn: !!res.formValues[0], elySecs: Number(res.formValues[1]) });
+          log("ADMIN", p.name, `elytra cooldown ${res.formValues[0] ? "on" : "off"} ${res.formValues[1]}s`);
         }
         editWorldRules(p);
       },
