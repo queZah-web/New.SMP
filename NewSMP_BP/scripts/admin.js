@@ -28,7 +28,6 @@ import {
 import { ahListings, adminRemoveListing, clearBotListings, slotFor } from "./auction.js";
 import { restockNow } from "./holograms.js";
 import { wfOn, wfMace, wfMult, WF_STEPS } from "./windfix.js";
-import { elyOn, elySecs } from "./elytra.js";
 import { openZones, getZones } from "./zones.js";
 import { PALETTES, LINES, dashDefaults, gradient, redrawAll, applyDeathMessageRule } from "./dashboard.js";
 import { xcfg, nvName } from "./extras.js";
@@ -1545,14 +1544,15 @@ function editWorldRules(admin) {
     f.set(24, {
       icon: icon("minecraft:iron_sword"),
       name: `§c§lCombat Tag: ${cc.ctOn ? "§aON" : "§cOFF"}`,
-      lore: [`Hit a player → no teleports`, `for §f${cc.ctSeconds}s§7 (home, spawn, tpa,`, "back, rtp, chorus...)", "", "§eClick to change"],
+      lore: [`Hit a player → no teleports`, `for §f${cc.ctSeconds}s§7 (home, spawn, tpa,`, "back, rtp, chorus...)", `§7Fireworks in combat: ${cc.ctFireworks ? "§cblocked" : "§aallowed"}`, "", "§eClick to change"],
       onClick: async (p) => {
         const res = await showForced(p, new ModalFormData().title("Combat Tag")
           .toggle("Combat tag on", { defaultValue: cc.ctOn })
-          .slider("Seconds", 5, 60, { valueStep: 5, defaultValue: cc.ctSeconds }));
+          .slider("Seconds", 5, 60, { valueStep: 5, defaultValue: cc.ctSeconds })
+          .toggle("No fireworks in combat", { defaultValue: cc.ctFireworks }));
         if (res && !res.canceled) {
-          saveSettings({ ...getSettings(), ctOn: !!res.formValues[0], ctSeconds: Number(res.formValues[1]) });
-          log("ADMIN", p.name, `combat tag ${res.formValues[0] ? "on" : "off"} ${res.formValues[1]}s`);
+          saveSettings({ ...getSettings(), ctOn: !!res.formValues[0], ctSeconds: Number(res.formValues[1]), ctFireworks: !!res.formValues[2] });
+          log("ADMIN", p.name, `combat tag ${res.formValues[0] ? "on" : "off"} ${res.formValues[1]}s, fireworks ${res.formValues[2] ? "blocked" : "allowed"}`);
         }
         editWorldRules(p);
       },
@@ -1612,25 +1612,6 @@ function editWorldRules(admin) {
           const [a, b, i] = res.formValues;
           saveSettings({ ...getSettings(), wfOn: !!a, wfMace: !!b, wfMult: WF_STEPS[Number(i)] ?? 1 });
           log("ADMIN", p.name, `netherite wind fix ${a ? "on" : "off"} mace ${b ? "on" : "off"} ${steps[Number(i)]}`);
-        }
-        editWorldRules(p);
-      },
-    });
-  }
-  {
-    const on = elyOn(), sec = elySecs();
-    f.set(29, {
-      icon: icon("minecraft:elytra"),
-      green: on,
-      name: `§d§lElytra Cooldown: ${on ? "§aON" : "§cOFF"}`,
-      lore: ["Who takes the elytra off must", `wait §f${sec}s§7 to wear it again.`, "§7Too early: it goes back into", "§7the inventory.", "", "§eClick to change"],
-      onClick: async (p) => {
-        const res = await showForced(p, new ModalFormData().title("Elytra Cooldown")
-          .toggle("On", { defaultValue: on })
-          .slider("Seconds to wait", 5, 120, { valueStep: 5, defaultValue: sec }));
-        if (res && !res.canceled) {
-          saveSettings({ ...getSettings(), elyOn: !!res.formValues[0], elySecs: Number(res.formValues[1]) });
-          log("ADMIN", p.name, `elytra cooldown ${res.formValues[0] ? "on" : "off"} ${res.formValues[1]}s`);
         }
         editWorldRules(p);
       },

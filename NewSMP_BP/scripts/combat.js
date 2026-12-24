@@ -1,14 +1,16 @@
 import { actionBar } from "./regen.js";
 import { system, world, Player } from "@minecraft/server";
 import { getSettings } from "./settings.js";
+import { notify } from "./notify.js";
 
 // ======================================================================
 //  COMBAT TAG — hit a player (or get hit by one) and you can't teleport
 //  for 20 seconds: /home, /spawn, /tpa, /back, /rtp, clan home and
-//  chorus fruit (ender pearls stay allowed). A timer shows above the hotbar.
+//  chorus fruit (ender pearls stay allowed). v3.65: no firework rockets
+//  either (no elytra boost to fly away). A timer shows above the hotbar.
 //  Admin: /opr → Edit → World Rules → Combat Tag
 // ======================================================================
-export const combatDefaults = { ctOn: true, ctSeconds: 20 };
+export const combatDefaults = { ctOn: true, ctSeconds: 20, ctFireworks: true }; // v3.65: no fireworks in combat
 export const ccfg = () => ({ ...combatDefaults, ...getSettings() });
 
 const tagged = new Map(); // playerId -> end time (ms)
@@ -56,13 +58,30 @@ world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
 world.afterEvents.playerLeave.subscribe(({ playerId }) => tagged.delete(playerId));
 
 // no chorus fruit in combat (ender pearls are allowed)
+const ROCKET = "minecraft:firework_rocket";
+function noRocket(p) {
+  try {
+    p.sendMessage(`§c⚔ No fireworks in combat! §7Wait §c${combatLeft(p)}s§7.`);
+    p.playSound("note.bass");
+  } catch {}
+  notify(p, `No fireworks in combat: ${combatLeft(p)}s`, "r");
+}
 world.beforeEvents.itemUse.subscribe((e) => {
   const id = e.itemStack?.typeId;
-  if (id !== "minecraft:chorus_fruit") return;
+  if (id !== "minecraft:chorus_fruit" && id !== ROCKET) return;
   if (!inCombat(e.source)) return;
+  if (id === ROCKET && !ccfg().ctFireworks) return;
   e.cancel = true;
   const p = e.source;
-  system.run(() => blockedByCombat(p));
+  system.run(() => (id === ROCKET ? noRocket(p) : blockedByCombat(p)));
+});
+// a rocket used on a block (it would fly up from there) — not in combat either
+world.beforeEvents.playerInteractWithBlock.subscribe((e) => {
+  if (e.itemStack?.typeId !== ROCKET || !ccfg().ctFireworks || !inCombat(e.player)) return;
+  e.cancel = true;
+  if (!e.isFirstEvent) return;
+  const p = e.player;
+  system.run(() => noRocket(p));
 });
 
 // timer above the hotbar
